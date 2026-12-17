@@ -1,0 +1,6 @@
+{
+  "name": "Tu Tien ARPG Demo",
+  "description": "Demo game hanh dong chat chem 2D mobile thuc tinh linh can, luyet khi tang 10, va tieu diet boss lôi kiep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

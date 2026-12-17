@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="description" content="Demo game hanh dong chat chem 2D mobile thuc tinh linh can, luyet khi tang 10, va tieu diet boss lôi kiep." />
+    <meta property="og:title" content="Tu Tiên ARPG: Thức Tỉnh Linh Căn" />
+    <meta property="og:description" content="Demo game hanh dong chat chem 2D mobile thuc tinh linh can, luyet khi tang 10, va tieu diet boss lôi kiep." />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Tu Tiên ARPG: Thức Tỉnh Linh Căn</title>
+  </head>
+  <body class="bg-slate-950 text-slate-100 select-none overflow-x-hidden">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('caches' in window) {
+        caches.delete('tutien-arpg-v1').catch(() => {});
+      }
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').then((reg) => {
+            reg.update().catch(() => {});
+          }).catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
+
