@@ -53,7 +53,7 @@ const RadialCooldownOverlay: React.FC<RadialCooldownOverlayProps> = ({
       {/* Lock status with countdown */}
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
         <Lock className={`w-3 h-3 ${colorClass} opacity-90 mb-0.5`} />
-        <span className={`text-[9px] font-mono font-black ${colorClass} leading-none drop-shadow tabular-nums`}>
+        <span className={`text-caption font-mono font-black ${colorClass} leading-none drop-shadow tabular-nums`}>
           {cooldownRemaining >= 1 ? Math.ceil(cooldownRemaining) : cooldownRemaining.toFixed(1)}s
         </span>
       </div>
@@ -184,9 +184,11 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
       {/* Skill 1: Starting Elemental Skill */}
       <button
         id="quick-action-skill-1"
+        data-tutorial-target="combat-skill-1"
         type="button"
         onClick={onSkill1}
         disabled={!s1Ready}
+        aria-label={`${skill1?.name || "Chiêu 1"}`}
         title={`${skill1?.name || "Chiêu 1"} (MP: ${skill1?.mpCost || 0}) - Phím K`}
         className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl relative flex flex-col items-center justify-center transition-all cursor-pointer overflow-hidden border ${
           s1Ready
@@ -195,18 +197,18 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         }`}
       >
         <Sparkles className={`w-4 h-4 ${s1Ready ? elementTheme.accent : "text-slate-500"}`} />
-        <span className="text-[7.5px] sm:text-[8px] font-mono text-slate-300 font-bold mt-0.5 leading-none truncate max-w-[40px]">
+        <span className="text-caption sm:text-caption font-mono text-slate-300 font-bold mt-0.5 leading-none truncate max-w-[40px]">
           CHIÊU 1
         </span>
 
         {/* Hotkey Badge */}
-        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-300 leading-none">
+        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-300 leading-none">
           K
         </span>
 
         {/* MP Cost Badge */}
         {skill1 && (
-          <span className="absolute bottom-0.5 right-0.5 text-[6.5px] font-mono text-cyan-300 font-bold leading-none tabular-nums">
+          <span className="absolute bottom-0.5 right-0.5 text-caption font-mono text-cyan-300 font-bold leading-none tabular-nums">
             {skill1.mpCost}m
           </span>
         )}
@@ -243,19 +245,19 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         }`}
       >
         <Award className={`w-4 h-4 ${s2Ready ? "text-rose-400" : "text-slate-500"}`} />
-        <span className="text-[7.5px] sm:text-[8px] font-mono text-rose-300 font-bold mt-0.5 leading-none truncate max-w-[40px]">
+        <span className="text-caption sm:text-caption font-mono text-rose-300 font-bold mt-0.5 leading-none truncate max-w-[40px]">
           TUYỆT KỸ
         </span>
 
         {/* Hotkey Badge */}
-        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-300 leading-none">
+        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-300 leading-none">
           L
         </span>
 
         {/* Locked Overlay for Level < 10 */}
         {!s2Unlocked && (
           <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-0.5 text-center">
-            <span className="text-[7px] font-mono text-slate-400 font-bold">CẤP 10</span>
+            <span className="text-caption font-mono text-slate-400 font-bold">CẤP 10</span>
           </div>
         )}
 
@@ -289,12 +291,12 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         {skill3 ? (
           <>
             <span className="text-base leading-none drop-shadow">{skill3.icon}</span>
-            <span className="text-[7.5px] sm:text-[8px] font-mono text-cyan-300 font-bold mt-0.5 leading-none truncate max-w-[40px]">
+            <span className="text-caption sm:text-caption font-mono text-cyan-300 font-bold mt-0.5 leading-none truncate max-w-[40px]">
               THẦN THÔNG
             </span>
 
             {mastery3 && (
-              <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 font-black text-[6.5px] sm:text-[7px] px-1 rounded-full border border-slate-950 shadow z-10 tabular-nums">
+              <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 font-black text-caption sm:text-caption px-1 rounded-full border border-slate-950 shadow z-10 tabular-nums">
                 Lv.{mastery3.level}
               </span>
             )}
@@ -302,12 +304,12 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         ) : (
           <div className="flex flex-col items-center justify-center text-slate-500">
             <ShieldAlert className="w-3.5 h-3.5 mb-0.5 opacity-60" />
-            <span className="text-[7px] font-mono uppercase">Trống</span>
+            <span className="text-caption font-mono uppercase">Trống</span>
           </div>
         )}
 
         {/* Hotkey Badge */}
-        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-300 leading-none">
+        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-300 leading-none">
           I
         </span>
 
@@ -337,10 +339,10 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         }`}
       >
         <Shield className={`w-4 h-4 ${parryActive ? "text-amber-200" : parryReady ? "text-amber-300" : "text-slate-500"}`} />
-        <span className="text-[7px] sm:text-[7.5px] font-mono text-amber-200 font-bold mt-0.5 leading-none">
+        <span className="text-caption sm:text-caption font-mono text-amber-200 font-bold mt-0.5 leading-none">
           PHẢN ĐÒN
         </span>
-        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-amber-300 leading-none">
+        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-amber-300 leading-none">
           F
         </span>
 
@@ -375,10 +377,10 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
           }`}
         >
           <span className="text-sm leading-none">{elementTheme.icon}</span>
-          <span className="text-[7px] sm:text-[7.5px] font-mono text-amber-200 font-bold mt-0.5 leading-none tabular-nums">
+          <span className="text-caption sm:text-caption font-mono text-amber-200 font-bold mt-0.5 leading-none tabular-nums">
             {overdriveSec > 0 ? `${overdriveSec}s` : overdriveReady ? "BẠO PHÁT" : `${Math.floor(overdriveCharge)}%`}
           </span>
-          <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-amber-300 leading-none">
+          <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-amber-300 leading-none">
             R
           </span>
           {overdriveSec <= 0 && overdriveCharge < 100 && (
@@ -411,10 +413,10 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
           }`}
         >
           <span className="text-sm leading-none">⚔️</span>
-          <span className="text-[7px] sm:text-[7.5px] font-mono text-purple-200 font-bold mt-0.5 leading-none tabular-nums">
+          <span className="text-caption sm:text-caption font-mono text-purple-200 font-bold mt-0.5 leading-none tabular-nums">
             {finisherReady ? "LIÊN TRẢM" : `${comboCount}/10`}
           </span>
-          <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-purple-300 leading-none">
+          <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-purple-300 leading-none">
             X
           </span>
           {!finisherReady && (
@@ -434,18 +436,19 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         type="button"
         onClick={onDash}
         disabled={!dashReady}
+        aria-label="Lướt nhanh"
         title="Lướt Nhanh / Thân Pháp (Hồi 2s) - Phím Space"
-        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl relative flex flex-col items-center justify-center transition-all cursor-pointer overflow-hidden border ${
+        className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl relative flex flex-col items-center justify-center transition-all cursor-pointer overflow-hidden border ${
           dashReady
             ? "border-slate-600 bg-slate-900/80 hover:bg-slate-800 active:scale-95 shadow-md"
             : "border-slate-800/60 bg-slate-950/60 opacity-50 cursor-not-allowed"
         }`}
       >
         <Zap className="w-3.5 h-3.5 text-slate-300" />
-        <span className="text-[7px] sm:text-[7.5px] font-mono text-slate-400 font-bold mt-0.5 leading-none">
+        <span className="text-caption sm:text-caption font-mono text-slate-400 font-bold mt-0.5 leading-none">
           LƯỚT
         </span>
-        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[6.5px] font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-400 leading-none">
+        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-700/60 text-slate-400 leading-none">
           ␣
         </span>
 
@@ -460,9 +463,11 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
       {/* Main Attack Trigger (Sword) */}
       <button
         id="quick-action-attack"
+        data-tutorial-target="combat-attack"
         type="button"
         onClick={onAttack}
         disabled={isDeadOrMeditating}
+        aria-label="Đánh thường"
         title="Đòn Đánh Thường - Phím J"
         className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl relative flex flex-col items-center justify-center font-bold transition-all cursor-pointer border-2 ${
           !isDeadOrMeditating
@@ -471,10 +476,10 @@ export const QuickActionSkillBar: React.FC<QuickActionSkillBarProps> = ({
         }`}
       >
         <Sword className="w-5 h-5 sm:w-6 sm:h-6" />
-        <span className="text-[8px] sm:text-[9px] font-mono font-black uppercase tracking-wider leading-none mt-0.5">
+        <span className="text-caption sm:text-caption font-mono font-black uppercase tracking-wider leading-none mt-0.5">
           CHÉM
         </span>
-        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-[7px] font-mono font-black bg-slate-950/80 border border-slate-900 text-amber-300 leading-none">
+        <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded text-caption font-mono font-black bg-slate-950/80 border border-slate-900 text-amber-300 leading-none">
           J
         </span>
       </button>

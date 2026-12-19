@@ -168,7 +168,7 @@ export function VKQTDisplay({
                   VẠN KIẾM QUY TÔNG
                 </span>
                 <span
-                  className="text-[10px] font-mono px-1.5 py-0.2 rounded font-bold"
+                  className="text-caption font-mono px-1.5 py-0.2 rounded font-bold"
                   style={{
                     backgroundColor: `${tierConfig.main}25`,
                     color: tierConfig.main,
@@ -178,7 +178,7 @@ export function VKQTDisplay({
                   TẦNG {activeTier}
                 </span>
               </div>
-              <div className="text-[10px] font-mono text-slate-400">
+              <div className="text-caption font-mono text-slate-400">
                 Cấp {currentMastery.level}/20 &bull; {skillStats.swords} Kiếm &bull;{" "}
                 {(skillStats.dmgPerSword * 100).toFixed(0)}% ST
               </div>
@@ -191,7 +191,7 @@ export function VKQTDisplay({
                 soundEffects.playClick();
                 onOpenScreen();
               }}
-              className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-[10px] font-mono font-bold text-slate-300 hover:text-white border border-slate-700 flex items-center gap-1 transition"
+              className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-caption font-mono font-bold text-slate-300 hover:text-white border border-slate-700 flex items-center gap-1 transition"
             >
               <span>Xem Chi Tiết</span>
               <ChevronRight className="w-3 h-3" />
@@ -201,7 +201,7 @@ export function VKQTDisplay({
 
         {/* Progress bar */}
         <div className="w-full">
-          <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 mb-1">
+          <div className="flex justify-between items-center text-caption font-mono text-slate-400 mb-1">
             <span>
               {isMaxLevel ? (
                 <strong style={{ color: tierConfig.main }}>ĐẠT CẤP ĐỘ TỐI ĐA</strong>
@@ -280,7 +280,7 @@ export function VKQTDisplay({
               >
                 Tier {activeTier} &bull; {tierConfig.name}
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 font-bold">
+              <span className="text-caption font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 font-bold">
                 Level 100 Ultimate Bí Tịch
               </span>
             </div>
@@ -386,7 +386,7 @@ export function VKQTDisplay({
 
         {/* Total Hits Global Progress Bar */}
         <div>
-          <div className="flex justify-between items-center text-[11px] font-mono text-slate-400 mb-1">
+          <div className="flex justify-between items-center text-caption font-mono text-slate-400 mb-1">
             <span>Tiến độ tổng thể 20 Cấp ({currentMastery.totalHits} / 2,090 hits):</span>
             <span className="text-amber-400 font-bold">{totalProgressPercent}%</span>
           </div>
@@ -402,33 +402,33 @@ export function VKQTDisplay({
       {/* Dynamic Skill Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 text-xs font-mono">
         <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div className="text-slate-400 text-[11px] mb-1">Số Kiếm Bay Quanh</div>
+          <div className="text-slate-400 text-caption mb-1">Số Kiếm Bay Quanh</div>
           <div className="text-base font-black text-amber-300">{skillStats.swords} Kiếm</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Niệm chú sinh kiếm</div>
+          <div className="text-caption text-slate-500 mt-0.5">Niệm chú sinh kiếm</div>
         </div>
 
         <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div className="text-slate-400 text-[11px] mb-1">Sát Thương / Kiếm</div>
+          <div className="text-slate-400 text-caption mb-1">Sát Thương / Kiếm</div>
           <div className="text-base font-black text-rose-400">
             {(skillStats.dmgPerSword * 100).toFixed(1)}% ATK
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Dồn sát thương burst</div>
+          <div className="text-caption text-slate-500 mt-0.5">Dồn sát thương burst</div>
         </div>
 
         <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div className="text-slate-400 text-[11px] mb-1">Thời Gian Hồi Chiêu</div>
+          <div className="text-slate-400 text-caption mb-1">Thời Gian Hồi Chiêu</div>
           <div className="text-base font-black text-sky-400">
             {skillStats.cooldown.toFixed(1)} giây
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Giảm dần theo cấp</div>
+          <div className="text-caption text-slate-500 mt-0.5">Giảm dần theo cấp</div>
         </div>
 
         <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div className="text-slate-400 text-[11px] mb-1">Bán Kính Kiếm Trận</div>
+          <div className="text-slate-400 text-caption mb-1">Bán Kính Kiếm Trận</div>
           <div className="text-base font-black text-emerald-400">
             {skillStats.radius.toFixed(0)} px
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">
+          <div className="text-caption text-slate-500 mt-0.5">
             Xoay {TIER_ROT_SPEED[activeTier]}°/s ({TIER_SIZE_MULT[activeTier]}x)
           </div>
         </div>
@@ -462,7 +462,7 @@ export function VKQTDisplay({
                 }}
               >
                 <div
-                  className="font-serif font-bold text-[11px] uppercase truncate"
+                  className="font-serif font-bold text-caption uppercase truncate"
                   style={{ color: conf.main }}
                 >
                   {t === 1 && "T1: Lam Nhạt"}
@@ -470,7 +470,7 @@ export function VKQTDisplay({
                   {t === 3 && "T3: Vàng Kim"}
                   {t === 4 && "T4: Chu Sa"}
                 </div>
-                <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                <div className="text-caption text-slate-400 font-mono mt-0.5">
                   {t === 1 && "Cấp 1–4"}
                   {t === 2 && "Cấp 5–9"}
                   {t === 3 && "Cấp 10–14"}
@@ -485,7 +485,7 @@ export function VKQTDisplay({
       {/* Test & Simulation Controls */}
       {showTestControls && (
         <div className="border-t border-slate-800/80 pt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+          <div className="text-caption font-mono text-slate-400 flex items-center gap-1">
             <Zap className="w-3.5 h-3.5 text-amber-400" />
             <span>Thao tác thử nghiệm tích lũy:</span>
           </div>

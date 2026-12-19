@@ -213,10 +213,10 @@ export default function CookingScreen({
                   <span className="text-3xl bg-slate-950 p-2 rounded-xl border border-slate-800">{recipe.icon}</span>
                   <div>
                     <div className="text-xs font-bold text-slate-100">{recipe.name}</div>
-                    <div className="text-[11px] text-amber-400 font-mono mt-0.5">Yêu cầu: {recipe.reqHerbs} Thảo Dược</div>
+                    <div className="text-caption text-amber-400 font-mono mt-0.5">Yêu cầu: {recipe.reqHerbs} Thảo Dược</div>
                   </div>
                 </div>
-                <span className="text-[11px] px-2 py-1 rounded bg-slate-900 text-emerald-400 font-bold tabular-nums">
+                <span className="text-caption px-2 py-1 rounded bg-slate-900 text-emerald-400 font-bold tabular-nums">
                   {recipe.successRatePct}%
                 </span>
               </div>

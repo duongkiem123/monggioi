@@ -558,7 +558,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
             <button
               onClick={() => handleSwitchCategory("ARMOR")}
-              className={`py-2 rounded-lg text-[11px] font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+              className={`py-2 rounded-lg text-caption font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
                 activeCategory === "ARMOR" ? "bg-amber-500 text-slate-950 font-black" : "text-slate-400 hover:text-white"
               }`}
             >
@@ -566,7 +566,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
             </button>
             <button
               onClick={() => handleSwitchCategory("WEAPON")}
-              className={`py-2 rounded-lg text-[11px] font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+              className={`py-2 rounded-lg text-caption font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
                 activeCategory === "WEAPON" ? "bg-amber-500 text-slate-950 font-black" : "text-slate-400 hover:text-white"
               }`}
             >
@@ -574,7 +574,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
             </button>
             <button
               onClick={() => handleSwitchCategory("JEWELRY")}
-              className={`py-2 rounded-lg text-[11px] font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+              className={`py-2 rounded-lg text-caption font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
                 activeCategory === "JEWELRY" ? "bg-amber-500 text-slate-950 font-black" : "text-slate-400 hover:text-white"
               }`}
             >
@@ -582,7 +582,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
             </button>
             <button
               onClick={() => handleSwitchCategory("MOUNT")}
-              className={`py-2 rounded-lg text-[11px] font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+              className={`py-2 rounded-lg text-caption font-serif font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
                 activeCategory === "MOUNT" ? "bg-amber-500 text-slate-950 font-black" : "text-slate-400 hover:text-white"
               }`}
             >
@@ -614,12 +614,12 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                       <div className="text-xs font-serif font-bold flex items-center gap-1.5">
                         <span>{rec.title}</span>
                         {rec.isQuest2 && (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-mono border border-emerald-500/40">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-caption font-mono border border-emerald-500/40">
                             NV 2
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">{rec.subtitle}</div>
+                      <div className="text-caption text-slate-400 font-mono mt-0.5">{rec.subtitle}</div>
                     </div>
                   </div>
                 </button>
@@ -639,10 +639,10 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                     <span className="text-3xl">{previewBlueprint.icon}</span>
                     <div>
                       <h3 className="text-sm font-serif font-black text-amber-300">{previewBlueprint.name}</h3>
-                      <p className="text-[11px] text-slate-400 font-mono">{previewBlueprint.description}</p>
+                      <p className="text-caption text-slate-400 font-mono">{previewBlueprint.description}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
+                  <span className="text-caption font-mono px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
                     {getRarityVietnameseTag(selectedRarity)}
                   </span>
                 </div>
@@ -696,8 +696,8 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                               : "border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200"
                           }`}
                         >
-                          <div className="text-[11px] font-serif font-bold">{cfg.label}</div>
-                          <div className="text-[10px] font-mono mt-0.5 text-slate-300">
+                          <div className="text-caption font-serif font-bold">{cfg.label}</div>
+                          <div className="text-caption font-mono mt-0.5 text-slate-300">
                             {cfg.gold}V • {cfg.stones} Đá
                           </div>
                         </button>
@@ -710,10 +710,10 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                 {!isQuest2Gloves && availableTargets.length > 0 && (
                   <div className="pt-2 border-t border-slate-800/80 space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] font-serif font-bold text-amber-300">
+                      <span className="text-caption font-serif font-bold text-amber-300">
                         PHƯƠNG THỨC RÈN ĐÚC:
                       </span>
-                      <div className="flex gap-1.5 text-[10px] font-mono">
+                      <div className="flex gap-1.5 text-caption font-mono">
                         <button
                           type="button"
                           onClick={() => setForgeMode("STANDARD")}
@@ -742,7 +742,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                     {forgeMode === "MASTERWORK" && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums">
+                          <div className="flex items-center gap-1.5 text-caption font-mono tabular-nums">
                             {(
                               [
                                 { id: "ALL", label: `Tất Cả (${availableTargets.length})` },
@@ -765,7 +765,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                             ))}
                           </div>
                           {selectedSetPreview && (
-                            <span className="text-[10px] font-mono text-emerald-300 tabular-nums">
+                            <span className="text-caption font-mono text-emerald-300 tabular-nums">
                               Đã có {ownedSetCounts[selectedSetPreview.id] || 0}/6 mảnh
                             </span>
                           )}
@@ -783,7 +783,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                                   setSelectedTargetKey(tgt.key);
                                   soundEffects.playClick();
                                 }}
-                                className={`text-left px-2.5 py-1.5 rounded-lg border text-[10px] font-mono transition cursor-pointer flex items-center justify-between gap-1.5 ${
+                                className={`text-left px-2.5 py-1.5 rounded-lg border text-caption font-mono transition cursor-pointer flex items-center justify-between gap-1.5 ${
                                   isTargetSelected
                                     ? "bg-rose-950/60 border-rose-400 text-rose-200 font-bold"
                                     : "bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200"
@@ -792,7 +792,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                               >
                                 <span className="truncate">{tgt.label} · {tgt.element}</span>
                                 {tgt.kind === "SET" && ownedCount > 0 && (
-                                  <span className="text-[9px] text-emerald-300 shrink-0 tabular-nums">
+                                  <span className="text-caption text-emerald-300 shrink-0 tabular-nums">
                                     {ownedCount}/6
                                   </span>
                                 )}
@@ -802,7 +802,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                         </div>
 
                         {selectedSetPreview && (
-                          <div className="p-2.5 rounded-lg bg-slate-900/90 border border-amber-500/30 space-y-1 text-[10px] font-mono">
+                          <div className="p-2.5 rounded-lg bg-slate-900/90 border border-amber-500/30 space-y-1 text-caption font-mono">
                             <div className="flex items-center justify-between gap-2 text-amber-300 font-bold">
                               <span>{selectedSetPreview.icon} {selectedSetPreview.name}</span>
                               <span className="text-slate-400">Hệ {selectedSetPreview.element}</span>
@@ -828,7 +828,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                     <Gem className="w-4 h-4 text-indigo-400" />
                     <span>HÒA NHẬP TINH HOA LINH CĂN (+5% CHỈ SỐ)</span>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-400 font-bold">Miễn Phí Dung Hợp</span>
+                  <span className="text-caption font-mono text-emerald-400 font-bold">Miễn Phí Dung Hợp</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5">
@@ -850,8 +850,8 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                         }`}
                       >
                         <span className="text-lg">{cfg.icon}</span>
-                        <span className={`text-[11px] font-serif font-black ${cfg.color} mt-0.5`}>{elem}</span>
-                        <span className="text-[8.5px] font-mono text-emerald-300 font-bold leading-tight mt-1">
+                        <span className={`text-caption font-serif font-black ${cfg.color} mt-0.5`}>{elem}</span>
+                        <span className="text-caption font-mono text-emerald-300 font-bold leading-tight mt-1">
                           {cfg.bonus}
                         </span>
                       </button>
@@ -883,7 +883,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
             </>
           ) : (
             <div className="w-full bg-slate-950 border-2 border-cyan-400 p-5 rounded-xl text-center animate-scale-up my-auto">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-mono border border-cyan-400/40 mb-2 font-bold">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-caption font-mono border border-cyan-400/40 mb-2 font-bold">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> CHẾ TẠO THÀNH CÔNG!
               </div>
 
@@ -906,7 +906,7 @@ export const CraftingScreen: React.FC<CraftingScreenProps> = ({
                     <span className={line.isHidden ? "text-slate-500 italic" : "text-amber-300 font-bold"}>
                       {line.isHidden ? `Dòng ${line.id}: [Ẩn - Cần Ngũ Hành kích hoạt]` : line.label}
                     </span>
-                    {!line.isHidden && <span className="text-[10px] text-emerald-400 font-mono">Đã Kích Hoạt</span>}
+                    {!line.isHidden && <span className="text-caption text-emerald-400 font-mono">Đã Kích Hoạt</span>}
                   </div>
                 ))}
               </div>

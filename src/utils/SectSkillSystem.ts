@@ -5,6 +5,228 @@
 
 import { ElementType, SectName } from "../types";
 import { Skill } from "../models/Skill";
+import { playerStoryState } from "./playerStoryState";
+
+export type SectTreeBranch = "BAO_KICH" | "KHONG_CHE" | "HO_THE";
+
+export interface SectTreeStatDelta {
+  atkPct?: number;
+  defPct?: number;
+  hpPct?: number;
+  critPct?: number;
+  critDmgPct?: number;
+  stunChancePct?: number;
+  cdReducePct?: number;
+  lifestealPct?: number;
+  mpCostPct?: number;
+}
+
+export interface SectSkillTreeNode {
+  id: string;
+  sect: SectName;
+  branch: SectTreeBranch;
+  branchLabel: string;
+  tier: 1 | 2 | 3;
+  name: string;
+  requiresNodeId?: string;
+  minLevel: number;
+  cost: {
+    gold: number;
+    zhenQi: number;
+  };
+  bonuses: SectTreeStatDelta;
+  effectText: string;
+  tradeOffText: string;
+}
+
+export interface AggregatedSectTreeBonuses {
+  atkPct: number;
+  defPct: number;
+  hpPct: number;
+  critPct: number;
+  critDmgPct: number;
+  stunChancePct: number;
+  cdReducePct: number;
+  lifestealPct: number;
+  mpCostPct: number;
+  unlockedCount: number;
+}
+
+const SECT_BRANCH_FLAVOR: Record<
+  SectName,
+  {
+    prefix: string;
+    baoKichNames: [string, string, string];
+    khongCheNames: [string, string, string];
+    hoTheNames: [string, string, string];
+  }
+> = {
+  "Thiếu Lâm": {
+    prefix: "tl",
+    baoKichNames: ["Phá Giới Quyền Ý", "Kim Cang Chấn Nhạc", "Đạt Ma Tuyệt Sát"],
+    khongCheNames: ["Sư Tử Hống Chấn Nhiếp", "La Hán Phục Ma Trận", "Thiên Thủ Định Thân"],
+    hoTheNames: ["Dịch Cân Tẩy Tủy", "Kim Chung Hộ Thể", "Bất Hoại Như Lai"],
+  },
+  "Cái Bang": {
+    prefix: "cb",
+    baoKichNames: ["Hàng Long Cuồng Ý", "Tiêu Dao Bạo Liệt", "Thập Bát Long Phá"],
+    khongCheNames: ["Tỏa Hầu Trói Mạch", "Đả Cẩu Liên Hoàn", "Hồng Thất Khống Trận"],
+    hoTheNames: ["Túy Quyền Hóa Giải", "Nộ Huyết Bất Khuất", "Tiêu Dao Kim Thân"],
+  },
+  "Đường Môn": {
+    prefix: "dm",
+    baoKichNames: ["Truy Tâm Xuyên Giáp", "Bạo Vũ Lê Hoa", "Tuyệt Mệnh Ám Khí"],
+    khongCheNames: ["Hàn Băng Độc Tỏa", "Thiên La Địa Võng", "Vô Ảnh Định Huyệt"],
+    hoTheNames: ["Linh Miêu Thân Pháp", "Tị Độc Tâm Kinh", "Ảnh Độn Thoát Thân"],
+  },
+  "Nga My": {
+    prefix: "nm",
+    baoKichNames: ["Hỏa Liên Nộ Phóng", "Ngọc Nữ Phá Băng", "Phật Quang Diệt Tà"],
+    khongCheNames: ["Hàn Băng Tĩnh Thức", "Tịnh Tâm Phong Ấn", "Cửu Âm Đông Kết"],
+    hoTheNames: ["Từ Hàng Hộ Mạch", "Băng Tâm Bất Động", "Phổ Độ Kim Liên"],
+  },
+  "Hoa Sơn": {
+    prefix: "hs",
+    baoKichNames: ["Tử Hà Kiếm Mang", "Độc Cô Phá Chiêu", "Vạn Kiếm Tuyệt Cảnh"],
+    khongCheNames: ["Lạc Nhạn Trói Kiếm", "Cửu Kiếm Phong Hầu", "Kiếm Vực Trấn Áp"],
+    hoTheNames: ["Phiêu Hốt Né Ảnh", "Hoa Sơn Bất Khuất", "Kiếm Tâm Hộ Chủ"],
+  },
+};
+
+function buildSectSkillTree(sect: SectName): SectSkillTreeNode[] {
+  const f = SECT_BRANCH_FLAVOR[sect];
+  const p = f.prefix;
+  return [
+    // BẠO KÍCH (High burst & crit, trades off DEF)
+    {
+      id: `${p}_tree_bk_1`,
+      sect,
+      branch: "BAO_KICH",
+      branchLabel: "Bạo Kích",
+      tier: 1,
+      name: f.baoKichNames[0],
+      minLevel: 5,
+      cost: { gold: 250, zhenQi: 40 },
+      bonuses: { atkPct: 6, critPct: 4, defPct: -2 },
+      effectText: "+6% ATK, +4% Bạo Kích",
+      tradeOffText: "-2% Phòng Thủ (dồn sát khí vào mũi công)",
+    },
+    {
+      id: `${p}_tree_bk_2`,
+      sect,
+      branch: "BAO_KICH",
+      branchLabel: "Bạo Kích",
+      tier: 2,
+      name: f.baoKichNames[1],
+      requiresNodeId: `${p}_tree_bk_1`,
+      minLevel: 15,
+      cost: { gold: 650, zhenQi: 110 },
+      bonuses: { atkPct: 9, critDmgPct: 20, defPct: -3 },
+      effectText: "+9% ATK, +20% Sát Thương Bạo Kích",
+      tradeOffText: "-3% Phòng Thủ (mở sơ hở khi xuất toàn lực)",
+    },
+    {
+      id: `${p}_tree_bk_3`,
+      sect,
+      branch: "BAO_KICH",
+      branchLabel: "Bạo Kích",
+      tier: 3,
+      name: f.baoKichNames[2],
+      requiresNodeId: `${p}_tree_bk_2`,
+      minLevel: 30,
+      cost: { gold: 1400, zhenQi: 240 },
+      bonuses: { atkPct: 14, critPct: 6, critDmgPct: 30, hpPct: -5 },
+      effectText: "+14% ATK, +6% Bạo Kích, +30% ST Bạo Kích",
+      tradeOffText: "-5% Max HP (đánh đổi sinh mệnh lấy cực hạn sát phạt)",
+    },
+
+    // KHỐNG CHẾ (Control, stun & haste, trades off flat ATK / MP efficiency)
+    {
+      id: `${p}_tree_kc_1`,
+      sect,
+      branch: "KHONG_CHE",
+      branchLabel: "Khống Chế",
+      tier: 1,
+      name: f.khongCheNames[0],
+      minLevel: 5,
+      cost: { gold: 250, zhenQi: 40 },
+      bonuses: { stunChancePct: 6, cdReducePct: 5, mpCostPct: 5 },
+      effectText: "+6% Tỷ Lệ Choáng, -5% Hồi Chiêu",
+      tradeOffText: "+5% Tiêu hao MP (tốn linh lực duy trì trận pháp)",
+    },
+    {
+      id: `${p}_tree_kc_2`,
+      sect,
+      branch: "KHONG_CHE",
+      branchLabel: "Khống Chế",
+      tier: 2,
+      name: f.khongCheNames[1],
+      requiresNodeId: `${p}_tree_kc_1`,
+      minLevel: 15,
+      cost: { gold: 650, zhenQi: 110 },
+      bonuses: { stunChancePct: 8, cdReducePct: 8, atkPct: -3 },
+      effectText: "+8% Tỷ Lệ Choáng, -8% Hồi Chiêu",
+      tradeOffText: "-3% ATK (chuyển trọng tâm sang khống chế)",
+    },
+    {
+      id: `${p}_tree_kc_3`,
+      sect,
+      branch: "KHONG_CHE",
+      branchLabel: "Khống Chế",
+      tier: 3,
+      name: f.khongCheNames[2],
+      requiresNodeId: `${p}_tree_kc_2`,
+      minLevel: 30,
+      cost: { gold: 1400, zhenQi: 240 },
+      bonuses: { stunChancePct: 12, cdReducePct: 10, critPct: 4, mpCostPct: 8 },
+      effectText: "+12% Choáng, -10% Hồi Chiêu, +4% Bạo Kích",
+      tradeOffText: "+8% Tiêu hao MP (kích hoạt đại trận tiêu hao chân khí)",
+    },
+
+    // HỘ THỂ (Tankiness & sustain, trades off burst crit/atk)
+    {
+      id: `${p}_tree_ht_1`,
+      sect,
+      branch: "HO_THE",
+      branchLabel: "Hộ Thể",
+      tier: 1,
+      name: f.hoTheNames[0],
+      minLevel: 5,
+      cost: { gold: 250, zhenQi: 40 },
+      bonuses: { defPct: 8, hpPct: 8, critPct: -2 },
+      effectText: "+8% Phòng Thủ, +8% Max HP",
+      tradeOffText: "-2% Bạo Kích (ưu tiên thế thủ vững chãi)",
+    },
+    {
+      id: `${p}_tree_ht_2`,
+      sect,
+      branch: "HO_THE",
+      branchLabel: "Hộ Thể",
+      tier: 2,
+      name: f.hoTheNames[1],
+      requiresNodeId: `${p}_tree_ht_1`,
+      minLevel: 15,
+      cost: { gold: 650, zhenQi: 110 },
+      bonuses: { defPct: 12, hpPct: 12, lifestealPct: 4, atkPct: -4 },
+      effectText: "+12% Phòng Thủ, +12% Max HP, +4% Hút Máu",
+      tradeOffText: "-4% ATK (lấy thủ làm gốc)",
+    },
+    {
+      id: `${p}_tree_ht_3`,
+      sect,
+      branch: "HO_THE",
+      branchLabel: "Hộ Thể",
+      tier: 3,
+      name: f.hoTheNames[2],
+      requiresNodeId: `${p}_tree_ht_2`,
+      minLevel: 30,
+      cost: { gold: 1400, zhenQi: 240 },
+      bonuses: { defPct: 18, hpPct: 20, lifestealPct: 6, critDmgPct: -10 },
+      effectText: "+18% Phòng Thủ, +20% Max HP, +6% Hút Máu",
+      tradeOffText: "-10% ST Bạo Kích (trọng tâm trường sinh bền bỉ)",
+    },
+  ];
+}
 
 export class SectSkillSystem {
   /**
@@ -576,5 +798,93 @@ export class SectSkillSystem {
       gold: level * 150,
       zhenQi: level * 25,
     };
+  }
+
+  /**
+   * 3-Branch Sect Skill Tree (Bạo Kích / Khống Chế / Hộ Thể)
+   */
+  static readonly SECT_SKILL_TREES: Record<SectName, SectSkillTreeNode[]> = {
+    "Thiếu Lâm": buildSectSkillTree("Thiếu Lâm"),
+    "Cái Bang": buildSectSkillTree("Cái Bang"),
+    "Đường Môn": buildSectSkillTree("Đường Môn"),
+    "Nga My": buildSectSkillTree("Nga My"),
+    "Hoa Sơn": buildSectSkillTree("Hoa Sơn"),
+  };
+
+  static getSkillTreeForSect(sect: SectName): SectSkillTreeNode[] {
+    return this.SECT_SKILL_TREES[sect] || [];
+  }
+
+  static isNodeUnlocked(nodeId: string, unlockedIds?: string[]): boolean {
+    const list = unlockedIds || playerStoryState.getState().unlockedSectNodes || [];
+    return list.includes(nodeId);
+  }
+
+  static canUnlockTreeNode(
+    sect: SectName,
+    nodeId: string,
+    ctx: { level: number; gold: number; zhenQi: number; unlockedIds?: string[] }
+  ): { ok: boolean; reason?: string; node?: SectSkillTreeNode } {
+    const tree = this.getSkillTreeForSect(sect);
+    const node = tree.find((n) => n.id === nodeId);
+    if (!node) return { ok: false, reason: "Không tìm thấy nhánh võ học." };
+    const unlocked = ctx.unlockedIds || playerStoryState.getState().unlockedSectNodes || [];
+    if (unlocked.includes(nodeId)) return { ok: false, reason: "Đã lĩnh ngộ tầng này.", node };
+    if (node.requiresNodeId && !unlocked.includes(node.requiresNodeId)) {
+      const req = tree.find((n) => n.id === node.requiresNodeId);
+      return { ok: false, reason: `Cần mở khóa "${req?.name || node.requiresNodeId}" trước.`, node };
+    }
+    if (ctx.level < node.minLevel) {
+      return { ok: false, reason: `Yêu cầu Cấp ${node.minLevel}.`, node };
+    }
+    if (ctx.gold < node.cost.gold) {
+      return { ok: false, reason: `Cần ${node.cost.gold} Vàng.`, node };
+    }
+    if (ctx.zhenQi < node.cost.zhenQi) {
+      return { ok: false, reason: `Cần ${node.cost.zhenQi} Chân Khí.`, node };
+    }
+    return { ok: true, node };
+  }
+
+  static unlockTreeNode(sect: SectName, nodeId: string): SectSkillTreeNode | null {
+    const node = this.getSkillTreeForSect(sect).find((n) => n.id === nodeId);
+    if (!node) return null;
+    playerStoryState.unlockSectNode(nodeId);
+    return node;
+  }
+
+  static getActiveTreeBonuses(
+    sect?: SectName,
+    unlockedIds?: string[]
+  ): AggregatedSectTreeBonuses {
+    const result: AggregatedSectTreeBonuses = {
+      atkPct: 0,
+      defPct: 0,
+      hpPct: 0,
+      critPct: 0,
+      critDmgPct: 0,
+      stunChancePct: 0,
+      cdReducePct: 0,
+      lifestealPct: 0,
+      mpCostPct: 0,
+      unlockedCount: 0,
+    };
+    if (!sect) return result;
+    const unlocked = unlockedIds || playerStoryState.getState().unlockedSectNodes || [];
+    const tree = this.getSkillTreeForSect(sect);
+    for (const node of tree) {
+      if (!unlocked.includes(node.id)) continue;
+      result.unlockedCount += 1;
+      result.atkPct += node.bonuses.atkPct || 0;
+      result.defPct += node.bonuses.defPct || 0;
+      result.hpPct += node.bonuses.hpPct || 0;
+      result.critPct += node.bonuses.critPct || 0;
+      result.critDmgPct += node.bonuses.critDmgPct || 0;
+      result.stunChancePct += node.bonuses.stunChancePct || 0;
+      result.cdReducePct += node.bonuses.cdReducePct || 0;
+      result.lifestealPct += node.bonuses.lifestealPct || 0;
+      result.mpCostPct += node.bonuses.mpCostPct || 0;
+    }
+    return result;
   }
 }

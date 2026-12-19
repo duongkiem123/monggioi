@@ -43,11 +43,35 @@ import VanKiemQuyTongScreen from "./components/VanKiemQuyTongScreen";
 import VKQTDisplay from "./components/VKQTDisplay";
 import { registerVanKiemQuyTongVfx } from "./vfx/kiem-tong/vkqt/VanKiemQuyTongVfx";
 
-import AllFeaturesModal from "./components/AllFeaturesModal";
-import FreeTalentsModal from "./components/FreeTalentsModal";
-import { ALL_FREE_TALENTS } from "./utils/freeTalentsSystem";
 import UnifiedGameNav from "./components/UnifiedGameNav";
+import { MenuHubScreen } from "./components/MenuHubScreen";
+import { OnboardingTutorial } from "./components/OnboardingTutorial";
+import { Modal } from "./components/ui/Modal";
+import {
+  ToastStack,
+  ToastHistoryModal,
+  ToastItem,
+  ToastLogEntry,
+  ToastCategory,
+  enqueueToast,
+} from "./components/ToastStack";
+import {
+  AppGameState,
+  AppNavTab,
+  GameRoute,
+  isSameRoute,
+  routeToHash,
+  parseHashToRoute,
+} from "./utils/routeNavigation";
+import {
+  QueuedModalKind,
+  enqueueModalInOrder,
+  dequeueModal,
+} from "./utils/modalQueue";
+import { useUiSettings } from "./utils/uiSettings";
 import { offlineCauldronManager } from "./utils/OfflineCauldronManager";
+import FreeTalentsModal from "./components/FreeTalentsModal";
+import { ALL_FREE_TALENTS, TALENT_RESPEC_COST } from "./utils/freeTalentsSystem";
 import QuestsScreen from "./components/QuestsScreen";
 import AchievementsScreen from "./components/AchievementsScreen";
 import LeaderboardScreen from "./components/LeaderboardScreen";
@@ -76,10 +100,20 @@ import { playerProfile } from "./utils/playerProfile";
 import { playerLevelManager } from "./models/PlayerLevelManager";
 import { timeWeatherManager } from "./utils/TimeWeatherManager";
 import { SECT_ELEMENT_MAP } from "./utils/EquipmentGenerator";
-import { combatSyncManager } from "./utils/CombatSyncManager";
 import { CombatProvider } from "./context/CombatContext";
 import { SectName } from "./types";
-import { normalizeItem, normalizeItemArray, sanitizePlayerStats, SafeStorage } from "./utils/DataNormalization";
+import { questEventBus, applyQuestEvent } from "./utils/questEventBus";
+import { playerStoryState } from "./utils/playerStoryState";
+import { getStoryNodeById, StoryChoice } from "./utils/storyEngine";
+import { StoryDialogueModal } from "./components/StoryDialogueModal";
+import {
+  CURRENT_SAVE_SCHEMA_VERSION,
+  migrateSavePayload,
+  normalizeItem,
+  normalizeItemArray,
+  sanitizePlayerStats,
+  SafeStorage
+} from "./utils/DataNormalization";
 
 // Lucide Icons
 import {
@@ -268,8 +302,70 @@ export const BOSS_MILESTONES: BossMilestone[] = [
 ];
 
 export default function App() {
-  // Screen state: "AWAKENING" | "DREAM" | "MONPHAI" | "FOREST" | "CRAFTING" | "WORLD_MAP" | "CITY" | "DUNGEON" | "GAME_WORLD" | "BOSS_RUSH" | "PRACTICE_DUMMY"
-  const [gameState, setGameState] = useState<"AWAKENING" | "DREAM" | "MONPHAI" | "FOREST" | "CRAFTING" | "WORLD_MAP" | "CITY" | "DUNGEON" | "GAME_WORLD" | "BOSS_RUSH" | "PRACTICE_DUMMY">("DREAM");
+  const [uiSettings, updateUiSettings] = useUiSettings();
+  const [route, setRoute] = useState<GameRoute>({ gameState: "DREAM", navTab: "COMBAT" });
+  const gameState = route.gameState;
+  const activeNavTab = route.navTab;
+  const routeRef = useRef<GameRoute>(route);
+  routeRef.current = route;
+  const isApplyingPopstateRef = useRef<boolean>(false);
+
+  const navigateRoute = useCallback((next: GameRoute, replace: boolean = false) => {
+    setRoute((prev) => {
+      if (isSameRoute(prev, next)) return prev;
+      return next;
+    });
+    if (
+      typeof window !== "undefined" &&
+      !isApplyingPopstateRef.current &&
+      next.gameState !== "DREAM" &&
+      next.gameState !== "AWAKENING"
+    ) {
+      const targetHash = routeToHash(next);
+      if (replace) {
+        window.history.replaceState({ route: next }, "", targetHash);
+      } else if (window.location.hash !== targetHash) {
+        window.history.pushState({ route: next }, "", targetHash);
+      }
+    }
+  }, []);
+
+  const setGameState = useCallback(
+    (nextState: AppGameState) => {
+      const cur = routeRef.current;
+      navigateRoute({
+        gameState: nextState,
+        navTab: nextState === "GAME_WORLD" ? cur.navTab : "COMBAT",
+      });
+    },
+    [navigateRoute]
+  );
+
+  const setActiveNavTab = useCallback(
+    (nextTab: AppNavTab) => {
+      navigateRoute({ gameState: "GAME_WORLD", navTab: nextTab });
+    },
+    [navigateRoute]
+  );
+
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      const cur = routeRef.current;
+      if (cur.gameState === "DREAM" || cur.gameState === "AWAKENING") return;
+      const fromState = (e.state as { route?: GameRoute } | null)?.route;
+      const parsed = fromState || parseHashToRoute(window.location.hash);
+      if (parsed && parsed.gameState !== "DREAM" && parsed.gameState !== "AWAKENING") {
+        isApplyingPopstateRef.current = true;
+        setRoute(parsed);
+        window.setTimeout(() => {
+          isApplyingPopstateRef.current = false;
+        }, 0);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   const [selectedCityId, setSelectedCityId] = useState<string>("TUONG_DUONG");
   const [selectedDungeonId, setSelectedDungeonId] = useState<string>("dungeon_day_1_0");
   const [questStep, setQuestStep] = useState<number>(0);
@@ -279,40 +375,40 @@ export default function App() {
   // Sound effects toggle
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
-  // Core RPG state - Khởi tạo nhân vật Level 100 để test skills tối thượng
+  // Core RPG state - Khởi tạo nhân vật từ Cảnh Giới Luyện Thể (Cấp 1)
   const [playerStats, setPlayerStats] = useState<PlayerStats>({
-    name: "Hoa Sơn Kiếm Tôn",
-    element: ElementType.THO,
-    title: "[Chân Tiên] Bất Bại Trận Thần",
-    level: 100, // Khởi tạo level 100 để test skills
+    name: "Vô Danh Tu Sĩ",
+    element: ElementType.KIM,
+    title: "[Luyện Thể] Tu Sĩ",
+    level: 1,
     exp: 0,
-    maxExp: 100000,
-    hp: 12500,
-    maxHp: 12500,
-    mp: 4800,
-    maxMp: 4800,
-    gold: 100000,
-    stones: 500, // Đá cường hóa
-    herbs: 200, // Dược liệu
+    maxExp: 100,
+    hp: 150,
+    maxHp: 150,
+    mp: 60,
+    maxMp: 60,
+    gold: 50,
+    stones: 2,
+    herbs: 0,
     elementPoints: {
-      KIM: 120,
-      MOC: 120,
-      THUY: 120,
-      HOA: 120,
-      THO: 500
+      KIM: 10,
+      MOC: 10,
+      THUY: 10,
+      HOA: 10,
+      THO: 10
     },
-    baseAtk: 1250,
-    baseDef: 650,
-    baseCrit: 0.35,
-    unassignedPoints: 495,
+    baseAtk: 20,
+    baseDef: 10,
+    baseCrit: 0.05,
+    unassignedPoints: 0,
     congPhapLevels: {
-      atk: 10,
-      hp: 10,
-      def: 10,
-      crit: 10
+      atk: 0,
+      hp: 0,
+      def: 0,
+      crit: 0
     },
     equippedPetId: undefined,
-    thanThucCapacity: 1000
+    thanThucCapacity: 100
   });
 
   const [inventory, setInventory] = useState<Item[]>(INITIAL_ITEMS);
@@ -327,46 +423,26 @@ export default function App() {
   const [mpPillCount, setMpPillCount] = useState<number>(2);
   const [breakthroughPillCount, setBreakthroughPillCount] = useState<number>(1);
 
-  // Active game navigation tab
-  const [activeNavTab, setActiveNavTab] = useState<
-    | "COMBAT"
-    | "LEADERBOARD"
-    | "QUESTS"
-    | "ACHIEVEMENTS"
-    | "INVENTORY"
-    | "MEDITATION"
-    | "CHAR_STATS"
-    | "MERIDIAN"
-    | "DANDIEN"
-    | "ENHANCE"
-    | "REFORGE"
-    | "COMPANIONS"
-    | "PETS"
-    | "LIBRARY"
-    | "VKQT"
-    | "FISHING"
-    | "CHESS"
-    | "COOKING"
-    | "ALCHEMY"
-    | "GARDEN"
-    | "EXPEDITIONS"
-    | "ARENA"
-    | "TOWER"
-  >("COMBAT");
-
-  // Random Encounter Modal State
+  // Random Encounter Modal State (payload for ENCOUNTER in modalQueue)
   const [activeEncounter, setActiveEncounter] = useState<EncounterEvent | null>(null);
 
-  // All Features Master Shortcut Modal State
-  const [isAllFeaturesModalOpen, setIsAllFeaturesModalOpen] = useState<boolean>(false);
+  // Onboarding Tutorial & Touch Layout Edit Mode
+  const [showTutorial, setShowTutorial] = useState<boolean>(false);
+  const [touchLayoutEditMode, setTouchLayoutEditMode] = useState<boolean>(false);
+  const autoTutorialTriggeredRef = useRef<boolean>(false);
 
-  // Free Talents (Thiên Phú Tự Tại) Modal State
+  // Free Talents (Thiên Phú Tự Tại) & Story Modal State
   const [showFreeTalentsModal, setShowFreeTalentsModal] = useState<boolean>(false);
+  const [showStoryModal, setShowStoryModal] = useState<boolean>(false);
   const [, setLevelSyncTick] = useState<number>(0);
 
   useEffect(() => {
-    const unsub = playerLevelManager.subscribe(() => setLevelSyncTick((t) => t + 1));
-    return () => unsub();
+    const unsub1 = playerLevelManager.subscribe(() => setLevelSyncTick((t) => t + 1));
+    const unsub2 = playerStoryState.subscribe(() => setLevelSyncTick((t) => t + 1));
+    return () => {
+      unsub1();
+      unsub2();
+    };
   }, []);
 
   const handleSelectFreeTalent = (milestoneLevel: number, talentId: string) => {
@@ -380,6 +456,26 @@ export default function App() {
     }
   };
 
+  const handleResetTalents = () => {
+    if (playerStats.gold < TALENT_RESPEC_COST.gold || playerStats.stones < TALENT_RESPEC_COST.stones) {
+      soundEffects.playHit();
+      setNotificationMessage(
+        `⚠️ Cần ${TALENT_RESPEC_COST.gold} Vàng và ${TALENT_RESPEC_COST.stones} Đá Cường Hóa để tẩy Thiên Phú!`
+      );
+      return;
+    }
+    const nextStats: PlayerStats = {
+      ...playerStats,
+      gold: playerStats.gold - TALENT_RESPEC_COST.gold,
+      stones: playerStats.stones - TALENT_RESPEC_COST.stones,
+      selectedTalents: {},
+    };
+    setPlayerStats(nextStats);
+    soundEffects.playSuccess();
+    setNotificationMessage("🔄 Đã tẩy toàn bộ Thiên Phú Tự Tại! Đạo hữu có thể chọn lại.");
+    saveGameToLocal(gameState, nextStats, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
+  };
+
   // Passive training ticker for companions (every 10 seconds)
   useEffect(() => {
     const interval = setInterval(() => {
@@ -388,70 +484,89 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Global Combat Event Sync Listener for Quests & Achievements
+  // Global QuestEventBus Subscriber (exact typed quest matching & multi-emit composition)
   useEffect(() => {
-    const unsub = combatSyncManager.subscribe((cStats) => {
-      if (cStats.totalKills > 0) {
-        setQuests((prevQuests) => {
-          let hasChanges = false;
-          const updated = prevQuests.map((q) => {
-            if (q.status !== "IN_PROGRESS") return q;
-            if (q.targetType === "KILL") {
-              const newCount = Math.min(q.targetCount, q.currentCount + 1);
-              if (newCount !== q.currentCount) {
-                hasChanges = true;
-                const isCompleted = newCount >= q.targetCount;
-                return {
-                  ...q,
-                  currentCount: newCount,
-                  status: isCompleted ? ("COMPLETED" as const) : ("IN_PROGRESS" as const),
-                };
-              }
-            }
-            return q;
-          });
-          return hasChanges ? updated : prevQuests;
-        });
-      }
+    const unsub = questEventBus.subscribe((eventType, payload) => {
+      setQuests((prevQuests) => {
+        const res = applyQuestEvent(prevQuests, eventType, payload);
+        return res.changed ? res.quests : prevQuests;
+      });
     });
     return unsub;
   }, []);
 
-  // Random Encounter Handler
+  // Random Encounter Handler (supports consume, Dao Tâm, story flags, full restore & shop discount)
   const handleApplyEncounterRewards = (
     rewards?: EncounterChoice["rewards"],
-    penalty?: EncounterChoice["penalty"]
+    penalty?: EncounterChoice["penalty"],
+    effects?: EncounterChoice["effects"],
+    consume?: EncounterChoice["consume"]
   ) => {
-    if (!rewards && !penalty) return;
+    if (!rewards && !penalty && !effects && !consume) return;
 
-    if (rewards) {
-      setPlayerStats((prev) => ({
-        ...prev,
-        gold: prev.gold + (rewards.gold || 0),
-        exp: prev.exp + (rewards.exp || 0),
-        stones: prev.stones + (rewards.stones || 0),
-        herbs: prev.herbs + (rewards.herbs || 0),
-      }));
-      if (rewards.hpPills) setHpPillCount((prev) => prev + rewards.hpPills!);
-      if (rewards.companionId) companionManager.recruitCompanion(rewards.companionId);
-      if (rewards.librarySecretId) martialLibraryManager.unlockSecret(rewards.librarySecretId);
+    if (consume?.hpPills) {
+      setHpPillCount((prev) => Math.max(0, prev - consume.hpPills!));
     }
 
-    if (penalty) {
-      if (penalty.hpPercentLoss) {
-        setPlayerStats((prev) => {
-          const damage = Math.round((prev.maxHp * penalty.hpPercentLoss!) / 100);
-          return { ...prev, hp: Math.max(1, prev.hp - damage) };
-        });
+    if (rewards?.hpPills) {
+      setHpPillCount((prev) => prev + rewards.hpPills!);
+    }
+    if (rewards?.companionId) companionManager.recruitCompanion(rewards.companionId);
+    if (rewards?.librarySecretId) martialLibraryManager.unlockSecret(rewards.librarySecretId);
+
+    if (effects?.daoTamDelta) {
+      playerStoryState.addDaoTam(effects.daoTamDelta);
+    }
+    if (effects?.setFlags && effects.setFlags.length > 0) {
+      playerStoryState.setFlags(effects.setFlags);
+    }
+    if (effects?.shopDiscountPct) {
+      playerStoryState.grantShopDiscount(effects.shopDiscountPct);
+    }
+
+    setPlayerStats((prev) => {
+      let hp = prev.hp;
+      let mp = prev.mp;
+      let gold = prev.gold;
+      let exp = prev.exp;
+      let stones = prev.stones;
+      let herbs = prev.herbs;
+
+      if (consume) {
+        gold = Math.max(0, gold - (consume.gold || 0));
+        stones = Math.max(0, stones - (consume.stones || 0));
+        herbs = Math.max(0, herbs - (consume.herbs || 0));
       }
-      if (penalty.goldLoss) {
-        setPlayerStats((prev) => ({ ...prev, gold: Math.max(0, prev.gold - penalty.goldLoss!) }));
+
+      if (rewards) {
+        gold += rewards.gold || 0;
+        exp = Math.min(prev.maxExp, exp + (rewards.exp || 0));
+        stones += rewards.stones || 0;
+        herbs += rewards.herbs || 0;
       }
+
+      if (penalty?.hpPercentLoss) {
+        const damage = Math.round((prev.maxHp * penalty.hpPercentLoss) / 100);
+        hp = Math.max(1, hp - damage);
+      }
+      if (penalty?.goldLoss) {
+        gold = Math.max(0, gold - penalty.goldLoss);
+      }
+
+      if (effects?.restoreHpPercent) {
+        hp = Math.min(prev.maxHp, hp + Math.round((prev.maxHp * effects.restoreHpPercent) / 100));
+      }
+      if (effects?.restoreMpPercent) {
+        mp = Math.min(prev.maxMp, mp + Math.round((prev.maxMp * effects.restoreMpPercent) / 100));
+      }
+
+      return { ...prev, hp, mp, gold, exp, stones, herbs };
+    });
+
+    if (rewards?.exp && rewards.exp > 0) {
+      playerLevelManager.addExp(rewards.exp);
     }
   };
-
-  // Breakthrough Game Modal Trigger
-  const [showBreakthroughModal, setShowBreakthroughModal] = useState<boolean>(false);
 
   // Final Demo Completed State
   const [demoVictory, setDemoVictory] = useState<boolean>(false);
@@ -459,24 +574,93 @@ export default function App() {
   // Daily Login Reward state
   const [lastDailyClaim, setLastDailyClaim] = useState<number>(0);
   const [dailyStreak, setDailyStreak] = useState<number>(1);
-  const [showDailyLoginModal, setShowDailyLoginModal] = useState<boolean>(false);
 
-  // Offline AFK Seclusion, Backup, and Reset Confirmation states
+  // Offline AFK Seclusion, Backup, Reset Confirmation, and Ordered Modal Queue
   const [offlineRewards, setOfflineRewards] = useState<OfflineRewards | null>(null);
   const [showBackupModal, setShowBackupModal] = useState<boolean>(false);
   const [showResetConfirmModal, setShowResetConfirmModal] = useState<boolean>(false);
+  const [modalQueue, setModalQueue] = useState<QueuedModalKind[]>([]);
 
-  // System notification toast state
-  const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
+  const enqueueSystemModal = useCallback((kind: QueuedModalKind, front: boolean = false) => {
+    setModalQueue((prev) => enqueueModalInOrder(prev, kind, front));
+  }, []);
+
+  const closeSystemModal = useCallback((kind?: QueuedModalKind) => {
+    setModalQueue((prev) => dequeueModal(prev, kind));
+    if (kind === "OFFLINE_REWARDS") setOfflineRewards(null);
+    if (kind === "ENCOUNTER") setActiveEncounter(null);
+  }, []);
+
+  const activeQueuedModal = modalQueue[0] || null;
+
+  // Stacked Toast Queue + Notification History Log
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [toastLogs, setToastLogs] = useState<ToastLogEntry[]>([]);
+  const [showToastHistoryModal, setShowToastHistoryModal] = useState<boolean>(false);
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+
+  const pushToast = useCallback((message: string, category?: ToastCategory) => {
+    if (!message) return;
+    const now = Date.now();
+    let targetId = "";
+    setToasts((prev) => {
+      const res = enqueueToast(prev, message, now, category);
+      targetId = res.id;
+      return res.visible;
+    });
+    window.setTimeout(() => {
+      if (!targetId) return;
+      const existingTimer = toastTimersRef.current.get(targetId);
+      if (existingTimer) window.clearTimeout(existingTimer);
+      const timer = window.setTimeout(() => {
+        setToasts((curr) => curr.filter((t) => t.id !== targetId));
+        toastTimersRef.current.delete(targetId);
+      }, 3600);
+      toastTimersRef.current.set(targetId, timer);
+    }, 0);
+
+    setToastLogs((prev) =>
+      [
+        {
+          id: `log_${now}_${Math.random().toString(36).slice(2, 6)}`,
+          message,
+          category: category || "info",
+          createdAt: now,
+        },
+        ...prev,
+      ].slice(0, 60)
+    );
+  }, []);
+
+  const setNotificationMessage = pushToast;
 
   useEffect(() => {
-    if (notificationMessage) {
-      const timer = setTimeout(() => {
-        setNotificationMessage(null);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [notificationMessage]);
+    return () => {
+      toastTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+      toastTimersRef.current.clear();
+    };
+  }, []);
+
+  // Listen for SafeStorage quota/corruption alerts so player data loss never goes unnoticed
+  useEffect(() => {
+    const onStorageErr = () => {
+      setNotificationMessage("⚠️ Bộ nhớ trình duyệt sắp đầy! Không thể lưu tiến trình — hãy xuất File Sao Lưu ngay.");
+    };
+    const onStorageCorrupt = (e: Event) => {
+      const detail = (e as CustomEvent<{ reason?: string }>).detail;
+      if (detail?.reason === "RECOVERED_FROM_MIRROR") {
+        setNotificationMessage("🛡️ Bản lưu chính bị lỗi, hệ thống đã tự động khôi phục từ bản dự phòng!");
+      } else {
+        setNotificationMessage("⚠️ Phát hiện dữ liệu lưu bị hỏng (đã giữ bản sao lỗi trong trình duyệt). Hãy kiểm tra Sao Lưu.");
+      }
+    };
+    window.addEventListener("tutien_storage_error", onStorageErr);
+    window.addEventListener("tutien_storage_corrupt", onStorageCorrupt);
+    return () => {
+      window.removeEventListener("tutien_storage_error", onStorageErr);
+      window.removeEventListener("tutien_storage_corrupt", onStorageCorrupt);
+    };
+  }, []);
 
   // Offline Heartbeat updater
   useEffect(() => {
@@ -505,33 +689,9 @@ export default function App() {
     const stonesGained = Math.round(offlineRewards.stones * mult);
     const herbsGained = Math.round(offlineRewards.herbs * mult);
 
-    const nextStats: PlayerStats = {
-      ...playerStats,
-      exp: Math.min(playerStats.maxExp, playerStats.exp + expGained),
-      gold: playerStats.gold + goldGained,
-      stones: playerStats.stones + stonesGained,
-      herbs: playerStats.herbs + herbsGained,
-    };
-    setPlayerStats(nextStats);
-
-    if (expGained > 0) {
-      playerLevelManager.addExp(expGained);
-      playerProfile.addExp(expGained);
-    }
-    if (goldGained > 0) {
-      playerProfile.addGold(goldGained);
-    }
-    meridianSystem.addZhenQi(zhenQiGained);
-
-    const nextHpPills = hpPillCount + (offlineRewards.hpPills > 0 ? Math.round(offlineRewards.hpPills * mult) : 0);
-    const nextMpPills = mpPillCount + (offlineRewards.mpPills > 0 ? Math.round(offlineRewards.mpPills * mult) : 0);
-    const nextBtPills = breakthroughPillCount + (offlineRewards.breakthroughPills > 0 ? offlineRewards.breakthroughPills : 0);
-    if (offlineRewards.hpPills > 0) setHpPillCount(nextHpPills);
-    if (offlineRewards.mpPills > 0) setMpPillCount(nextMpPills);
-    if (offlineRewards.breakthroughPills > 0) setBreakthroughPillCount(nextBtPills);
-
     let nextInv = inventory;
-    let droppedSkippedCount = 0;
+    let overflowStones = 0;
+    let overflowCount = 0;
     if (offlineRewards.droppedItems && offlineRewards.droppedItems.length > 0) {
       const existingIds = new Set([...inventory.map((i) => i.id), ...equippedItems.map((i) => i.id)]);
       const uniqueDrops = offlineRewards.droppedItems.map((item, idx) => {
@@ -542,17 +702,41 @@ export default function App() {
         existingIds.add(uid);
         return { ...item, id: uid };
       });
-      const combined = [...inventory, ...uniqueDrops];
-      droppedSkippedCount = Math.max(0, combined.length - 36);
-      nextInv = combined.slice(0, 36);
+      const freeSlots = Math.max(0, 36 - inventory.length);
+      const accepted = uniqueDrops.slice(0, freeSlots);
+      const overflow = uniqueDrops.slice(freeSlots);
+      overflowCount = overflow.length;
+      overflowStones = overflowCount * 3;
+      nextInv = [...inventory, ...accepted];
       setInventory(nextInv);
     }
+
+    const nextStats: PlayerStats = {
+      ...playerStats,
+      exp: Math.min(playerStats.maxExp, playerStats.exp + expGained),
+      gold: playerStats.gold + goldGained,
+      stones: playerStats.stones + stonesGained + overflowStones,
+      herbs: playerStats.herbs + herbsGained,
+    };
+    setPlayerStats(nextStats);
+
+    if (expGained > 0) {
+      playerLevelManager.addExp(expGained);
+    }
+    meridianSystem.addZhenQi(zhenQiGained);
+
+    const nextHpPills = hpPillCount + (offlineRewards.hpPills > 0 ? Math.round(offlineRewards.hpPills * mult) : 0);
+    const nextMpPills = mpPillCount + (offlineRewards.mpPills > 0 ? Math.round(offlineRewards.mpPills * mult) : 0);
+    const nextBtPills = breakthroughPillCount + (offlineRewards.breakthroughPills > 0 ? offlineRewards.breakthroughPills : 0);
+    if (offlineRewards.hpPills > 0) setHpPillCount(nextHpPills);
+    if (offlineRewards.mpPills > 0) setMpPillCount(nextMpPills);
+    if (offlineRewards.breakthroughPills > 0) setBreakthroughPillCount(nextBtPills);
 
     saveGameToLocal(gameState, nextStats, nextInv, equippedItems, quests, nextHpPills, nextMpPills, nextBtPills, demoVictory);
 
     setNotificationMessage(
-      droppedSkippedCount > 0
-        ? `✨ Thu hoạch Bế Quan: +${goldGained.toLocaleString()} Vàng, +${expGained.toLocaleString()} Tu Vi! (Túi đầy, ${droppedSkippedCount} trang bị không thể chứa thêm)`
+      overflowCount > 0
+        ? `✨ Thu hoạch Bế Quan: +${goldGained.toLocaleString()} Vàng, +${expGained.toLocaleString()} Tu Vi! (Túi đầy, ${overflowCount} trang bị tự tách thành +${overflowStones} Đá)`
         : `✨ Thu hoạch Bế Quan: +${goldGained.toLocaleString()} Vàng, +${expGained.toLocaleString()} Tu Vi, +${zhenQiGained.toLocaleString()} Chân Khí!`
     );
     setOfflineRewards(null);
@@ -565,57 +749,25 @@ export default function App() {
     soundscapeManager.updateLocation(gameState, selectedDungeonId, selectedCityId, activeNavTab);
   }, [gameState, selectedDungeonId, selectedCityId, activeNavTab, soundEnabled]);
 
+  const hasLoadedSaveRef = useRef(false);
+
   // Save/Load state on mount/change & register procedural VFX textures
   useEffect(() => {
     // Initialize procedural VFX textures at game boot
     registerVanKiemQuyTongVfx();
 
-    const parsed = SafeStorage.getItem<any>("tutien_arpg_save", null);
-    if (parsed) {
+    const rawSave = SafeStorage.getItem<any>("tutien_arpg_save", null);
+    if (rawSave) {
       try {
+        const parsed = migrateSavePayload(rawSave);
         if (parsed.gameState) {
           setGameState(parsed.gameState);
         }
 
-        // Sanitize player stats in case previous session had auto-increasing/inflated values
-        let loadedStats = parsed.playerStats;
-        if (loadedStats) {
-          const sanitized = sanitizePlayerStats(loadedStats);
-          
-          // Khởi tạo/đồng bộ nhân vật đạt cấp 100 để test skills
-          if (!sanitized.level || sanitized.level < 100) {
-            sanitized.level = 100;
-            sanitized.hp = Math.max(sanitized.hp || 0, 12500);
-            sanitized.maxHp = Math.max(sanitized.maxHp || 0, 12500);
-            sanitized.mp = Math.max(sanitized.mp || 0, 4800);
-            sanitized.maxMp = Math.max(sanitized.maxMp || 0, 4800);
-            sanitized.baseAtk = Math.max(sanitized.baseAtk || 0, 1250);
-            sanitized.baseDef = Math.max(sanitized.baseDef || 0, 650);
-            sanitized.unassignedPoints = Math.max(sanitized.unassignedPoints || 0, 495);
-          }
-
-          const lvl = sanitized.level || 100;
-          let expectedBaseMaxHp = 150;
-          for (let l = 1; l <= lvl; l++) {
-            expectedBaseMaxHp += 45 + l * 5;
-          }
-          expectedBaseMaxHp += (sanitized.congPhapLevels?.hp || 0) * 100;
-
-          let expectedBaseMaxMp = 60;
-          for (let l = 1; l <= lvl; l++) {
-            expectedBaseMaxMp += 15 + l * 2;
-          }
-
-          if (sanitized.maxHp > expectedBaseMaxHp + 2500 || sanitized.maxHp < 50) {
-            sanitized.maxHp = expectedBaseMaxHp;
-            sanitized.hp = Math.min(sanitized.hp || expectedBaseMaxHp, expectedBaseMaxHp);
-          }
-          if (sanitized.maxMp > expectedBaseMaxMp + 1500 || sanitized.maxMp < 20) {
-            sanitized.maxMp = expectedBaseMaxMp;
-            sanitized.mp = Math.min(sanitized.mp || expectedBaseMaxMp, expectedBaseMaxMp);
-          }
-          playerLevelManager.ensurePointsMatchLevel(sanitized.level || 100);
-          sanitized.title = formatTitleWithRealm(sanitized.title, sanitized.level || 100);
+        if (parsed.playerStats) {
+          const sanitized = parsed.playerStats as PlayerStats;
+          playerLevelManager.syncWithPlayerLevel(sanitized.level || 1);
+          sanitized.title = formatTitleWithRealm(sanitized.title, sanitized.level || 1);
           setPlayerStats(sanitized);
 
           const matchingLinhCan = LINH_CAN_LIST.find((lc) => lc.element === sanitized.element);
@@ -625,48 +777,64 @@ export default function App() {
         }
 
         if (Array.isArray(parsed.inventory)) {
-          setInventory(normalizeItemArray(parsed.inventory));
+          setInventory(parsed.inventory);
         }
         if (Array.isArray(parsed.equippedItems)) {
-          setEquippedItems(normalizeItemArray(parsed.equippedItems));
+          setEquippedItems(parsed.equippedItems);
         }
         if (Array.isArray(parsed.quests)) {
           setQuests(parsed.quests);
         }
-        setHpPillCount(Math.max(0, Number(parsed.hpPillCount) || 0));
-        setMpPillCount(Math.max(0, Number(parsed.mpPillCount) || 0));
-        setBreakthroughPillCount(Math.max(0, Number(parsed.breakthroughPillCount) || 0));
-        setDemoVictory(Boolean(parsed.demoVictory));
-        
-        const loadedLastClaim = Number(parsed.lastDailyClaim) || 0;
-        const loadedStreak = Number(parsed.dailyStreak) || 1;
+        setHpPillCount(parsed.hpPillCount);
+        setMpPillCount(parsed.mpPillCount);
+        setBreakthroughPillCount(parsed.breakthroughPillCount);
+        setDemoVictory(parsed.demoVictory);
+        if (parsed.storyState) {
+          playerStoryState.replaceState(parsed.storyState);
+        }
+
+        const loadedLastClaim = parsed.lastDailyClaim;
+        const loadedStreak = parsed.dailyStreak;
         setLastDailyClaim(loadedLastClaim);
         setDailyStreak(loadedStreak);
 
-        // Auto open if available!
-        const canClaim = !loadedLastClaim || (Date.now() - loadedLastClaim >= 20 * 60 * 60 * 1000);
-        if (canClaim && parsed.gameState === "GAME_WORLD") {
-          setTimeout(() => {
-            setShowDailyLoginModal(true);
-          }, 1200);
-        }
-
-        // Check Offline AFK Seclusion Rewards
+        // Enqueue startup modals in strict order (OFFLINE_REWARDS -> DAILY_LOGIN) so they never overlap
         try {
           const offlineCheck = offlineSeclusionManager.checkOfflineRewards(Number(parsed.playerStats?.level) || 1);
           if (offlineCheck) {
-            setTimeout(() => {
-              setOfflineRewards(offlineCheck);
-            }, 1800);
+            setOfflineRewards(offlineCheck);
+            enqueueSystemModal("OFFLINE_REWARDS");
           }
         } catch (err) {
           console.error("Offline check error:", err);
+        }
+
+        const canClaim = !loadedLastClaim || (Date.now() - loadedLastClaim >= 20 * 60 * 60 * 1000);
+        if (canClaim && parsed.gameState === "GAME_WORLD") {
+          enqueueSystemModal("DAILY_LOGIN");
         }
       } catch (e) {
         console.error("Failed to parse game save:", e);
       }
     }
-  }, []);
+    hasLoadedSaveRef.current = true;
+  }, [enqueueSystemModal]);
+
+  // Trigger 5-step onboarding tutorial on first entry into combat when no startup modal is blocking
+  useEffect(() => {
+    if (
+      !autoTutorialTriggeredRef.current &&
+      hasLoadedSaveRef.current &&
+      !uiSettings.completedTutorial &&
+      route.gameState === "GAME_WORLD" &&
+      route.navTab === "COMBAT" &&
+      modalQueue.length === 0
+    ) {
+      autoTutorialTriggeredRef.current = true;
+      const t = window.setTimeout(() => setShowTutorial(true), 400);
+      return () => window.clearTimeout(t);
+    }
+  }, [uiSettings.completedTutorial, route.gameState, route.navTab, modalQueue.length]);
 
   // Keep singleton playerProfile synchronized with authoritative App.tsx React state
   useEffect(() => {
@@ -682,7 +850,7 @@ export default function App() {
 
   const pendingStatsRef = useRef<PlayerStats | null>(null);
 
-  const saveGameToLocal = (
+  const saveGameToLocal = useCallback((
     gState: typeof gameState,
     pStats: typeof playerStats,
     inv: typeof inventory,
@@ -696,22 +864,25 @@ export default function App() {
     streakVal?: number
   ) => {
     const dataToSave = {
+      schemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+      savedAt: Date.now(),
       gameState: gState,
       playerStats: sanitizePlayerStats(pStats),
-      inventory: normalizeItemArray(inv),
-      equippedItems: normalizeItemArray(eq),
+      inventory: normalizeItemArray(inv, false),
+      equippedItems: normalizeItemArray(eq, false),
       quests: q,
       hpPillCount: hpC,
       mpPillCount: mpC,
       breakthroughPillCount: btC,
       demoVictory: vic,
       lastDailyClaim: lastClaimVal !== undefined ? lastClaimVal : lastDailyClaim,
-      dailyStreak: streakVal !== undefined ? streakVal : dailyStreak
+      dailyStreak: streakVal !== undefined ? streakVal : dailyStreak,
+      storyState: playerStoryState.getState(),
     };
     SafeStorage.setItem("tutien_arpg_save", dataToSave);
-  };
+  }, [lastDailyClaim, dailyStreak]);
 
-  // Helper to apply quick partial updates and immediately persist latest save state
+  // Helper to apply quick partial updates and let debounced persistence flush cleanly
   const latestSnapshotRef = useRef({
     gameState,
     playerStats,
@@ -722,6 +893,8 @@ export default function App() {
     mpPillCount,
     breakthroughPillCount,
     demoVictory,
+    lastDailyClaim,
+    dailyStreak,
   });
   latestSnapshotRef.current = {
     gameState,
@@ -733,24 +906,49 @@ export default function App() {
     mpPillCount,
     breakthroughPillCount,
     demoVictory,
+    lastDailyClaim,
+    dailyStreak,
   };
+
+  // Unified debounced auto-save so no state update is ever dropped or saved inside React state updaters
+  useEffect(() => {
+    if (!hasLoadedSaveRef.current) return;
+    const timer = setTimeout(() => {
+      const s = latestSnapshotRef.current;
+      saveGameToLocal(
+        s.gameState,
+        s.playerStats,
+        s.inventory,
+        s.equippedItems,
+        s.quests,
+        s.hpPillCount,
+        s.mpPillCount,
+        s.breakthroughPillCount,
+        s.demoVictory,
+        s.lastDailyClaim,
+        s.dailyStreak
+      );
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [
+    gameState,
+    playerStats,
+    inventory,
+    equippedItems,
+    quests,
+    hpPillCount,
+    mpPillCount,
+    breakthroughPillCount,
+    demoVictory,
+    lastDailyClaim,
+    dailyStreak,
+    saveGameToLocal,
+  ]);
 
   const commitStatsUpdate = (updater: (prev: PlayerStats) => PlayerStats) => {
     setPlayerStats((prev) => {
       const nextStats = updater(prev);
       latestSnapshotRef.current = { ...latestSnapshotRef.current, playerStats: nextStats };
-      const snap = latestSnapshotRef.current;
-      saveGameToLocal(
-        snap.gameState,
-        nextStats,
-        snap.inventory,
-        snap.equippedItems,
-        snap.quests,
-        snap.hpPillCount,
-        snap.mpPillCount,
-        snap.breakthroughPillCount,
-        snap.demoVictory
-      );
       return nextStats;
     });
   };
@@ -774,6 +972,7 @@ export default function App() {
     const currentStats = pendingStatsRef.current || playerStats;
     pendingStatsRef.current = null;
     const isEquipped = equippedItems.some((i) => i.id === normalized.id);
+    const prevItem = (isEquipped ? equippedItems : inventory).find((i) => i.id === normalized.id);
     const nextEq = isEquipped
       ? equippedItems.map((i) => (i.id === normalized.id ? normalized : i))
       : equippedItems;
@@ -782,6 +981,9 @@ export default function App() {
       : inventory.map((i) => (i.id === normalized.id ? normalized : i));
     if (isEquipped) setEquippedItems(nextEq);
     else setInventory(nextInv);
+    if (prevItem && normalized.level > prevItem.level) {
+      questEventBus.emit("ENHANCE", { itemLevel: normalized.level, success: true });
+    }
     saveGameToLocal(gameState, currentStats, nextInv, nextEq, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
   };
 
@@ -797,53 +999,52 @@ export default function App() {
   const handleAwakenComplete = (name: string, config: LinhCanConfig) => {
     setSelectedLinhCan(config);
 
-    const baseMaxHp = 12500;
-    const baseMaxMp = 4800;
+    const baseMaxHp = 150 + (config.element === ElementType.MOC ? 30 : 0);
+    const baseMaxMp = 60 + (config.element === ElementType.THUY ? 15 : 0);
 
     const newStats: PlayerStats = {
       name,
       element: config.element,
-      title: formatTitleWithRealm(config.title, 100),
-      level: 100, // Khởi tạo cấp độ 100 để test skills
+      title: formatTitleWithRealm(config.title, 1),
+      level: 1,
       exp: 0,
-      maxExp: 100000,
+      maxExp: 100,
       hp: baseMaxHp,
       maxHp: baseMaxHp,
       mp: baseMaxMp,
       maxMp: baseMaxMp,
-      gold: 50000, // Starting bonus
-      stones: 200,
-      herbs: 100,
+      gold: 100,
+      stones: 3,
+      herbs: 2,
       elementPoints: {
-        KIM: config.initialPoints.KIM + 100,
-        MOC: config.initialPoints.MOC + 100,
-        THUY: config.initialPoints.THUY + 100,
-        HOA: config.initialPoints.HOA + 100,
-        THO: config.initialPoints.THO + 400,
+        KIM: config.initialPoints.KIM,
+        MOC: config.initialPoints.MOC,
+        THUY: config.initialPoints.THUY,
+        HOA: config.initialPoints.HOA,
+        THO: config.initialPoints.THO,
       },
-      baseAtk: 1200,
-      baseDef: 600,
-      baseCrit: 0.30,
-      unassignedPoints: 495,
+      baseAtk: 20,
+      baseDef: 10,
+      baseCrit: 0.05,
+      unassignedPoints: 0,
       congPhapLevels: {
-        atk: 5,
-        hp: 5,
-        def: 5,
-        crit: 5
+        atk: 0,
+        hp: 0,
+        def: 0,
+        crit: 0
       },
       equippedPetId: undefined,
-      thanThucCapacity: 1000
+      thanThucCapacity: 100
     };
-    playerLevelManager.setLevel100();
+    playerLevelManager.resetAll();
 
     // Filter quests to match requirements
     const activeQuests = STATIC_QUESTS.map((q) => {
-      // If quest belongs to specific element requirement, mark active, else standard
       if (q.elementRequirement) {
         if (q.elementRequirement === config.element) {
           return { ...q, status: "IN_PROGRESS" as const };
         } else {
-          return { ...q, status: "CLAIMED" as const }; // Auto-skipped
+          return { ...q, status: "CLAIMED" as const };
         }
       }
       return q;
@@ -857,26 +1058,23 @@ export default function App() {
     saveGameToLocal("DREAM", newStats, inventory, equippedItems, activeQuests, hpPillCount, mpPillCount, breakthroughPillCount, false);
   };
 
-  // Boost / initialize level 100 for testing ultimate skills
+  // Dev-only sandbox boost for testing high-level skills
   const handleBoostToLevel100 = () => {
+    if (!import.meta.env.DEV) return;
     playerLevelManager.setLevel100();
-    setPlayerStats((prev) => {
-      const next: PlayerStats = {
-        ...prev,
-        level: 100,
-        hp: Math.max(prev.hp, 12500),
-        maxHp: Math.max(prev.maxHp, 12500),
-        mp: Math.max(prev.mp, 4800),
-        maxMp: Math.max(prev.maxMp, 4800),
-        baseAtk: Math.max(prev.baseAtk, 1250),
-        baseDef: Math.max(prev.baseDef, 650),
-        baseCrit: Math.max(prev.baseCrit, 0.35),
-        unassignedPoints: Math.max(prev.unassignedPoints, 495),
-        title: formatTitleWithRealm(prev.title, 100),
-      };
-      saveGameToLocal(gameState, next, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
-      return next;
-    });
+    setPlayerStats((prev) => ({
+      ...prev,
+      level: 100,
+      hp: Math.max(prev.hp, 12500),
+      maxHp: Math.max(prev.maxHp, 12500),
+      mp: Math.max(prev.mp, 4800),
+      maxMp: Math.max(prev.maxMp, 4800),
+      baseAtk: Math.max(prev.baseAtk, 1250),
+      baseDef: Math.max(prev.baseDef, 650),
+      baseCrit: Math.max(prev.baseCrit, 0.35),
+      unassignedPoints: Math.max(prev.unassignedPoints, 495),
+      title: formatTitleWithRealm(prev.title, 100),
+    }));
     soundEffects.playBreakthrough();
     setNotificationMessage("⚡ Nhân vật đã được thiết lập Cấp độ 100 (Độ Kiếp Viên Mãn) để thử nghiệm bí tịch!");
   };
@@ -888,7 +1086,8 @@ export default function App() {
     addStones: number,
     addHerbs: number,
     droppedItems: Item[],
-    killedEnemyName?: string
+    killedEnemyName?: string,
+    killMeta?: { mapId?: string; element?: ElementType; isBoss?: boolean }
   ) => {
     let stats = { ...playerStats };
 
@@ -950,36 +1149,35 @@ export default function App() {
 
     const nextInv = [...inventory, ...acceptedItems];
 
-    // Update quest counts
-    const updatedQuests = quests.map((q) => {
-      if (q.status !== "IN_PROGRESS") return q;
-
-      let count = q.currentCount;
-      if (q.targetType === "KILL" && killedEnemyName && killedEnemyName.includes(q.targetName)) {
-        count = Math.min(q.targetCount, count + 1);
-      }
-      if (q.targetType === "COLLECT" && q.targetName === "Linh Dược Thảo" && addHerbs > 0) {
-        // Herb gathered
-        count = Math.min(q.targetCount, count + addHerbs);
-      }
-
-      const isCompleted = count >= q.targetCount;
-      return {
-        ...q,
-        currentCount: count,
-        status: isCompleted ? ("COMPLETED" as const) : ("IN_PROGRESS" as const)
-      };
-    });
-
     if (killedEnemyName) {
       achievementManager.incrementKills(1, false);
+      questEventBus.emit("KILL", {
+        enemyName: killedEnemyName,
+        mapId: killMeta?.mapId,
+        element: killMeta?.element,
+        isBoss: killMeta?.isBoss,
+      });
+      if (!activeEncounter && modalQueue.length === 0 && Math.random() < 0.06) {
+        const storySnap = playerStoryState.getState();
+        const enc = encounterManager.getRandomEncounter(stats.level, storySnap.storyFlags);
+        setActiveEncounter(enc);
+        enqueueSystemModal("ENCOUNTER");
+      }
+    }
+    if (addHerbs > 0) {
+      questEventBus.emit("COLLECT", { resource: "HERBS", amount: addHerbs });
+    }
+    if (addStones > 0) {
+      questEventBus.emit("COLLECT", { resource: "STONES", amount: addStones });
+    }
+    if (addGold > 0) {
+      questEventBus.emit("COLLECT", { resource: "GOLD", amount: addGold });
     }
 
     setPlayerStats(stats);
     setInventory(nextInv);
-    setQuests(updatedQuests);
 
-    saveGameToLocal(gameState, stats, nextInv, equippedItems, updatedQuests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
+    saveGameToLocal(gameState, stats, nextInv, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
   };
 
   // 2a. Claim daily login reward
@@ -1240,8 +1438,7 @@ export default function App() {
     if (isGeneratingQuests) return;
     setIsGeneratingQuests(true);
     const lvl = targetLevel || playerStats.level || 1;
-    const REALM_NAMES = ["Luyện Thể", "Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần", "Luyện Hư", "Hợp Thể", "Đại Thừa", "Độ Kiếp"];
-    const realmName = REALM_NAMES[Math.min(lvl, REALM_NAMES.length - 1)] || `Cấp ${lvl}`;
+    const realmName = getRealmInfo(lvl).fullName;
     const currentSect = playerProfile.getData().monPhai || "Thiếu Lâm";
 
     try {
@@ -1279,21 +1476,7 @@ export default function App() {
   };
 
   const handleAddQuest = (newQuest: Quest) => {
-    setQuests((prev) => {
-      const nextQuests = [newQuest, ...prev.filter((q) => q.id !== newQuest.id)];
-      saveGameToLocal(
-        gameState,
-        playerStats,
-        inventory,
-        equippedItems,
-        nextQuests,
-        hpPillCount,
-        mpPillCount,
-        breakthroughPillCount,
-        demoVictory
-      );
-      return nextQuests;
-    });
+    setQuests((prev) => [newQuest, ...prev.filter((q) => q.id !== newQuest.id)]);
     setNotificationMessage(`📜 Đã tiếp nhận nhiệm vụ Sư Phụ truyền thừa: "${newQuest.title}"!`);
   };
 
@@ -1356,27 +1539,13 @@ export default function App() {
     const nextInv = updateItemInList(inventory);
     const nextEquipped = updateItemInList(equippedItems);
 
-    // Update Quest: Cường Hóa lên +3
-    const updatedQuests = quests.map((q) => {
-      if (q.status === "IN_PROGRESS" && q.id === "quest_4") {
-        const maxUpgradeLevel = Math.max(
-          ...nextInv.map((i) => i.level),
-          ...nextEquipped.map((i) => i.level),
-          0
-        );
-        if (maxUpgradeLevel >= 3) {
-          return { ...q, currentCount: 3, status: "COMPLETED" as const };
-        }
-      }
-      return q;
-    });
+    questEventBus.emit("ENHANCE", { itemLevel: item.level + 1, success: true });
 
     setPlayerStats(stats);
     setInventory(nextInv);
     setEquippedItems(nextEquipped);
-    setQuests(updatedQuests);
 
-    saveGameToLocal(gameState, stats, nextInv, nextEquipped, updatedQuests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
+    saveGameToLocal(gameState, stats, nextInv, nextEquipped, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
   };
 
   // 6. Sell item for gold
@@ -1486,15 +1655,7 @@ export default function App() {
     stats.title = formatTitleWithRealm(stats.title, nextLevel);
     const realmInfo = getRealmInfo(nextLevel);
 
-    // Breakthrough quest updater
-    const updatedQuests = quests.map((q) => {
-      if (q.status === "IN_PROGRESS" && q.targetType === "LEVEL_UP" && q.targetName === "Level") {
-        if (nextLevel >= q.targetCount) {
-          return { ...q, currentCount: nextLevel, status: "COMPLETED" as const };
-        }
-      }
-      return q;
-    });
+    questEventBus.emit("REACH_LEVEL", { level: nextLevel });
 
     let milestoneNotice = "";
     if (nextLevel === 5 || nextLevel === 10 || nextLevel === 15) {
@@ -1506,10 +1667,9 @@ export default function App() {
 
     setNotificationMessage(`🎉 ĐỘT PHÁ THÀNH CÔNG! Thăng cấp lên ${realmInfo.fullName} và nhận +5 Điểm Phân Phối! Danh hiệu: ${stats.title}!${milestoneNotice}`);
     setPlayerStats(stats);
-    setQuests(updatedQuests);
-    setShowBreakthroughModal(false);
+    closeSystemModal("BREAKTHROUGH");
 
-    saveGameToLocal(gameState, stats, inventory, equippedItems, updatedQuests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
+    saveGameToLocal(gameState, stats, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
   };
 
   const handleBreakthroughFailure = (expPenalty: number) => {
@@ -1518,7 +1678,7 @@ export default function App() {
     stats.exp = Math.max(0, stats.exp - expPenalty);
 
     setPlayerStats(stats);
-    setShowBreakthroughModal(false);
+    closeSystemModal("BREAKTHROUGH");
 
     saveGameToLocal(gameState, stats, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
   };
@@ -1760,39 +1920,40 @@ export default function App() {
 
   // 10h. Spirit Gathering Array (Động Phủ Tụ Linh Trận) Handlers
   const handleUpgradeSpiritArray = (costGold: number, costStones: number, costHerbs: number) => {
-    setPlayerStats((prev) => {
-      const next = {
-        ...prev,
-        gold: Math.max(0, prev.gold - costGold),
-        stones: Math.max(0, prev.stones - costStones),
-        herbs: Math.max(0, prev.herbs - costHerbs),
-      };
-      saveGameToLocal(gameState, next, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
-      return next;
-    });
+    commitStatsUpdate((prev) => ({
+      ...prev,
+      gold: Math.max(0, prev.gold - costGold),
+      stones: Math.max(0, prev.stones - costStones),
+      herbs: Math.max(0, prev.herbs - costHerbs),
+    }));
     setNotificationMessage("Tụ Linh Trận thăng cấp! Tốc độ tu vi offline tăng vọt!");
   };
 
   const handleClaimSpiritBasin = (exp: number, zhenQi: number, stones: number, herbs: number) => {
-    setPlayerStats((prev) => {
-      const next = {
-        ...prev,
-        exp: prev.exp + exp,
-        stones: prev.stones + stones,
-        herbs: prev.herbs + herbs,
-      };
-      saveGameToLocal(gameState, next, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
-      return next;
-    });
+    if (exp > 0) {
+      playerLevelManager.addExp(exp);
+    }
+    commitStatsUpdate((prev) => ({
+      ...prev,
+      exp: Math.min(prev.maxExp, prev.exp + exp),
+      stones: prev.stones + stones,
+      herbs: prev.herbs + herbs,
+    }));
     if (zhenQi > 0) {
       meridianSystem.addZhenQi(zhenQi);
     }
     setNotificationMessage(`Thu hoạch hồ linh khí: +${exp.toLocaleString()} EXP, +${zhenQi.toLocaleString()} Chân Khí!`);
   };
 
-  // 10i. City Shop Purchase Sync Handler
+  // 10i. City Shop Purchase Sync Handler (with Thương Hội shop discount)
   const handlePurchaseCityShopItem = (shopItem: ShopItem): { success: boolean; message: string } => {
-    if (playerStats.gold < shopItem.priceGold) {
+    const discountPct = playerStoryState.getState().shopDiscountPct;
+    const effectivePrice =
+      discountPct > 0
+        ? Math.max(1, Math.round(shopItem.priceGold * (1 - discountPct / 100)))
+        : shopItem.priceGold;
+
+    if (playerStats.gold < effectivePrice) {
       return { success: false, message: "Không đủ Vàng để mua mặt hàng này!" };
     }
 
@@ -1800,7 +1961,7 @@ export default function App() {
       return { success: false, message: "Túi Trữ Vật đã đầy (36/36)! Hãy dọn bớt hoặc tách đồ trước." };
     }
 
-    let stats = { ...playerStats, gold: playerStats.gold - shopItem.priceGold };
+    let stats = { ...playerStats, gold: playerStats.gold - effectivePrice };
     let nextInv = [...inventory];
     let nextHpPills = hpPillCount;
     let nextMpPills = mpPillCount;
@@ -1983,16 +2144,15 @@ export default function App() {
       setDemoVictory(true);
     }
 
-    const updatedQuests = quests.map((q) => {
-      if (q.id === "quest_6" && bossId === "boss_id_99") {
-        return { ...q, currentCount: 1, status: "COMPLETED" as const };
-      }
-      return q;
+    questEventBus.emit("BOSS_KILL", {
+      bossId,
+      bossName,
+      element: bossInfo?.element,
     });
-    setQuests(updatedQuests);
+
     setPlayerStats(stats);
 
-    saveGameToLocal(gameState, stats, inventory, equippedItems, updatedQuests, hpPillCount, mpPillCount, breakthroughPillCount, nextDemoVictory);
+    saveGameToLocal(gameState, stats, inventory, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, nextDemoVictory);
   };
 
   // Complete reset to restart the game ("MƠ LẠI GIẤC MƠ")
@@ -2044,6 +2204,7 @@ export default function App() {
     setBreakthroughPillCount(1);
     setDemoVictory(false);
     playerLevelManager.resetAll();
+    playerStoryState.reset();
     soundEffects.playBreakthrough();
   };
 
@@ -2178,6 +2339,9 @@ export default function App() {
             if (latestSnapshotRef.current.playerStats.gold < costGold) return false;
             commitStatsUpdate((prev) => ({ ...prev, gold: Math.max(0, prev.gold - costGold) }));
             return true;
+          }}
+          onGrantStoryRewards={(rewards) => {
+            handleAddRewards(rewards.exp || 0, rewards.gold || 0, rewards.stones || 0, rewards.herbs || 0, []);
           }}
           questStep={questStep}
           setQuestStep={setQuestStep}
@@ -2421,12 +2585,13 @@ export default function App() {
                   onToggleGlobalSound={handleToggleSound}
                   quests={quests}
                   onNavigateToTab={(tab) => {
-                    setGameState("GAME_WORLD");
-                    setActiveNavTab(tab as any);
+                    setActiveNavTab(tab as AppNavTab);
                   }}
                   onNavigateToGameState={(st) => {
-                    setGameState(st as any);
+                    setGameState(st as AppGameState);
                   }}
+                  touchLayoutEditMode={touchLayoutEditMode}
+                  onExitTouchLayoutEdit={() => setTouchLayoutEditMode(false)}
                 />
               )}
 
@@ -2449,6 +2614,17 @@ export default function App() {
                   onOpenAlchemy={() => setActiveNavTab("ALCHEMY")}
                   onNavigateToForge={(target) => handleNavigateForgeTarget(target)}
                   onCraftQuickPill={handleCraftQuickPill}
+                  onReceiveCraftedItem={(craftedItem) => {
+                    if (inventory.length >= 36) {
+                      setNotificationMessage("⚠️ Túi Trữ Vật đã đầy (36/36)! Hãy dọn túi trước khi đổi Boss Token.");
+                      return false;
+                    }
+                    const nextInv = [...inventory, craftedItem];
+                    setInventory(nextInv);
+                    saveGameToLocal(gameState, playerStats, nextInv, equippedItems, quests, hpPillCount, mpPillCount, breakthroughPillCount, demoVictory);
+                    setNotificationMessage(`🏺 Đổi thành công trang bị Bộ Set [${craftedItem.name}]!`);
+                    return true;
+                  }}
                   onAddMessage={(m) => setNotificationMessage(m)}
                 />
               )}
@@ -2614,6 +2790,9 @@ export default function App() {
                       herbs: Math.max(0, prev.herbs - herbs),
                     }));
                     return true;
+                  }}
+                  onGrantQuestRewards={(rewards) => {
+                    handleAddRewards(rewards.exp || 0, rewards.gold || 0, rewards.stones || 0, rewards.herbs || 0, []);
                   }}
                 />
               )}
@@ -2893,6 +3072,41 @@ export default function App() {
                   }}
                 />
               )}
+              {activeNavTab === "MENU" && (
+                <MenuHubScreen
+                  playerLevel={playerStats.level}
+                  soundEnabled={soundEnabled}
+                  onToggleSound={handleToggleSound}
+                  onNavigateTab={(tab) => setActiveNavTab(tab)}
+                  onNavigateState={(st) => setGameState(st)}
+                  onOpenFreeTalentsModal={() => {
+                    setShowFreeTalentsModal(true);
+                    soundEffects.playClick();
+                  }}
+                  onOpenStory={() => {
+                    setShowStoryModal(true);
+                    soundEffects.playClick();
+                  }}
+                  onOpenBackupModal={() => {
+                    setShowBackupModal(true);
+                    soundEffects.playClick();
+                  }}
+                  onOpenToastHistory={() => setShowToastHistoryModal(true)}
+                  onReplayTutorial={() => {
+                    navigateRoute({ gameState: "GAME_WORLD", navTab: "COMBAT" });
+                    setShowTutorial(true);
+                  }}
+                  onOpenTouchLayoutEditor={() => {
+                    updateUiSettings({ touchControlsMode: "ON" });
+                    setTouchLayoutEditMode(true);
+                    navigateRoute({ gameState: "GAME_WORLD", navTab: "COMBAT" });
+                  }}
+                  onResetGame={handleResetGame}
+                  toastLogCount={toastLogs.length}
+                  unclaimedQuestsCount={unclaimedQuestsCount}
+                  readyCauldronsCount={readyCauldronsCount}
+                />
+              )}
             </div>
           </div>
       </main>
@@ -2901,10 +3115,10 @@ export default function App() {
 
   return (
     <>
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 font-sans relative overflow-x-clip">
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 font-sans relative overflow-x-clip pb-20">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(15,23,42,0.8)_0%,transparent_100%)] pointer-events-none" />
 
-        {/* TOP HEADER STATUS PANEL (Persistent across all playable screens) */}
+        {/* TOP HEADER STATUS PANEL (Compact Combat HUD controlled by uiSettings.showCombatHud) */}
         <HeaderStatusPanel
           playerStats={playerStats}
           equippedItems={equippedItems}
@@ -2912,52 +3126,27 @@ export default function App() {
           elementColorName={getElementColorName()}
           breakthroughPillCount={breakthroughPillCount}
           onOpenBreakthroughModal={() => {
-            setShowBreakthroughModal(true);
+            enqueueSystemModal("BREAKTHROUGH", true);
             soundEffects.playBreakthrough();
           }}
           isDailyRewardAvailable={isDailyRewardAvailable}
           onOpenDailyLoginModal={() => {
-            setShowDailyLoginModal(true);
-            soundEffects.playClick();
-          }}
-          onOpenAllFeaturesModal={() => {
-            setIsAllFeaturesModalOpen(true);
-            soundEffects.playClick();
-          }}
-          onOpenEnhanceTab={() => {
-            setGameState("GAME_WORLD");
-            setActiveNavTab("ENHANCE");
+            enqueueSystemModal("DAILY_LOGIN", true);
             soundEffects.playClick();
           }}
           onOpenFreeTalentsModal={() => {
             setShowFreeTalentsModal(true);
             soundEffects.playClick();
           }}
-          onOpenBackupModal={() => {
-            setShowBackupModal(true);
+          onOpenStory={() => {
+            setShowStoryModal(true);
             soundEffects.playClick();
           }}
-          soundEnabled={soundEnabled}
-          onToggleSound={handleToggleSound}
-          onResetGame={handleResetGame}
-        />
-
-        {/* UNIFIED PERSISTENT 2-TIER NAVIGATION SHELL */}
-        <UnifiedGameNav
-          gameState={gameState}
-          activeNavTab={activeNavTab}
-          onNavigateTab={(tab) => {
-            setGameState("GAME_WORLD");
-            setActiveNavTab(tab as any);
+          onOpenToastHistory={() => {
+            setShowToastHistoryModal(true);
+            soundEffects.playClick();
           }}
-          onNavigateState={(st) => {
-            setGameState(st as any);
-          }}
-          onOpenAllFeaturesModal={() => setIsAllFeaturesModalOpen(true)}
-          inventoryCount={inventory.length}
-          unclaimedQuestsCount={unclaimedQuestsCount}
-          unassignedPointsCount={unassignedPointsCount}
-          readyCauldronsCount={readyCauldronsCount}
+          toastLogCount={toastLogs.length}
         />
 
         {/* ACTIVE VIEWPORT SCREEN */}
@@ -2967,198 +3156,198 @@ export default function App() {
 
         {/* COMPACT FOOTER (hidden on full-canvas World Map / Boss Rush) */}
         {gameState !== "WORLD_MAP" && gameState !== "BOSS_RUSH" && (
-          <footer className="bg-slate-900/40 border-t border-slate-800/30 text-center py-2.5 text-xxs font-mono text-slate-600 select-none">
-            Kiếm Hiệp Ngũ Hành Truyền Kỳ &bull; Luyện Khí Tu Tiên ARPG &bull; 2026
+          <footer className="bg-slate-900/40 border-t border-slate-800/30 text-center py-2.5 text-caption font-mono text-slate-500">
+            Kiếm Hiệp Ngũ Hành Truyền Kỳ &bull; Tu Tiên ARPG &bull; 2026
           </footer>
         )}
+
+        {/* SINGLE-TIER 5-TAB BOTTOM NAVIGATION + CONTEXTUAL SUB-TABS */}
+        <UnifiedGameNav
+          route={route}
+          playerLevel={playerStats.level}
+          onNavigateRoute={(next) => navigateRoute(next)}
+          inventoryCount={inventory.length}
+          unclaimedQuestsCount={unclaimedQuestsCount}
+          unassignedPointsCount={unassignedPointsCount}
+          readyCauldronsCount={readyCauldronsCount}
+        />
       </div>
 
-      {/* GLOBAL FLOATING TOAST NOTIFICATION BANNER (Visible Across All Sub-Screens) */}
-      {notificationMessage && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] max-w-[92vw] sm:max-w-xl bg-amber-500/95 text-slate-950 font-serif font-bold text-xs md:text-sm px-4 py-2.5 rounded-2xl shadow-2xl border border-amber-300 animate-fade-in flex items-center gap-2.5 backdrop-blur-md">
-          <span className="shrink-0">🔔</span>
-          <span className="leading-snug">{notificationMessage}</span>
-          <button
-            onClick={() => setNotificationMessage(null)}
-            aria-label="Đóng thông báo"
-            className="p-0.5 rounded-lg hover:bg-amber-600/30 text-slate-950/80 hover:text-slate-950 cursor-pointer shrink-0 transition"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      {/* STACKED TOAST QUEUE + NOTIFICATION HISTORY LOG */}
+      <ToastStack
+        toasts={toasts}
+        onDismiss={(id) => {
+          setToasts((curr) => curr.filter((t) => t.id !== id));
+          const timer = toastTimersRef.current.get(id);
+          if (timer) {
+            window.clearTimeout(timer);
+            toastTimersRef.current.delete(id);
+          }
+        }}
+      />
+      <ToastHistoryModal
+        isOpen={showToastHistoryModal}
+        onClose={() => setShowToastHistoryModal(false)}
+        logs={toastLogs}
+        onClear={() => setToastLogs([])}
+      />
 
-      {/* MODAL BREAKTHROUGH COMPONENT */}
-      {showBreakthroughModal && (
-        <BreakthroughGame
-          currentLevel={playerStats.level}
-          onSuccess={handleBreakthroughSuccess}
-          onFailure={handleBreakthroughFailure}
-          onClose={() => setShowBreakthroughModal(false)}
-          hasPill={breakthroughPillCount > 0}
-          onUsePill={() => setBreakthroughPillCount((prev) => Math.max(0, prev - 1))}
+      {/* QUEUED SYSTEM MODALS (Rendered one at a time via modalQueue) */}
+      {activeQueuedModal === "OFFLINE_REWARDS" && offlineRewards && (
+        <OfflineSeclusionModal
+          rewards={offlineRewards}
+          onClaim={(mult) => {
+            handleClaimOfflineRewards(mult);
+            closeSystemModal("OFFLINE_REWARDS");
+          }}
+          onClose={() => closeSystemModal("OFFLINE_REWARDS")}
         />
       )}
 
-      {/* DAILY LOGIN MODAL COMPONENT */}
-      {showDailyLoginModal && (
+      {activeQueuedModal === "DAILY_LOGIN" && (
         <DailyLoginModal
           lastDailyClaim={lastDailyClaim}
           dailyStreak={dailyStreak}
           onClaim={handleClaimDailyReward}
           onClaimStreakMilestone={handleClaimStreakMilestone}
-          onClose={() => setShowDailyLoginModal(false)}
+          onClose={() => closeSystemModal("DAILY_LOGIN")}
         />
       )}
 
-      {/* RANDOM ENCOUNTER MODAL COMPONENT */}
-      {activeEncounter && (
+      {activeQueuedModal === "ENCOUNTER" && activeEncounter && (
         <EncounterModal
           encounter={activeEncounter}
-          onClose={() => setActiveEncounter(null)}
-          onApplyRewards={(rewards, penalty) => handleApplyEncounterRewards(rewards, penalty)}
+          requirementCtx={{
+            level: playerStats.level,
+            gold: playerStats.gold,
+            stones: playerStats.stones,
+            herbs: playerStats.herbs,
+            hpPills: hpPillCount,
+            daoTam: playerStoryState.getState().daoTam,
+            storyFlags: playerStoryState.getState().storyFlags,
+            sect: (playerProfile.getData().monPhai as SectName) || undefined,
+          }}
+          onClose={() => closeSystemModal("ENCOUNTER")}
+          onApplyRewards={(rewards, penalty, effects, consume) =>
+            handleApplyEncounterRewards(rewards, penalty, effects, consume)
+          }
+        />
+      )}
+
+      {activeQueuedModal === "BREAKTHROUGH" && (
+        <BreakthroughGame
+          currentLevel={playerStats.level}
+          onSuccess={handleBreakthroughSuccess}
+          onFailure={handleBreakthroughFailure}
+          onClose={() => closeSystemModal("BREAKTHROUGH")}
+          hasPill={breakthroughPillCount > 0}
+          onUsePill={() => setBreakthroughPillCount((prev) => Math.max(0, prev - 1))}
         />
       )}
 
       {/* FINAL DEMO COMPLETED REPORT VICTORY */}
-      {demoVictory && (
-        <div className="fixed inset-0 bg-black/95 flex flex-col items-center justify-center p-6 z-[100] text-center font-sans">
-          <div className="max-w-xl w-full bg-slate-900 border border-amber-400/40 rounded-2xl p-8 relative overflow-hidden shadow-2xl">
-            {/* Background elements */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-72 bg-amber-400/5 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-400 mb-4">
-              <Award className="w-10 h-10" />
-            </div>
-
-            <h3 className="text-3xl font-serif font-black text-amber-300 uppercase tracking-widest leading-tight">
-              ĐẮC ĐẠO THÀNH CÔNG!
-            </h3>
-            <p className="text-xs text-slate-400 mt-2 font-mono uppercase tracking-wider">
-              Hoàn Thành Thử Thách Đạt Luyện Khí Tầng 10
-            </p>
-
-            <div className="bg-slate-950/80 p-5 rounded-xl border border-slate-800 text-left font-serif my-6 space-y-3">
-              <h4 className="text-amber-400 text-sm font-bold border-b border-slate-800 pb-1.5 flex items-center justify-between">
-                <span>Trạng Thái Đắc Đạo</span>
-                <span className="text-emerald-400 font-mono text-xs">Phẩm Chất: SSS-Tier Tu Sĩ</span>
-              </h4>
-              <div className="grid grid-cols-2 gap-3 text-xs text-slate-300 font-mono">
-                <div>
-                  <span className="text-slate-500">Tên Đạo Hữu:</span> <span className="text-amber-200 font-bold">{playerStats.name}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Linh Căn Thức Tỉnh:</span> <span className="text-amber-200 font-bold">{selectedLinhCan?.element}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Cấp Linh Khí:</span> <span className="text-amber-400 font-bold">Luyện Khí T.10</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Sức Tấn Công (ATK):</span> <span className="text-amber-300 font-bold">{computedPlayerPower.totalAtk}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Vàng Tích Lũy:</span> <span className="text-amber-400 font-bold">{playerStats.gold}v</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Luyện Đan Tỉ Lệ:</span> <span className="text-emerald-400 font-bold">100% Thuần Thục</span>
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-400 leading-relaxed font-serif max-w-md mx-auto">
-              Đạo hữu đã dọn dẹp BOSS Yêu Vương thành công rực rỡ, chấm dứt toàn bộ lôi kiếp thử thách của bản Demo Luyện Khí Tầng 10! Con đường Tu Tiên rộng mở phía trước, hẹn gặp lại đạo hữu tại đại cảnh giới Trúc Cơ kỳ!
-            </p>
-
-            <div className="flex gap-4 mt-8">
-              <button
-                onClick={() => {
-                  setDemoVictory(false);
-                  soundEffects.playClick();
-                }}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-serif text-sm font-bold py-3 rounded-xl transition cursor-pointer"
-              >
-                Tiếp Tục Chơi Vô Tận
-              </button>
-              <button
-                onClick={executeResetGame}
-                className="flex-1 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-serif text-sm font-black tracking-wider py-3 rounded-xl shadow-lg transition cursor-pointer active:scale-95"
-              >
-                Tái Sinh (Reset) 🔄
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* IN-APP RESET GAME CONFIRMATION MODAL (No window.confirm) */}
-      {showResetConfirmModal && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 z-[80] animate-fade-in">
-          <div className="max-w-md w-full bg-slate-900 border-2 border-rose-500/50 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-serif font-black text-rose-300 uppercase tracking-wide">
-                  MƠ LẠI GIẤC MƠ (TÁI SINH)
-                </h3>
-                <p className="text-[11px] font-mono text-slate-400">
-                  Khởi tạo lại toàn bộ hành trình tu tiên từ đầu
-                </p>
-              </div>
-            </div>
-            <p className="text-xs font-serif text-slate-200 leading-relaxed bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
-              Hành động này sẽ xóa toàn bộ tiến trình nhân vật hiện tại (cấp độ, trang bị, tài nguyên) để đạo hữu đặt lại Tiên Danh và chọn Môn Phái mới. Đạo hữu chắc chắn muốn tiếp tục?
-            </p>
-            <div className="flex items-center justify-end gap-3 pt-1">
-              <button
-                onClick={() => {
-                  soundEffects.playClick();
-                  setShowResetConfirmModal(false);
-                }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-serif font-bold text-xs transition cursor-pointer"
-              >
-                Giữ Lại Tiến Trình
-              </button>
-              <button
-                onClick={executeResetGame}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-serif font-black text-xs shadow-lg transition cursor-pointer"
-              >
-                Xác Nhận Tái Sinh
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ALL FEATURES MASTER SHORTCUT MODAL */}
-      <AllFeaturesModal
-        isOpen={isAllFeaturesModalOpen}
-        onClose={() => setIsAllFeaturesModalOpen(false)}
-        gameState={gameState}
-        activeNavTab={activeNavTab}
-        setGameState={setGameState}
-        setActiveNavTab={setActiveNavTab}
-        onOpenFreeTalentsModal={() => {
-          setIsAllFeaturesModalOpen(false);
-          setShowFreeTalentsModal(true);
+      <Modal
+        isOpen={demoVictory}
+        onClose={() => {
+          setDemoVictory(false);
           soundEffects.playClick();
         }}
-        onOpenBackupModal={() => {
-          setIsAllFeaturesModalOpen(false);
-          setShowBackupModal(true);
-          soundEffects.playClick();
-        }}
-      />
+        size="lg"
+        zIndexClass="z-[100]"
+        panelClassName="border-amber-400/40"
+        title={
+          <span className="flex items-center gap-2 text-amber-300 font-serif uppercase">
+            <Award className="w-5 h-5" />
+            Đắc Đạo Thành Công!
+          </span>
+        }
+      >
+        <div className="p-6 text-center space-y-5">
+          <p className="text-body text-slate-300 font-serif">
+            Hoàn thành thử thách đạt Luyện Khí Tầng 10 — Phẩm chất Tu Sĩ SSS.
+          </p>
+          <div className="bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-left font-mono text-caption grid grid-cols-2 gap-3 text-slate-300">
+            <div>
+              <span className="text-slate-400">Đạo Hữu:</span>{" "}
+              <strong className="text-amber-200">{playerStats.name}</strong>
+            </div>
+            <div>
+              <span className="text-slate-400">Linh Căn:</span>{" "}
+              <strong className="text-amber-200">{selectedLinhCan?.element}</strong>
+            </div>
+            <div>
+              <span className="text-slate-400">Công Lực (ATK):</span>{" "}
+              <strong className="text-amber-300">{computedPlayerPower.totalAtk}</strong>
+            </div>
+            <div>
+              <span className="text-slate-400">Vàng Tích Lũy:</span>{" "}
+              <strong className="text-amber-400">{playerStats.gold}v</strong>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setDemoVictory(false);
+                soundEffects.playClick();
+              }}
+              className="flex-1 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-serif text-body font-bold py-2.5 rounded-xl transition cursor-pointer"
+            >
+              Tiếp Tục Vô Tận
+            </button>
+            <button
+              type="button"
+              onClick={executeResetGame}
+              className="flex-1 min-h-[44px] bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-serif text-body font-black py-2.5 rounded-xl shadow-lg transition cursor-pointer"
+            >
+              Tái Sinh (Reset)
+            </button>
+          </div>
+        </div>
+      </Modal>
 
-      {/* OFFLINE AFK SECLUSION REWARDS MODAL */}
-      {offlineRewards && (
-        <OfflineSeclusionModal
-          rewards={offlineRewards}
-          onClaim={handleClaimOfflineRewards}
-          onClose={() => setOfflineRewards(null)}
-        />
-      )}
+      {/* IN-APP RESET GAME CONFIRMATION MODAL */}
+      <Modal
+        isOpen={showResetConfirmModal}
+        onClose={() => {
+          soundEffects.playClick();
+          setShowResetConfirmModal(false);
+        }}
+        size="md"
+        zIndexClass="z-[80]"
+        panelClassName="border-2 border-rose-500/50"
+        title={
+          <span className="flex items-center gap-2 text-rose-300 font-serif">
+            <AlertTriangle className="w-5 h-5 text-rose-400" />
+            Mơ Lại Giấc Mơ (Tái Sinh)
+          </span>
+        }
+      >
+        <div className="p-5 space-y-4">
+          <p className="text-body font-serif text-slate-200 leading-relaxed bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+            Hành động này sẽ xóa toàn bộ tiến trình nhân vật hiện tại (cấp độ, trang bị, tài nguyên) để đạo hữu đặt lại Tiên Danh và chọn Môn Phái mới. Đạo hữu chắc chắn muốn tiếp tục?
+          </p>
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                setShowResetConfirmModal(false);
+              }}
+              className="px-4 py-2 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-serif font-bold text-body transition cursor-pointer"
+            >
+              Giữ Lại Tiến Trình
+            </button>
+            <button
+              type="button"
+              onClick={executeResetGame}
+              className="px-4 py-2 min-h-[44px] rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-serif font-black text-body shadow-lg transition cursor-pointer"
+            >
+              Xác Nhận Tái Sinh
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* OFFLINE SAVE BACKUP & RESTORE MODAL */}
       {showBackupModal && (
@@ -3177,6 +3366,62 @@ export default function App() {
         playerLevel={playerStats.level}
         selectedTalents={playerStats.selectedTalents || {}}
         onSelectTalent={handleSelectFreeTalent}
+        onResetTalents={handleResetTalents}
+        playerGold={playerStats.gold}
+        playerStones={playerStats.stones}
+      />
+
+      {/* CHAPTER I STORY DIALOGUE MODAL */}
+      {showStoryModal && (() => {
+        const storySnap = playerStoryState.getState();
+        const node =
+          getStoryNodeById(storySnap.activeStoryNodeId) ||
+          getStoryNodeById("ch1_n1");
+        const sect = (playerProfile.getData().monPhai as SectName) || undefined;
+        return node ? (
+          <StoryDialogueModal
+            isOpen={showStoryModal}
+            onClose={() => setShowStoryModal(false)}
+            mode={{ type: "CHAPTER", node, sect }}
+            daoTam={storySnap.daoTam}
+            onSelectChoice={(choice: StoryChoice, currentNodeId?: string) => {
+              if (choice.daoTamDelta) {
+                playerStoryState.addDaoTam(choice.daoTamDelta);
+              }
+              if (choice.setFlags && choice.setFlags.length > 0) {
+                playerStoryState.setFlags(choice.setFlags);
+              }
+              if (currentNodeId) {
+                playerStoryState.completeStoryNode(currentNodeId, choice.nextNodeId || null);
+                questEventBus.emit("STORY", { nodeId: currentNodeId });
+              }
+              if (choice.rewards) {
+                handleAddRewards(
+                  choice.rewards.exp || 0,
+                  choice.rewards.gold || 0,
+                  choice.rewards.stones || 0,
+                  choice.rewards.herbs || 0,
+                  []
+                );
+              }
+              if (!choice.nextNodeId) {
+                setShowStoryModal(false);
+                setNotificationMessage("📜 Đã hoàn tất Chương I: Bóng Tối Lôi Kiếp! Lựa chọn Đạo Tâm đã được khắc ghi.");
+              } else {
+                soundEffects.playClick();
+              }
+            }}
+          />
+        ) : null;
+      })()}
+
+      {/* 5-STEP INTERACTIVE ONBOARDING TUTORIAL */}
+      <OnboardingTutorial
+        isOpen={showTutorial}
+        onComplete={() => {
+          setShowTutorial(false);
+          updateUiSettings({ completedTutorial: true });
+        }}
       />
     </>
   );

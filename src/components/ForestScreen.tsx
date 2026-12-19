@@ -469,7 +469,7 @@ export const ForestScreen: React.FC<ForestScreenProps> = ({
           {localHp < maxPlayerHp && (
             <button
               onClick={handleRestHeal}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-serif font-bold text-[11px] flex items-center gap-1 cursor-pointer shadow-sm transition whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-serif font-bold text-caption flex items-center gap-1 cursor-pointer shadow-sm transition whitespace-nowrap"
               title="Nghỉ ngơi bên suối linh tuyền để hồi đầy sinh lực"
             >
               <span>🌿</span>
@@ -493,7 +493,7 @@ export const ForestScreen: React.FC<ForestScreenProps> = ({
             }`}
           >
             {mob.isBoss && (
-              <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-300 uppercase tracking-wider">
+              <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-caption font-bold text-amber-300 uppercase tracking-wider">
                 BOSS
               </div>
             )}
@@ -508,7 +508,7 @@ export const ForestScreen: React.FC<ForestScreenProps> = ({
               <h3 className={`text-sm font-serif font-bold ${mob.isBoss ? "text-amber-300" : "text-slate-200"}`}>
                 {mob.name}
               </h3>
-              <span className="text-[10px] font-mono text-slate-400">Cấp {mob.level} | Hệ {mob.element}</span>
+              <span className="text-caption font-mono text-slate-400">Cấp {mob.level} | Hệ {mob.element}</span>
 
               {/* HP Bar */}
               <div className="w-full bg-slate-950 h-2.5 rounded-full border border-slate-800 my-2 overflow-hidden">
@@ -519,12 +519,12 @@ export const ForestScreen: React.FC<ForestScreenProps> = ({
                   style={{ width: `${(mob.hp / mob.maxHp) * 100}%` }}
                 />
               </div>
-              <span className="text-[10px] font-mono text-slate-400">
+              <span className="text-caption font-mono text-slate-400">
                 {mob.hp}/{mob.maxHp} HP
               </span>
 
               {/* Drops Preview */}
-              <div className="flex items-center gap-2 mt-2 text-[10px] text-slate-400">
+              <div className="flex items-center gap-2 mt-2 text-caption text-slate-400">
                 <span className="text-amber-200/80">+{mob.dropDaThu} Da</span>
                 <span className="text-slate-300/80">+{mob.dropXuongThu} Xương</span>
                 <span className="text-yellow-400">+{mob.goldReward}v</span>

@@ -1,0 +1,590 @@
+{
+  "hook": "Ngươi là ai, và Lôi Kiếp thật sự là gì?",
+  "chapters": [
+    {
+      "id": "ch1_n1",
+      "chapter": 1,
+      "title": "Chương I · Hồi 1: Tàn Hồn Thức Tỉnh",
+      "speaker": "Thanh Âm Vỡ Vụn",
+      "speakerTitle": "Ký Ức Cửu Thiên",
+      "speakerIcon": "⚡",
+      "text": "Giữa cơn mộng mị sau trận lôi đình xé trời, ngươi tỉnh dậy trên Linh Đài với một vết ấn sấm sét mờ ảo nơi mi tâm. Ký ức trước khi nhập môn trống rỗng — chỉ còn một câu hỏi khắc sâu vào thần thức: Ngươi là ai, và Lôi Kiếp thật sự là gì?",
+      "choices": [
+        {
+          "id": "c1_inspect_seal",
+          "text": "Tập trung thần thức dò xét Lôi Ấn trên trán (+Chính Đạo / Tỉ mỉ)",
+          "daoTamDelta": 8,
+          "setFlags": ["ch1_studied_seal"],
+          "nextNodeId": "ch1_n2"
+        },
+        {
+          "id": "c1_suppress_seal",
+          "text": "Ép ngược lôi khí vào đan điền để thu lấy sức mạnh (-Chính / Tự Tại)",
+          "daoTamDelta": -8,
+          "setFlags": ["ch1_absorbed_spark"],
+          "nextNodeId": "ch1_n2"
+        }
+      ]
+    },
+    {
+      "id": "ch1_n2",
+      "chapter": 1,
+      "title": "Chương I · Hồi 2: Lời Đón Của Sư Môn",
+      "speaker": "Chưởng Môn Dẫn Lộ",
+      "speakerTitle": "Trưởng Lão Thủ Tịch",
+      "speakerIcon": "🧙‍♂️",
+      "text": "Vị Chưởng Môn lặng lẽ quan sát khí tức quanh ngươi, ánh mắt khẽ dao động khi thấy tàn dư sấm sét không thuộc về ngũ hành phàm trần.",
+      "sectVariants": {
+        "Thiếu Lâm": "Chưởng Môn Thiếu Lâm chắp tay: 'A Di Đà Phật, thí chủ mang tàn lôi mà Kim Cang Thể chẳng vỡ. Căn cơ này ắt từng trải qua thiên kiếp cổ đại.'",
+        "Cái Bang": "Chưởng Môn Cái Bang cười sảng khoái: 'Haha! Tiểu tử khí huyết cuồng bạo như liệt hỏa, lại dám nuốt cả tàn lôi vào bụng. Hợp khẩu vị bản bang!'",
+        "Đường Môn": "Chưởng Môn Đường Môn nheo mắt: 'Độc khí và lôi văn quấn lấy nhau mà kinh mạch không đoạn — xuất thân của ngươi tuyệt đối không đơn giản.'",
+        "Nga My": "Chưởng Môn Nga My khẽ phất tay áo: 'Tâm cảnh lạnh như băng tuyết mà vẫn giấu tia sét ngầm. Hãy lấy Băng Tâm quyết mà giữ thần.'",
+        "Hoa Sơn": "Chưởng Môn Hoa Sơn vuốt râu: 'Vững như thái sơn trước thiên lôi, kiếm cốt trời sinh. Từ hôm nay, ngươi bắt đầu luyện lại từ tầng Luyện Khí!'"
+      },
+      "choices": [
+        {
+          "id": "c2_pledge",
+          "text": "Cúi đầu hành lễ, thề giữ bổn tâm tìm lại chân tướng (+10 Đạo Tâm)",
+          "daoTamDelta": 10,
+          "setFlags": ["ch1_sworn_disciple"],
+          "rewards": { "exp": 80, "gold": 100 },
+          "nextNodeId": "ch1_n3"
+        },
+        {
+          "id": "c2_pragmatic",
+          "text": "Hỏi thẳng về mảnh Lôi Ấn và nguồn gốc yêu thú quanh Linh Đài (-5 Đạo Tâm)",
+          "daoTamDelta": -5,
+          "setFlags": ["ch1_questioned_elder"],
+          "rewards": { "gold": 140, "stones": 1 },
+          "nextNodeId": "ch1_n3"
+        }
+      ]
+    },
+    {
+      "id": "ch1_n3",
+      "chapter": 1,
+      "title": "Chương I · Hồi 3: Dị Biến Ngoại Sơn",
+      "speaker": "Đệ Tử Tuần Sơn",
+      "speakerTitle": "Báo Tin Khẩn",
+      "speakerIcon": "📜",
+      "text": "Ngoài cổng sơn môn, linh khí bỗng nhiên đảo lộn. Đàn yêu thú vốn hiền lành nay đồng loạt nổi điên, trên sừng và vảy chúng đều hằn lên tia sét tím giống hệt vết ấn trên trán ngươi!",
+      "choices": [
+        {
+          "id": "c3_help_wounded",
+          "text": "Chữa trị cho đệ tử tuần sơn trước rồi mới xuất chiến (+12 Đạo Tâm)",
+          "daoTamDelta": 12,
+          "setFlags": ["ch1_saved_scout"],
+          "rewards": { "herbs": 3, "exp": 90 },
+          "nextNodeId": "ch1_n4"
+        },
+        {
+          "id": "c3_hunt_immediately",
+          "text": "Lao thẳng ra Đấu Trường thu thập tàn lôi từ xác yêu thú (-10 Đạo Tâm)",
+          "daoTamDelta": -10,
+          "setFlags": ["ch1_harvested_qi"],
+          "rewards": { "stones": 2, "gold": 120 },
+          "nextNodeId": "ch1_n4"
+        }
+      ]
+    },
+    {
+      "id": "ch1_n4",
+      "chapter": 1,
+      "title": "Chương I · Hồi 4: Cổ Bi Khắc Ngữ",
+      "speaker": "Lục Môn Yến",
+      "speakerTitle": "Thanh Lăng Tiên Tử",
+      "speakerIcon": "🧝‍♀️",
+      "text": "Cùng đồng đạo bước vào khe núi cổ, các ngươi phát hiện một tấm bia đá gãy đôi. Dòng cổ văn khắc rõ: 'Thiên Kiếp phi trừng phạt — nãi Thiên Khuyết chi khóa'. (Lôi Kiếp chẳng phải trừng phạt, mà là ổ khóa của Thiên Khuyết).",
+      "choices": [
+        {
+          "id": "c4_share_truth",
+          "text": "Ghi chép lại cổ văn chia sẻ cùng đồng môn suy ngẫm (+8 Đạo Tâm)",
+          "daoTamDelta": 8,
+          "setFlags": ["ch1_shared_inscription"],
+          "rewards": { "exp": 120 },
+          "nextNodeId": "ch1_n5"
+        },
+        {
+          "id": "c4_hide_clue",
+          "text": "Xóa mờ dấu vết, giữ riêng bí mật ổ khóa Thiên Khuyết (-12 Đạo Tâm)",
+          "daoTamDelta": -12,
+          "setFlags": ["ch1_kept_secret"],
+          "rewards": { "stones": 3, "gold": 180 },
+          "nextNodeId": "ch1_n5"
+        }
+      ]
+    },
+    {
+      "id": "ch1_n5",
+      "chapter": 1,
+      "title": "Chương I · Hồi 5: Tiếng Gầm Hỏa Sơn",
+      "speaker": "Triệu Lăng Phong",
+      "speakerTitle": "Cuồng Bão Đao Thần",
+      "speakerIcon": "🧙‍♂️",
+      "text": "'Cẩn thận!' Từ phía Bí Cảnh Dung Nham vọng ra tiếng gầm chấn động linh mạch. Vạn Niên Yêu Vương đang nuốt chửng mảnh Ấn Ký Thiên Khuyết đầu tiên — kẻ nào nắm mảnh ấn ấy sẽ biết ai đã phong ấn ký ức của ngươi!",
+      "choices": [
+        {
+          "id": "c5_vow_justice",
+          "text": "Rút binh khí: 'Diệt Yêu Vương để bảo vệ sơn môn và giải mã Thiên Khuyết!' (+10 Đạo Tâm)",
+          "daoTamDelta": 10,
+          "setFlags": ["ch1_ready_boss", "ch1_completed"],
+          "rewards": { "exp": 180, "gold": 250, "stones": 3 },
+          "nextNodeId": null
+        },
+        {
+          "id": "c5_vow_power",
+          "text": "Nắm chặt tay: 'Mảnh Ấn Ký ấy thuộc về ta, kẻ cản đường đều phải ngã xuống!' (-10 Đạo Tâm)",
+          "daoTamDelta": -10,
+          "setFlags": ["ch1_ready_boss", "ch1_completed"],
+          "rewards": { "exp": 180, "gold": 250, "stones": 3 },
+          "nextNodeId": null
+        }
+      ]
+    }
+  ],
+  "sectScenes": {
+    "Thiếu Lâm": {
+      "title": "Thử Thách Tàng Kinh Các",
+      "speaker": "Phương Trượng Huyền Tịch",
+      "speakerIcon": "🪷",
+      "text": "Chuông đồng Tàng Kinh Các vang lên ba hồi. Phương Trượng đặt trước mặt ngươi hai bộ kinh văn: một bộ rèn Kim Cang Bất Hoại để bảo vệ chúng sinh, một bộ tu Lôi Âm Phá Tà để trảm diệt yêu ma.",
+      "choices": [
+        {
+          "id": "sect_tl_protect",
+          "text": "Chọn Kim Cang Hộ Chúng Sinh (+10 Đạo Tâm, +200 Vàng)",
+          "daoTamDelta": 10,
+          "setFlags": ["sect_scene_thieulam"],
+          "rewards": { "gold": 200, "exp": 120 }
+        },
+        {
+          "id": "sect_tl_slay",
+          "text": "Chọn Lôi Âm Hàng Ma (-5 Đạo Tâm, +3 Đá Cường Hóa)",
+          "daoTamDelta": -5,
+          "setFlags": ["sect_scene_thieulam"],
+          "rewards": { "stones": 3, "exp": 120 }
+        }
+      ]
+    },
+    "Cái Bang": {
+      "title": "Đêm Rượu Giữa Thành Cổ",
+      "speaker": "Trưởng Lão Cửu Đại",
+      "speakerIcon": "🍶",
+      "text": "Dưới mái đình đổ nát, Trưởng Lão Cửu Đại rót hai bát rượu nóng: 'Cái Bang không câu nệ lễ giáo, chỉ hỏi ngươi dùng nắm đấm lửa này vì nghĩa khí hay vì bản thân?'",
+      "choices": [
+        {
+          "id": "sect_cb_honor",
+          "text": "Cạn bát vì nghĩa khí giang hồ (+12 Đạo Tâm, +250 Vàng)",
+          "daoTamDelta": 12,
+          "setFlags": ["sect_scene_caibang"],
+          "rewards": { "gold": 250, "exp": 100 }
+        },
+        {
+          "id": "sect_cb_free",
+          "text": "Tiếu ngạo tiêu dao, chẳng nợ ân oán (-8 Đạo Tâm, +4 Linh Thảo)",
+          "daoTamDelta": -8,
+          "setFlags": ["sect_scene_caibang"],
+          "rewards": { "herbs": 4, "exp": 120 }
+        }
+      ]
+    },
+    "Đường Môn": {
+      "title": "Mật Thất Cơ Quan Độc",
+      "speaker": "Đường Lão Thái",
+      "speakerIcon": "🕸️",
+      "text": "Bên bàn cơ quan đầy kim châm bạc, Đường Lão Thái đặt ra một lọ Thiên Niên Giải Dược và một lọ Đoạn Hồn Tán: 'Độc không phân thiện ác, chỉ phân người dùng.'",
+      "choices": [
+        {
+          "id": "sect_dm_cure",
+          "text": "Lấy Thiên Niên Giải Dược cứu người (+10 Đạo Tâm, +5 Linh Thảo)",
+          "daoTamDelta": 10,
+          "setFlags": ["sect_scene_duongmon"],
+          "rewards": { "herbs": 5, "exp": 110 }
+        },
+        {
+          "id": "sect_dm_poison",
+          "text": "Lấy Đoạn Hồn Tán tăng sát khí (-12 Đạo Tâm, +3 Đá Cường Hóa)",
+          "daoTamDelta": -12,
+          "setFlags": ["sect_scene_duongmon"],
+          "rewards": { "stones": 3, "exp": 130 }
+        }
+      ]
+    },
+    "Nga My": {
+      "title": "Gương Nước Tẩy Trần Tâm",
+      "speaker": "Sư Thái Tịnh Thủy",
+      "speakerIcon": "❄️",
+      "text": "Mặt hồ Băng Tâm phản chiếu bóng dáng kiếp trước mờ ảo của ngươi. Sư Thái khẽ hỏi: 'Khi nhìn thấy nỗi đau kiếp trước, ngươi muốn buông bỏ hay truy tìm tận cùng?'",
+      "choices": [
+        {
+          "id": "sect_nm_calm",
+          "text": "Giữ tâm tĩnh lặng như nước, thuận theo nhân quả (+12 Đạo Tâm, +180 EXP)",
+          "daoTamDelta": 12,
+          "setFlags": ["sect_scene_ngamy"],
+          "rewards": { "exp": 180, "herbs": 3 }
+        },
+        {
+          "id": "sect_nm_seek",
+          "text": "Phá tan mặt gương để nhìn rõ kẻ đã phản bội mình (-10 Đạo Tâm, +220 Vàng)",
+          "daoTamDelta": -10,
+          "setFlags": ["sect_scene_ngamy"],
+          "rewards": { "gold": 220, "stones": 2 }
+        }
+      ]
+    },
+    "Hoa Sơn": {
+      "title": "Bia Kiếm Trên Đỉnh Tuyết",
+      "speaker": "Chưởng Môn Nhạc Chân",
+      "speakerIcon": "⛰️",
+      "text": "Trên vách đá dựng đứng, ba vết kiếm cổ vẫn tỏa ra hàn khí. Chưởng Môn nói: 'Kiếm chi đỉnh phong nằm ở chữ Tĩnh hay chữ Phá?'",
+      "choices": [
+        {
+          "id": "sect_hs_steady",
+          "text": "Kiếm trọng ở chữ Tĩnh — vững như núi (+10 Đạo Tâm, +220 Vàng)",
+          "daoTamDelta": 10,
+          "setFlags": ["sect_scene_hoason"],
+          "rewards": { "gold": 220, "stones": 2 }
+        },
+        {
+          "id": "sect_hs_break",
+          "text": "Kiếm trọng ở chữ Phá — chém đứt thiên mệnh (-8 Đạo Tâm, +200 EXP)",
+          "daoTamDelta": -8,
+          "setFlags": ["sect_scene_hoason"],
+          "rewards": { "exp": 200, "stones": 2 }
+        }
+      ]
+    }
+  },
+  "bossDialogues": {
+    "boss_id_99": {
+      "bossId": "boss_id_99",
+      "personalName": "Xích Viêm Ma Quân · Vạn Niên Yêu Vương",
+      "motive": "Hắn hấp thụ mảnh Ấn Ký Thiên Khuyết để ngăn ngọn lửa huyết mạch suy tàn, căm hận Thiên Đạo đã giam cầm yêu tộc dưới dung nham vạn năm.",
+      "preBattleLines": [
+        "Vạn Niên Yêu Vương cười gằn: 'Lại thêm một con kiến mang Lôi Ấn trên trán! Mảnh Ấn Ký này là sinh mệnh của bản vương, ngươi đừng hòng chạm tới!'",
+        "'Ngọn lửa vạn năm dưới địa tâm sẽ thiêu rụi cả ký ức lẫn cốt tủy của ngươi!'"
+      ],
+      "postBattleLines": [
+        "Vạn Niên Yêu Vương quỳ gối, ngọn lửa quanh thân dần tắt: 'Thì ra... mảnh ấn ký ấy vốn nhận ngươi làm chủ... Kẻ khóa Thiên Khuyết... rốt cuộc đã quay lại sao...'",
+        "Mảnh Ấn Ký thứ nhất tan thành luồng sáng nhập vào linh hải của ngươi, hé lộ bóng dáng tầng trời thứ chín."
+      ]
+    },
+    "boss_id_100": {
+      "bossId": "boss_id_100",
+      "personalName": "Tử Tiêu Thần Dực · Cửu Thiên Lôi Bằng",
+      "motive": "Thủ vệ trung thành của Cửu Thiên cổ đại, bị điên loạn sau khi chủ nhân biến mất trong đại kiếp.",
+      "preBattleLines": [
+        "Cửu Thiên Lôi Bằng vỗ cánh rền vang: 'Kẻ mang tàn lôi bất hoàn, ngươi không phải chủ nhân năm xưa của ta! Hãy đón nhận phán quyết của sấm sét!'",
+        "'Tốc độ của ta vượt qua cả ánh chớp — đừng mong né tránh!'"
+      ],
+      "postBattleLines": [
+        "Lôi Bằng thu cánh, cúi đầu gầm nhẹ: 'Ánh mắt lúc ra đòn quyết định của ngươi... quả thật giống hệt người năm ấy. Hãy bay cao hơn nữa, tu sĩ!'"
+      ]
+    },
+    "boss_id_101": {
+      "bossId": "boss_id_101",
+      "personalName": "Cổ Linh Mẫu · Thiên Địa Thụ Yêu",
+      "motive": "Rễ cây của bà nối liền địa mạch Vạn Thú Rừng Già, hấp thu tà khí để bảo vệ sinh linh rừng rậm khỏi bị lôi kiếp thiêu rụi.",
+      "preBattleLines": [
+        "Thiên Địa Thụ Yêu cất giọng trầm vang từ lòng đất: 'Phàm nhân mang hỏa khí và sấm sét, mỗi bước ngươi đi đều làm linh mộc khô héo! Hãy dừng lại tại đây!'"
+      ],
+      "postBattleLines": [
+        "Những nhánh gai độc rút xuống, để lại giọt sinh cơ xanh biếc: 'Nếu ngươi thật lòng muốn mở khóa Thiên Khuyết, xin hãy trả lại mùa xuân cho khu rừng này.'"
+      ]
+    },
+    "boss_id_102": {
+      "bossId": "boss_id_102",
+      "personalName": "Thâm Uyên Chi Chủ · Hắc Hải Thủy Quái",
+      "motive": "Bị phong ấn dưới đáy hàn đàm suốt ngàn năm, khao khát nuốt chửng chân khí thanh tịnh để thoát khỏi xiềng xích băng giá.",
+      "preBattleLines": [
+        "Hắc Hải Thủy Quái khuấy động sóng đen: 'Ánh trăng trên Thiền Điện không che nổi mùi máu trên binh khí ngươi đâu! Xuống đáy biển sâu cùng ta nào!'"
+      ],
+      "postBattleLines": [
+        "Dòng nước trở nên trong vắt: 'Xiềng xích băng... cuối cùng cũng nứt... Nhưng phía sau cánh cổng Thiên Khuyết vẫn còn những kẻ đáng sợ hơn ta gấp bội...'"
+      ]
+    },
+    "boss_id_103": {
+      "bossId": "boss_id_103",
+      "personalName": "Bàn Thạch Thủ Vệ · Thạch Sơn Cự Nhân",
+      "motive": "Khối đá cổ mang lời thề không cho bất kỳ ai vượt qua sơn mạch nếu chưa đủ sức phá vỡ thành lũy thiên địa.",
+      "preBattleLines": [
+        "Thạch Sơn Cự Nhân nện nắm đấm xuống đất: 'Xương thịt yếu ớt mà dám bàn chuyện nghịch thiên? Hãy chứng minh lực đạo của ngươi qua lớp giáp đá vạn năm!'"
+      ],
+      "postBattleLines": [
+        "Vết nứt sáng rực trên ngực Cự Nhân: 'Tốt lắm... Bàn thạch đã vỡ, con đường tiến vào Lôi Vực đã rộng mở cho ngươi.'"
+      ]
+    },
+    "boss_id_104": {
+      "bossId": "boss_id_104",
+      "personalName": "Chấp Pháp Giả · Thiên Kiếp Chi Linh",
+      "motive": "Ý chí máy móc do Thiên Đạo cổ đại tạo ra để thanh trừng mọi tu sĩ chạm ngưỡng Trúc Cơ.",
+      "preBattleLines": [
+        "Thiên Kiếp Chi Linh lạnh lẽo tuyên phán: 'Phát hiện tàn hồn đào tẩu khỏi luân hồi. Khởi động Thiên Phạt — xóa sổ!'"
+      ],
+      "postBattleLines": [
+        "Lôi linh vỡ vụn thành Đá Lôi Kiếp: 'Lỗi hệ thống... Lôi Ấn tương thích... Ngươi không phải kẻ đào tẩu... ngươi là...'"
+      ]
+    },
+    "boss_id_105": {
+      "bossId": "boss_id_105",
+      "personalName": "Tàn Quân Lôi Ngục · Cửu Tiêu Lôi Đế",
+      "motive": "Một vị Lôi Đế từng suýt phá vỡ Thiên Khuyết nhưng thất bại, tàn niệm kẹt lại Cửu Tiêu Lôi Ngục để tìm người kế thừa thực thụ.",
+      "preBattleLines": [
+        "Cửu Tiêu Lôi Đế rút trường kích sấm sét: 'Ngàn năm qua bao kẻ xưng thiên kiêu đều hóa tro dưới Lôi Phạt của ta. Để xem tàn hồn như ngươi trụ được mấy hiệp!'"
+      ],
+      "postBattleLines": [
+        "Lôi Đế mỉm cười tan vào hư không: 'Đẹp lắm! Mang Linh Hạch Lôi này đi — đừng lặp lại sai lầm tin nhầm Thiên Tôn như ta năm xưa!'"
+      ]
+    },
+    "boss_id_106": {
+      "bossId": "boss_id_106",
+      "personalName": "Cực Quang Nữ Hoàng · Huyền Minh Băng Đế",
+      "motive": "Đóng băng cả tuyết vực để bảo quản thi thể đạo lữ khỏi sự ăn mòn của thời gian và Thiên Kiếp.",
+      "preBattleLines": [
+        "Huyền Minh Băng Đế lạnh nhạt: 'Sự ồn ào của kẻ sống làm lay động giấc ngủ vĩnh hằng nơi Tuyết Vực. Hãy hóa thành tượng băng dưới cực quang!'"
+      ],
+      "postBattleLines": [
+        "Băng tinh tan chảy thành sương mai: 'Thì ra ngươi cũng mang vết thương không thể lành... Nếu phá được Cửu Trọng Thiên Khuyết, xin hãy giải phóng cho những linh hồn bị giam cầm.'"
+      ]
+    },
+    "boss_id_107": {
+      "bossId": "boss_id_107",
+      "personalName": "Vạn Kiếm Phản Chủ · Thái Cổ Kiếm Ma",
+      "motive": "Tập hợp oán niệm của hàng vạn thanh kiếm bị bẻ gãy trong cuộc chiến phong thần năm xưa.",
+      "preBattleLines": [
+        "Thái Cổ Kiếm Ma rít lên giữa bão kiếm: 'Mỗi thanh kiếm ở đây đều từng thuộc về một anh hùng bị phản bội! Giao linh hồn ngươi cho Kiếm Trủng!'"
+      ],
+      "postBattleLines": [
+        "Vạn thanh kiếm đồng loạt cắm xuống đất cúi chào: 'Kiếm ý thanh minh... Oán khí đã tiêu tán một phần. Thanh kiếm cuối cùng đang chờ ngươi ở tầng trời thứ chín.'"
+      ]
+    },
+    "boss_id_108": {
+      "bossId": "boss_id_108",
+      "personalName": "Người Gác Cổng Cuối · Hỗn Độn Thiên Tôn",
+      "motive": "Phân thân cuối cùng bảo vệ bí mật lớn nhất: Lôi Kiếp chính là bài kiểm tra xem kẻ kế thừa có đủ sức gánh vác vận mệnh tam giới hay không.",
+      "preBattleLines": [
+        "Hỗn Độn Thiên Tôn đứng giữa tinh hà: 'Cuối cùng ngươi cũng quay về Cửu Trọng Thiên Khuyết. Nào, cho ta thấy ngươi của hiện tại có vượt qua được chính ngươi của vạn năm trước!'"
+      ],
+      "postBattleLines": [
+        "Thiên Tôn thu hồi Hỗn Độn Quang: 'Ổ khóa Thiên Khuyết đã mở. Ngươi chính là vị Tiên Đế tự hủy thần hồn để viết lại Thiên Đạo — nay Lôi Kiếp đã nằm trong tay ngươi!'"
+      ]
+    }
+  },
+  "mapNpcs": {
+    "ARENA": {
+      "npcId": "npc_arena_trinh",
+      "name": "Trịnh Thiết Chùy",
+      "title": "Giám Khảo Linh Đài",
+      "icon": "⚒️",
+      "lines": [
+        { "minLevel": 1, "text": "Chào tân nhân! Trên Linh Đài ngũ hành tương đối hài hòa — nhớ tập né và Phản Đòn (Parry) trước khi xông vào Rừng Già nhé." },
+        { "minLevel": 5, "text": "Khí tức của ngươi vững hơn hẳn hôm mới tỉnh dậy rồi đấy. Đã thử kích hoạt Phản Ứng Ngũ Hành chưa?" },
+        { "minLevel": 12, "text": "Kỳ lạ thật... mỗi lần ngươi thi triển chiêu thức, cột đá Linh Đài lại phát ra tia sét nhỏ." },
+        { "minLevel": 20, "text": "Ngươi giờ đã vượt xa đệ tử tầm thường. Có lẽ câu trả lời về Lôi Ấn đang chờ ở Cửu Trọng Thiên Khuyết." }
+      ]
+    },
+    "FOREST": {
+      "npcId": "npc_forest_lam",
+      "name": "Lâm Thảo Nhi",
+      "title": "Dược Sư Hái Thuốc",
+      "icon": "🌿",
+      "lines": [
+        { "minLevel": 1, "text": "Suỵt! Yêu thú trong rừng gần đây bỗng hung dữ lạ thường, nhưng linh thảo mọc cũng dày hơn trước nhiều." },
+        { "minLevel": 6, "text": "Nhờ ngươi dọn bớt sói yêu, khu dược điền phía đông đã có thể thu hái trở lại!" },
+        { "minLevel": 14, "text": "Ta phát hiện nhựa cổ thụ ở đây có thể trung hòa độc tố từ Thụ Yêu — nhớ luyện nhiều đan dược mang theo." },
+        { "minLevel": 22, "text": "Ngay cả Thụ Yêu cũng nhắc tới tên ngươi trong gió rừng... Ngươi rốt cuộc mang thân phận gì vậy?" }
+      ]
+    },
+    "MEDITATION": {
+      "npcId": "npc_med_tinh",
+      "name": "Thiền Sư Vô Trần",
+      "title": "Người Canh Giữ Linh Tuyền",
+      "icon": "🪷",
+      "lines": [
+        { "minLevel": 1, "text": "Tâm động thì chiêu loạn. Ngồi xuống bên Linh Tuyền một khắc để chân khí tự chảy về đan điền." },
+        { "minLevel": 5, "text": "Lôi ấn trên trán ngươi đang dịu lại dưới ánh trăng. Đó là dấu hiệu Đạo Tâm đang định hình." },
+        { "minLevel": 15, "text": "Bất kể Chính Đạo hay Tự Tại, chỉ cần không bị tà niệm nuốt chửng, thanh kiếm của ngươi sẽ không lệch." },
+        { "minLevel": 25, "text": "Nước hồ không còn phản chiếu bóng ma nữa — nghĩa là ngươi sắp bước qua màn sương ký ức rồi." }
+      ]
+    },
+    "DUNGEON": {
+      "npcId": "npc_dung_hoa",
+      "name": "Hỏa Công Đại Sư",
+      "title": "Thợ Rèn Địa Tâm",
+      "icon": "🔥",
+      "lines": [
+        { "minLevel": 1, "text": "Nham thạch ở đây nóng chảy cả sắt thường! Muốn săn Xích Viêm Ma Quân, tốt nhất mang theo trang bị hệ Thủy hoặc kháng Hỏa." },
+        { "minLevel": 8, "text": "Hỏa khí trong bí cảnh giúp rèn ra binh khí sắc bén nhất — nhớ dùng Đá Cường Hóa nâng cấp trước khi gọi Boss!" },
+        { "minLevel": 16, "text": "Từ ngày ngươi đánh bại Vạn Niên Yêu Vương, dòng dung nham dịu đi thấy rõ. Nhưng mảnh ấn ký mới chỉ là mở đầu." },
+        { "minLevel": 24, "text": "Thanh kiếm ngươi mang theo đã thấm đẫm chiến ý rồi đấy, đừng phụ nó." }
+      ]
+    },
+    "THUNDER": {
+      "npcId": "npc_thun_mac",
+      "name": "Mặc Lôi Tử",
+      "title": "Kẻ Quan Trắc Thiên Lôi",
+      "icon": "⚡",
+      "lines": [
+        { "minLevel": 1, "text": "Không khí ở Lôi Vực đặc quánh điện tích! Mỗi 10 giây Thiên Lôi sẽ giáng xuống một lần — hãy lợi dụng nó." },
+        { "minLevel": 10, "text": "Ngươi có nhận ra sấm sét ở đây né tránh mi tâm ngươi không? Thiên Kiếp dường như đang... dò xét chủ nhân cũ." },
+        { "minLevel": 18, "text": "Linh Hạch Lôi từ Cửu Tiêu Lôi Đế có thể nâng cấp Thần Thông vượt giới hạn thường." },
+        { "minLevel": 28, "text": "Khi sấm sét cúi đầu trước ngươi, cánh cửa Thiên Khuyết sẽ không còn xa." }
+      ]
+    },
+    "GLACIER": {
+      "npcId": "npc_glac_bach",
+      "name": "Bạch Sương Khách",
+      "title": "Thợ Săn Cực Quang",
+      "icon": "❄️",
+      "lines": [
+        { "minLevel": 1, "text": "Cái lạnh ở Tuyết Vực đóng băng cả linh lực — nhưng cũng giúp hồi chiêu nhanh hơn kỳ lạ." },
+        { "minLevel": 12, "text": "Huyền Minh Băng Đế từng là người bảo hộ nhân gian trước khi mất đi đạo lữ trong cơn thiên kiếp." },
+        { "minLevel": 20, "text": "Dưới lớp băng ngàn năm kia có dấu vết kiếm khí giống hệt cách vung kiếm của ngươi!" },
+        { "minLevel": 28, "text": "Cực quang đêm nay rực rỡ hơn thường lệ — có lẽ Tuyết Vực đang tiễn ngươi lên tầng trời cao hơn." }
+      ]
+    },
+    "ANCIENT_RUINS": {
+      "npcId": "npc_ruin_co",
+      "name": "Cổ Mộ Thủ Hộ",
+      "title": "Linh Hồn Kiếm Trủng",
+      "icon": "⚔️",
+      "lines": [
+        { "minLevel": 1, "text": "Vạn thanh cổ kiếm ở đây chỉ rung lên khi gặp người mang kiếm tâm thuần khiết." },
+        { "minLevel": 15, "text": "Xuyên giáp và bạo kích là chìa khóa sống sót trong Kiếm Trủng. Chớ coi thường những chiến khôi trầm mặc." },
+        { "minLevel": 24, "text": "Thái Cổ Kiếm Ma từng là thanh kiếm gãy của chính vị Tiên Đế năm xưa..." },
+        { "minLevel": 32, "text": "Kiếm mộ đã mở đường. Phía trên mây trắng là thử thách cuối cùng của Thiên Khuyết." }
+      ]
+    },
+    "CELESTIAL_REALM": {
+      "npcId": "npc_cel_thien",
+      "name": "Thiên Xu Đồng Tử",
+      "title": "Tiếp Dẫn Tiên Khuyết",
+      "icon": "🏯",
+      "lines": [
+        { "minLevel": 1, "text": "Tầng trời thứ chín không dành cho kẻ lười biếng! Mọi nguyên tố ở đây đều cường hóa lẫn nhau." },
+        { "minLevel": 20, "text": "Ngươi đã thu thập đủ mảnh ký ức từ hạ giới chưa? Hỗn Độn Thiên Tôn vẫn đang đợi." },
+        { "minLevel": 30, "text": "Lôi Kiếp chưa bao giờ là dấu chấm hết — nó là bước chuyển từ phàm cốt sang chân tiên." },
+        { "minLevel": 35, "text": "Chào mừng trở về nhà, vị chủ nhân xưa của Cửu Trọng Thiên Khuyết!" }
+      ]
+    }
+  },
+  "companionQuests": {
+    "comp_luc_mon_yen": {
+      "companionId": "comp_luc_mon_yen",
+      "requiredBondLevel": 2,
+      "title": "Tuyết Kiếm Định Tâm",
+      "prompt": "Lục Môn Yến khẽ thu thanh hàn kiếm: 'Ta từng do dự giữa thanh tĩnh Nga My và bụi trần nhân thế. Sư huynh/tỷ nghĩ kiếm của ta nên bảo vệ điều gì?'",
+      "choices": [
+        {
+          "id": "cmp_lmy_1",
+          "text": "Kiếm giữ lấy bình yên cho những người bên cạnh (+10 Đạo Tâm, +600 Vàng)",
+          "daoTamDelta": 10,
+          "rewards": { "gold": 600, "exp": 400, "stones": 4, "bondExp": 40 }
+        },
+        {
+          "id": "cmp_lmy_2",
+          "text": "Kiếm chém đứt mọi xiềng xích ràng buộc bản thân (-5 Đạo Tâm, +6 Đá)",
+          "daoTamDelta": -5,
+          "rewards": { "gold": 400, "exp": 450, "stones": 6, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_trieu_lang_phong": {
+      "companionId": "comp_trieu_lang_phong",
+      "requiredBondLevel": 2,
+      "title": "Rượu Nóng Hàng Long",
+      "prompt": "Triệu Lăng Phong vỗ vai ngươi cười lớn: 'Cái Bang huynh đệ khắp thiên hạ đang bị tà ma quấy phá ở Hỏa Ngục. Cùng ta đánh một trận ra trò chứ?'",
+      "choices": [
+        {
+          "id": "cmp_tlp_1",
+          "text": "Quyết chiến vì nghĩa khí! (+10 Đạo Tâm, +700 Vàng, +500 EXP)",
+          "daoTamDelta": 10,
+          "rewards": { "gold": 700, "exp": 500, "stones": 4, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_lam_thien_kiem": {
+      "companionId": "comp_lam_thien_kiem",
+      "requiredBondLevel": 2,
+      "title": "Kiếm Ý Hoa Sơn",
+      "prompt": "Lâm Thiên Kiếm nhìn vết nứt trên thân kiếm cổ: 'Một thanh kiếm gãy có thể rèn lại, còn kiếm tâm bị nghi ngờ thì sao?'",
+      "choices": [
+        {
+          "id": "cmp_ltk_1",
+          "text": "Thất bại chỉ là đá mài cho nhát kiếm tiếp theo (+8 Đạo Tâm, +5 Đá)",
+          "daoTamDelta": 8,
+          "rewards": { "gold": 550, "exp": 480, "stones": 5, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_thanh_song": {
+      "companionId": "comp_thanh_song",
+      "requiredBondLevel": 2,
+      "title": "Vạn Độc Quy Tâm",
+      "prompt": "Mộc Thanh Song nâng bình ngọc xanh: 'Người đời sợ độc của ta, chỉ mình ngươi dám uống đan ta luyện. Hãy thử phương thuốc mới này xem!'",
+      "choices": [
+        {
+          "id": "cmp_ts_1",
+          "text": "Tin tưởng uống cạn chén linh dược (+8 Đạo Tâm, +10 Linh Thảo)",
+          "daoTamDelta": 8,
+          "rewards": { "herbs": 10, "exp": 450, "gold": 400, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_cuu_loi": {
+      "companionId": "comp_cuu_loi",
+      "requiredBondLevel": 2,
+      "title": "Lôi Âm Vấn Đạo",
+      "prompt": "Cửu Lôi Đạo Nhân nhìn vết ấn trên trán ngươi: 'Lôi Ấn ấy không phải tai họa — năm xưa ta từng thấy ký hiệu tương tự trên Thiên Khuyết.'",
+      "choices": [
+        {
+          "id": "cmp_cl_1",
+          "text": "Thỉnh giáo đạo nhân về bí mật Thiên Khuyết (+600 EXP, +5 Đá)",
+          "daoTamDelta": 5,
+          "rewards": { "exp": 600, "stones": 5, "gold": 500, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_duong_thieu_anh": {
+      "companionId": "comp_duong_thieu_anh",
+      "requiredBondLevel": 2,
+      "title": "Ám Khí Bách Phát",
+      "prompt": "Đường Thiểu Anh tung ba mũi ngân châm cắm trúng hồng tâm trong chớp mắt: 'Tốc độ và sự chuẩn xác, ngươi chọn luyện thứ nào trước?'",
+      "choices": [
+        {
+          "id": "cmp_dta_1",
+          "text": "Tập trung tinh chuẩn đánh vào yếu huyệt (+750 Vàng, +5 Đá)",
+          "daoTamDelta": 0,
+          "rewards": { "gold": 750, "stones": 5, "exp": 500, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_ha_hau_kiet": {
+      "companionId": "comp_ha_hau_kiet",
+      "requiredBondLevel": 2,
+      "title": "Kim Cang Hộ Pháp",
+      "prompt": "Hạ Hầu Kiệt đứng bất động giữa gió tuyết: 'Một tấm khiên vững đáng giá hơn trăm đường kiếm loạn. Để ta truyền cho ngươi tâm pháp hộ thân.'",
+      "choices": [
+        {
+          "id": "cmp_hhk_1",
+          "text": "Lĩnh hội tâm pháp Kim Cang (+12 Đạo Tâm, +600 EXP, +6 Đá)",
+          "daoTamDelta": 12,
+          "rewards": { "exp": 600, "stones": 6, "gold": 500, "bondExp": 40 }
+        }
+      ]
+    },
+    "comp_phuong_tuyet_bang": {
+      "companionId": "comp_phuong_tuyet_bang",
+      "requiredBondLevel": 2,
+      "title": "Lời Hứa Tuyết Sơn",
+      "prompt": "Phượng Tuyết Băng triệu hồi tiểu Băng Long lượn quanh tay: 'Nếu ngày ngươi lên Cửu Trọng Thiên Khuyết, hãy cho ta đi cùng một đoạn nhé.'",
+      "choices": [
+        {
+          "id": "cmp_ptb_1",
+          "text": "Gật đầu ước hẹn cùng vượt Lôi Kiếp (+10 Đạo Tâm, +800 Vàng, +700 EXP)",
+          "daoTamDelta": 10,
+          "rewards": { "gold": 800, "exp": 700, "stones": 6, "bondExp": 40 }
+        }
+      ]
+    }
+  }
+}

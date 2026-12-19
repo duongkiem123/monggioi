@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { CityNPC, ShopItem, CITIES, REGIONS } from "../utils/CityData";
 import { createCatalogEquipment, createSetEquipment, createUniqueEquipment, getRarityVietnameseTag } from "../utils/EquipmentCatalog";
 import { playerProfile } from "../utils/playerProfile";
+import { playerStoryState } from "../utils/playerStoryState";
 import { soundEffects } from "../utils/SoundEffects";
 import { timeWeatherManager } from "../utils/TimeWeatherManager";
 import { Rarity } from "../types";
@@ -51,6 +52,7 @@ export const CityScreen: React.FC<CityScreenProps> = ({
 
   const [profile, setProfile] = useState(playerProfile.getData());
   const [twState, setTwState] = useState(timeWeatherManager.getState());
+  const [shopDiscountPct, setShopDiscountPct] = useState<number>(() => playerStoryState.getState().shopDiscountPct);
   const [selectedNPC, setSelectedNPC] = useState<CityNPC | null>(city.npcs[0] || null);
   const [activeTab, setActiveTab] = useState<"DIALOG" | "SHOP">("DIALOG");
   const [message, setMessage] = useState<string | null>(null);
@@ -76,9 +78,11 @@ export const CityScreen: React.FC<CityScreenProps> = ({
   useEffect(() => {
     const unsub1 = playerProfile.subscribe(() => setProfile({ ...playerProfile.getData() }));
     const unsub2 = timeWeatherManager.subscribe(() => setTwState(timeWeatherManager.getState()));
+    const unsub3 = playerStoryState.subscribe(() => setShopDiscountPct(playerStoryState.getState().shopDiscountPct));
     return () => {
       unsub1();
       unsub2();
+      unsub3();
       if (messageTimerRef.current !== null) {
         window.clearTimeout(messageTimerRef.current);
       }
@@ -104,6 +108,9 @@ export const CityScreen: React.FC<CityScreenProps> = ({
     }
   }, [twState.isNightMerchantActive, city.id]);
 
+  const getEffectivePrice = (rawPrice: number) =>
+    shopDiscountPct > 0 ? Math.max(1, Math.round(rawPrice * (1 - shopDiscountPct / 100))) : rawPrice;
+
   const handleBuyItem = (item: ShopItem) => {
     if (onPurchaseShopItem) {
       const result = onPurchaseShopItem(item);
@@ -116,15 +123,17 @@ export const CityScreen: React.FC<CityScreenProps> = ({
       return;
     }
 
+    const effectivePrice = getEffectivePrice(item.priceGold);
+
     // Fallback to playerProfile when standalone
-    if (profile.gold < item.priceGold) {
+    if (profile.gold < effectivePrice) {
       soundEffects.playHit();
       showTimedMessage("Không đủ Vàng để mua mặt hàng này!");
       return;
     }
 
     soundEffects.playCoin();
-    playerProfile.addGold(-item.priceGold);
+    playerProfile.addGold(-effectivePrice);
 
     if (item.type === "BOAT") {
       showTimedMessage("Mua thành công Thuyền Gỗ! Bạn đã có thể vượt sông khi tiếp xúc mặt nước!");
@@ -175,10 +184,15 @@ export const CityScreen: React.FC<CityScreenProps> = ({
             <ArrowLeft className="w-4 h-4" /> RỜI THÀNH PHỐ
           </button>
           <div>
-            <h1 className="text-lg font-serif font-black text-amber-300 uppercase tracking-wide">
-              🏰 {city.name} ({city.regionName})
+            <h1 className="text-lg font-serif font-black text-amber-300 uppercase tracking-wide flex flex-wrap items-center gap-2">
+              <span>🏰 {city.name} ({city.regionName})</span>
+              {shopDiscountPct > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-caption font-mono font-bold normal-case">
+                  Ưư Đãi Thương Hội -{shopDiscountPct}%
+                </span>
+              )}
             </h1>
-            <p className="text-xs text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Vàng: <span className="text-amber-400 font-bold">{displayedGold.toLocaleString()}</span> • Cấp: {displayedLevel} • Thời Tiết: {twState.weatherName} ({twState.timeLabel})
             </p>
           </div>
@@ -275,7 +289,7 @@ export const CityScreen: React.FC<CityScreenProps> = ({
                     </div>
                     <div>
                       <h4 className="text-xs font-serif font-bold">{npc.name}</h4>
-                      <p className="text-[10px] text-slate-400 font-mono">{npc.title}</p>
+                      <p className="text-caption text-slate-400 font-mono">{npc.title}</p>
                     </div>
                   </div>
                   {isSelected && <Check className="w-4 h-4 text-amber-400" />}
@@ -345,6 +359,8 @@ export const CityScreen: React.FC<CityScreenProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1">
                   {selectedNPC.shopItems.map((item, idx) => {
                     const eq = item.itemData;
+                    const effectivePrice = getEffectivePrice(item.priceGold);
+                    const isDiscounted = effectivePrice < item.priceGold;
                     return (
                       <div
                         key={`${item.id}_${idx}`}
@@ -352,40 +368,47 @@ export const CityScreen: React.FC<CityScreenProps> = ({
                       >
                         <div>
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <span className="text-xs font-serif font-bold text-amber-300 leading-snug">{item.name}</span>
-                            <span className="text-xs font-mono font-bold text-amber-400 shrink-0">
-                              {item.priceGold.toLocaleString()} Vàng
-                            </span>
+                            <span className="text-body font-serif font-bold text-amber-300 leading-snug">{item.name}</span>
+                            <div className="text-right shrink-0">
+                              {isDiscounted && (
+                                <div className="text-caption font-mono text-slate-500 line-through">
+                                  {item.priceGold.toLocaleString()}
+                                </div>
+                              )}
+                              <span className={`text-caption font-mono font-bold ${isDiscounted ? "text-emerald-300" : "text-amber-400"}`}>
+                                {effectivePrice.toLocaleString()} Vàng
+                              </span>
+                            </div>
                           </div>
 
                           {eq && (
                             <div className="flex flex-wrap items-center gap-1.5 my-1.5">
-                              <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border font-bold ${getShopRarityBadge(eq.rarity)}`}>
+                              <span className={`text-caption font-mono px-1.5 py-0.5 rounded border font-bold ${getShopRarityBadge(eq.rarity)}`}>
                                 {getRarityVietnameseTag(eq.rarity)}
                               </span>
-                              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-slate-700 bg-slate-900 text-slate-300">
+                              <span className="text-caption font-mono px-1.5 py-0.5 rounded border border-slate-700 bg-slate-900 text-slate-300">
                                 Hệ {eq.element}
                               </span>
-                              {eq.atk > 0 && <span className="text-[9px] font-mono text-amber-300">+{eq.atk} Công</span>}
-                              {eq.def > 0 && <span className="text-[9px] font-mono text-cyan-300">+{eq.def} Thủ</span>}
-                              {eq.hp > 0 && <span className="text-[9px] font-mono text-rose-300">+{eq.hp} HP</span>}
-                              {eq.crit > 0 && <span className="text-[9px] font-mono text-yellow-300">+{Math.round(eq.crit * 100)}% Bạo</span>}
+                              {eq.atk > 0 && <span className="text-caption font-mono text-amber-300">+{eq.atk} Công</span>}
+                              {eq.def > 0 && <span className="text-caption font-mono text-cyan-300">+{eq.def} Thủ</span>}
+                              {eq.hp > 0 && <span className="text-caption font-mono text-rose-300">+{eq.hp} HP</span>}
+                              {eq.crit > 0 && <span className="text-caption font-mono text-yellow-300">+{Math.round(eq.crit * 100)}% Bạo</span>}
                             </div>
                           )}
 
-                          <p className="text-[11px] text-slate-400 font-mono leading-tight">{item.description}</p>
+                          <p className="text-caption text-slate-400 font-mono leading-tight">{item.description}</p>
                         </div>
 
                         <button
                           onClick={() => handleBuyItem(item)}
-                          disabled={displayedGold < item.priceGold}
-                          className={`w-full py-1.5 rounded-lg font-serif font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1 mt-2 shadow-md ${
-                            displayedGold >= item.priceGold
+                          disabled={displayedGold < effectivePrice}
+                          className={`w-full min-h-[44px] py-2 rounded-lg font-serif font-black text-caption uppercase tracking-wider transition flex items-center justify-center gap-1 mt-2 shadow-md ${
+                            displayedGold >= effectivePrice
                               ? "bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 hover:from-amber-400 cursor-pointer"
                               : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"
                           }`}
                         >
-                          <DollarSign className="w-3.5 h-3.5" /> Mua Ngay ({item.priceGold.toLocaleString()} Vàng)
+                          <DollarSign className="w-3.5 h-3.5" /> Mua Ngay ({effectivePrice.toLocaleString()} Vàng)
                         </button>
                       </div>
                     );

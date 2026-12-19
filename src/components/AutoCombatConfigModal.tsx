@@ -27,6 +27,7 @@ import {
   DEFAULT_AUTO_COMBAT_SETTINGS
 } from "../utils/AutoCombatManager";
 import { soundEffects } from "../utils/SoundEffects";
+import { Modal } from "./ui/Modal";
 
 interface AutoCombatConfigModalProps {
   isOpen: boolean;
@@ -69,30 +70,28 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md select-none animate-fade-in">
-      <div className="relative w-full max-w-lg bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-2 border-amber-500/40 rounded-2xl shadow-2xl p-4 sm:p-5 text-slate-100 flex flex-col max-h-[92vh] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-amber-500/20 pb-3 mb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300">
-              <Bot className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-serif font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 uppercase tracking-wide">
-                Thiết Lập Auto & Treo Máy
-              </h2>
-              <p className="text-[11px] font-mono text-slate-400">
-                Tự động hóa xuất chiêu, uống dược đan và lọc chiến lợi phẩm khi AFK
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      panelClassName="bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-2 border-amber-500/40 rounded-2xl text-slate-100"
+      title={
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
+            <Bot className="w-5 h-5" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="min-w-0">
+            <div className="text-title font-serif font-black text-amber-200 uppercase tracking-wide truncate">
+              Thiết Lập Auto &amp; Treo Máy
+            </div>
+            <p className="text-caption font-mono text-slate-400 truncate font-normal">
+              Tự động xuất chiêu, dùng đan và lọc đồ khi treo máy
+            </p>
+          </div>
         </div>
+      }
+    >
+      <div className="p-4 sm:p-5 flex flex-col">
 
         {/* Master State Switch Banner */}
         <div
@@ -112,7 +111,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
               <div className="text-xs font-serif font-black text-amber-200 uppercase tracking-wide">
                 Trạng Thái Auto: {config.enabled ? "ĐANG BẬT (HOẠT ĐỘNG)" : "ĐÃ TẮT (TỰ TAY ĐIỀU KHIỂN)"}
               </div>
-              <div className="text-[10px] text-slate-400 font-mono">
+              <div className="text-caption text-slate-400 font-mono">
                 {config.enabled ? "Nhân vật sẽ tự động tìm quái, thi triển chiêu và nhặt đồ" : "Nhấn nút bên cạnh hoặc phím [T] để bật auto"}
               </div>
             </div>
@@ -141,13 +140,13 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
         <div className="flex-1 overflow-y-auto pr-1 space-y-3.5 text-xs">
           {/* Section 1: Dược Đan Tự Động (HP/MP) */}
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2.5">
-            <div className="text-[11px] font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+            <div className="text-caption font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
               <Heart className="w-3.5 h-3.5 text-rose-400" /> Tự Động Dùng Dược Đan Trị Thương
             </div>
 
             {/* HP Threshold */}
             <div className="space-y-1">
-              <div className="flex justify-between items-center text-[11px]">
+              <div className="flex justify-between items-center text-caption">
                 <span className="text-slate-300 flex items-center gap-1">
                   <span>💊</span> Tự dùng <strong className="text-rose-400">Đan Dược HP</strong> khi máu dưới:
                 </span>
@@ -160,7 +159,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                   <button
                     key={val}
                     onClick={() => handleUpdate({ autoHpThreshold: val })}
-                    className={`py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
+                    className={`py-1 rounded-lg font-mono text-caption font-bold border transition cursor-pointer ${
                       config.autoHpThreshold === val
                         ? "bg-rose-600 text-white border-rose-400 shadow-md shadow-rose-600/20"
                         : "bg-slate-950/60 text-slate-400 border-slate-800 hover:border-slate-700"
@@ -174,7 +173,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
 
             {/* MP Threshold */}
             <div className="space-y-1 pt-1">
-              <div className="flex justify-between items-center text-[11px]">
+              <div className="flex justify-between items-center text-caption">
                 <span className="text-slate-300 flex items-center gap-1">
                   <span>🧪</span> Tự dùng <strong className="text-cyan-400">Đan Dược MP</strong> khi nội lực dưới:
                 </span>
@@ -187,7 +186,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                   <button
                     key={val}
                     onClick={() => handleUpdate({ autoMpThreshold: val })}
-                    className={`py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
+                    className={`py-1 rounded-lg font-mono text-caption font-bold border transition cursor-pointer ${
                       config.autoMpThreshold === val
                         ? "bg-cyan-600 text-white border-cyan-400 shadow-md shadow-cyan-600/20"
                         : "bg-slate-950/60 text-slate-400 border-slate-800 hover:border-slate-700"
@@ -202,7 +201,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
 
           {/* Section 2: Kỹ Năng & Thần Thông */}
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2.5">
-            <div className="text-[11px] font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+            <div className="text-caption font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
               <Sword className="w-3.5 h-3.5 text-amber-400" /> Tự Động Thi Triển Chiêu Thức
             </div>
 
@@ -216,7 +215,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 />
                 <div>
                   <div className="font-bold text-slate-200">Chiêu 1 Bản Mệnh (Q)</div>
-                  <div className="text-[10px] text-slate-400">Tự tung chiêu khi hồi xong</div>
+                  <div className="text-caption text-slate-400">Tự tung chiêu khi hồi xong</div>
                 </div>
               </label>
 
@@ -229,7 +228,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 />
                 <div>
                   <div className="font-bold text-slate-200">Tuyệt Kỹ Cấp 10+ (W)</div>
-                  <div className="text-[10px] text-slate-400">Xuất chiêu diện rộng liên hoàn</div>
+                  <div className="text-caption text-slate-400">Xuất chiêu diện rộng liên hoàn</div>
                 </div>
               </label>
 
@@ -242,7 +241,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 />
                 <div>
                   <div className="font-bold text-slate-200">Thần Thông Võ Học (E)</div>
-                  <div className="text-[10px] text-slate-400">Kích hoạt chiêu thức trang bị</div>
+                  <div className="text-caption text-slate-400">Kích hoạt chiêu thức trang bị</div>
                 </div>
               </label>
 
@@ -255,7 +254,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 />
                 <div>
                   <div className="font-bold text-slate-200">Phù Lục Tăng Công (3)</div>
-                  <div className="text-[10px] text-slate-400">Tự dùng khi gặp Yêu Vương/Boss</div>
+                  <div className="text-caption text-slate-400">Tự dùng khi gặp Yêu Vương/Boss</div>
                 </div>
               </label>
 
@@ -268,7 +267,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 />
                 <div>
                   <div className="font-bold text-slate-200">Thân Pháp Né Tránh (Space)</div>
-                  <div className="text-[10px] text-slate-400">Tự lướt khi quái áp sát nguy hiểm</div>
+                  <div className="text-caption text-slate-400">Tự lướt khi quái áp sát nguy hiểm</div>
                 </div>
               </label>
 
@@ -281,7 +280,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 />
                 <div>
                   <div className="font-bold text-slate-200">Cưỡi Ngựa Di Chuyển (M)</div>
-                  <div className="text-[10px] text-slate-400">Tăng 60% tốc độ áp sát mục tiêu</div>
+                  <div className="text-caption text-slate-400">Tăng 60% tốc độ áp sát mục tiêu</div>
                 </div>
               </label>
             </div>
@@ -289,13 +288,13 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
 
           {/* Section 3: Chiến Lợi Phẩm & Rương Đồ */}
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2.5">
-            <div className="text-[11px] font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+            <div className="text-caption font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
               <Package className="w-3.5 h-3.5 text-amber-400" /> Nhặt Đồ & Tự Động Phân Giải Rương
             </div>
 
             {/* Filter */}
             <div className="space-y-1">
-              <div className="flex justify-between items-center text-[11px]">
+              <div className="flex justify-between items-center text-caption">
                 <span className="text-slate-300">Bộ lọc phẩm chất trang bị giữ lại rương:</span>
               </div>
               <div className="grid grid-cols-4 gap-1.5">
@@ -308,7 +307,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                   <button
                     key={item.id}
                     onClick={() => handleUpdate({ autoLootFilter: item.id as AutoLootFilterType })}
-                    className={`py-1.5 rounded-lg font-mono text-[10px] font-bold border transition cursor-pointer text-center leading-tight ${
+                    className={`py-1.5 rounded-lg font-mono text-caption font-bold border transition cursor-pointer text-center leading-tight ${
                       config.autoLootFilter === item.id
                         ? "bg-amber-500 text-slate-950 border-amber-300 font-black shadow-md shadow-amber-500/20"
                         : "bg-slate-950/60 text-slate-400 border-slate-800 hover:border-slate-700"
@@ -332,7 +331,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 <div className="font-bold text-amber-300 flex items-center gap-1">
                   <span>⚡</span> Tự động Phân Giải Trang Bị Thường (Trắng/Lục)
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-caption text-slate-400">
                   Tự động chuyển đổi thành <strong>Đá Cường Hóa (+2 Đá/món)</strong>, tránh đầy túi đồ khi treo máy dài hạn.
                 </div>
               </div>
@@ -350,7 +349,7 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
                 <div className="font-bold text-emerald-300 flex items-center gap-1">
                   <span>🧘</span> Tự Động Nhập Định Hồi Sinh Khi Nguy Cấp
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-caption text-slate-400">
                   Nếu hết máu và hết đan dược, tự động thiền tĩnh tọa hồi phục nguyên thần thay vì ngã xuống.
                 </div>
               </div>
@@ -369,12 +368,12 @@ export const AutoCombatConfigModal: React.FC<AutoCombatConfigModalProps> = ({
 
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-serif font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition cursor-pointer"
+            className="px-5 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-serif font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition cursor-pointer"
           >
-            LƯU & ĐÓNG
+            Lưu &amp; Đóng
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

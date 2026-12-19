@@ -354,22 +354,22 @@ export default function EnhanceScreen({
                           <span className="text-emerald-400 font-mono font-black">+{item.level}</span>
                         )}
                         {isEquipped && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
+                          <span className="text-caption px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
                             Đang Mặc
                           </span>
                         )}
                       </div>
-                      <div className="text-xxs text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-[9px] px-1.5 py-0.2 rounded border font-mono ${getRarityColorClass(item.rarity)}`}>
+                      <div className="text-caption text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-caption px-1.5 py-0.2 rounded border font-mono ${getRarityColorClass(item.rarity)}`}>
                           {getRarityVietnameseTag(item.rarity)}
                         </span>
                         {item.imprint && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded border border-purple-500/40 bg-purple-950/50 text-purple-200 font-mono">
+                          <span className="text-caption px-1.5 py-0.2 rounded border border-purple-500/40 bg-purple-950/50 text-purple-200 font-mono">
                             {item.imprint.icon} {item.imprint.name}
                           </span>
                         )}
                         {item.socketedGem && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded border border-cyan-500/40 bg-cyan-950/50 text-cyan-200 font-mono">
+                          <span className="text-caption px-1.5 py-0.2 rounded border border-cyan-500/40 bg-cyan-950/50 text-cyan-200 font-mono">
                             {item.socketedGem.icon} Ngọc T{item.socketedGem.tier}
                           </span>
                         )}
@@ -394,26 +394,26 @@ export default function EnhanceScreen({
                   <span>{selectedItem.name}</span>
                   <span className="text-emerald-400 font-black font-mono">+{selectedItem.level}</span>
                   {equippedIdSet.has(selectedItem.id) && (
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
+                    <span className="text-caption px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
                       Đang Mặc
                     </span>
                   )}
                 </h3>
                 {selectedItem.setName && (
-                  <div className="text-[10px] font-mono text-amber-400 mt-1">
+                  <div className="text-caption font-mono text-amber-400 mt-1">
                     ✦ Thuộc Thần Bộ: {selectedItem.setName}
                   </div>
                 )}
-                <p className="text-xxs text-slate-400 mt-0.5">{selectedItem.description}</p>
+                <p className="text-caption text-slate-400 mt-0.5">{selectedItem.description}</p>
                 {selectedItem.imprint && (
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-950/60 border border-purple-500/40 text-purple-200 text-[10.5px] font-mono">
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-950/60 border border-purple-500/40 text-purple-200 text-caption font-mono">
                     <span>{selectedItem.imprint.icon}</span>
                     <span className="font-bold">{selectedItem.imprint.name}:</span>
                     <span>{selectedItem.imprint.desc}</span>
                   </div>
                 )}
                 {selectedItem.socketedGem && (
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-[10.5px] font-mono ml-1.5">
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-caption font-mono ml-1.5">
                     <span>{selectedItem.socketedGem.icon}</span>
                     <span className="font-bold">{selectedItem.socketedGem.name}:</span>
                     <span>
@@ -423,7 +423,7 @@ export default function EnhanceScreen({
                 )}
               </div>
               {selectedItem.level >= 12 && (
-                <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xxs font-mono font-bold px-2.5 py-1 rounded-lg shrink-0">
+                <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-caption font-mono font-bold px-2.5 py-1 rounded-lg shrink-0">
                   ✨ Hào Quang +12
                 </span>
               )}
@@ -474,14 +474,14 @@ export default function EnhanceScreen({
                 {/* Current vs Next Level Comparison */}
                 <div className="grid grid-cols-2 gap-3 font-mono text-xs">
                   <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-                    <div className="text-xxs text-slate-400 uppercase font-bold">Hiện Tại (+{selectedItem.level})</div>
+                    <div className="text-caption text-slate-400 uppercase font-bold">Hiện Tại (+{selectedItem.level})</div>
                     <div className="text-slate-200">Sát Thương: {selectedItem.atk}</div>
                     <div className="text-slate-200">Phòng Thủ: {selectedItem.def}</div>
                     <div className="text-slate-200">Máu HP: {selectedItem.hp}</div>
                   </div>
 
                   <div className="bg-slate-950 p-3 rounded-xl border border-amber-500/30 space-y-1">
-                    <div className="text-xxs text-amber-400 uppercase font-bold">
+                    <div className="text-caption text-amber-400 uppercase font-bold">
                       {currentLevel >= 12 ? "Đã Đạt Đỉnh (+12)" : `Mục Tiêu (+${nextLevel})`}
                     </div>
                     <div className="text-amber-300 font-bold">
@@ -497,8 +497,8 @@ export default function EnhanceScreen({
                 </div>
 
                 {selectedItem.lines && selectedItem.lines.length > 0 && (
-                  <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 space-y-1 font-mono text-[11px]">
-                    <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">Dòng Thuộc Tính Trang Bị:</div>
+                  <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 space-y-1 font-mono text-caption">
+                    <div className="text-caption text-slate-400 uppercase font-bold mb-1">Dòng Thuộc Tính Trang Bị:</div>
                     {selectedItem.lines.map((line) => (
                       <div
                         key={line.id}
@@ -512,7 +512,7 @@ export default function EnhanceScreen({
                       >
                         <span className="truncate">{line.label}</span>
                         {line.isHidden && (
-                          <span className="text-[9px] text-purple-300 ml-2 shrink-0">Ẩn</span>
+                          <span className="text-caption text-purple-300 ml-2 shrink-0">Ẩn</span>
                         )}
                       </div>
                     ))}
@@ -533,7 +533,7 @@ export default function EnhanceScreen({
                       {reqStones} Đá Ngũ Hành | {reqGold} Vàng
                     </span>
                   </div>
-                  <div className="flex justify-between items-center pt-1 border-t border-slate-800 text-xxs">
+                  <div className="flex justify-between items-center pt-1 border-t border-slate-800 text-caption">
                     <span className="text-slate-500">Mốc An Toàn VL1 Bảo Hộ:</span>
                     <span className="text-sky-400 font-bold">
                       +{safeFloor} (Không bao giờ giảm dưới +{safeFloor})
@@ -605,18 +605,18 @@ export default function EnhanceScreen({
                           <div className="flex items-center gap-2">
                             <span className="text-base">{entry.icon}</span>
                             <span className="text-xs font-serif font-bold text-slate-100">{entry.name}</span>
-                            <span className={`text-[9px] px-1.5 py-0.2 rounded border font-mono ${entry.badgeColor}`}>
+                            <span className={`text-caption px-1.5 py-0.2 rounded border font-mono ${entry.badgeColor}`}>
                               Hệ {entry.element}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono text-amber-300 mt-1">{entry.desc}</div>
+                          <div className="text-caption font-mono text-amber-300 mt-1">{entry.desc}</div>
                         </div>
 
                         <button
                           type="button"
                           onClick={() => handleEngraveImprint(entry)}
                           disabled={isCurrent || !canAfford}
-                          className={`px-3 py-2 rounded-lg text-[11px] font-mono font-bold transition shrink-0 cursor-pointer ${
+                          className={`px-3 py-2 rounded-lg text-caption font-mono font-bold transition shrink-0 cursor-pointer ${
                             isCurrent
                               ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 cursor-default"
                               : canAfford
@@ -647,7 +647,7 @@ export default function EnhanceScreen({
                           <div className="text-xs font-serif font-bold text-cyan-200">
                             {selectedItem.socketedGem.name}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-300">
+                          <div className="text-caption font-mono text-slate-300">
                             +{selectedItem.socketedGem.atkBonus} Công · +{selectedItem.socketedGem.defBonus} Thủ · +{selectedItem.socketedGem.hpBonus} HP · +{selectedItem.socketedGem.critPctBonus}% Bạo · +{selectedItem.socketedGem.specialStatValue}% {selectedItem.socketedGem.specialStatLabel}
                           </div>
                         </div>
@@ -657,7 +657,7 @@ export default function EnhanceScreen({
                           <button
                             type="button"
                             onClick={handleUpgradeGem}
-                            className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[11px] font-mono font-bold transition whitespace-nowrap cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-caption font-mono font-bold transition whitespace-nowrap cursor-pointer"
                           >
                             Nâng Phẩm {selectedItem.socketedGem.tier + 1} ({getGemSocketCost(selectedItem.socketedGem.tier + 1).stones} Đá · {getGemSocketCost(selectedItem.socketedGem.tier + 1).gold} V)
                           </button>
@@ -665,7 +665,7 @@ export default function EnhanceScreen({
                         <button
                           type="button"
                           onClick={handleRemoveGem}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-mono transition whitespace-nowrap cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-caption font-mono transition whitespace-nowrap cursor-pointer"
                         >
                           Tháo Ngọc
                         </button>
@@ -693,11 +693,11 @@ export default function EnhanceScreen({
                           <div className="flex items-center gap-2">
                             <span className="text-base">{entry.icon}</span>
                             <span className="text-xs font-serif font-bold text-slate-100">{entry.baseName}</span>
-                            <span className={`text-[9px] px-1.5 py-0.2 rounded border font-mono ${entry.badgeColor}`}>
+                            <span className={`text-caption px-1.5 py-0.2 rounded border font-mono ${entry.badgeColor}`}>
                               Hệ {entry.element}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono text-slate-300 mt-1">
+                          <div className="text-caption font-mono text-slate-300 mt-1">
                             Phẩm I: +{entry.baseAtk} Công · +{entry.baseDef} Thủ · +{entry.baseHp} HP · +{entry.baseCritPct}% Bạo · +{entry.baseSpecialValue}% {entry.specialLabel}
                           </div>
                         </div>
@@ -706,7 +706,7 @@ export default function EnhanceScreen({
                           type="button"
                           onClick={() => handleSocketGem(entry)}
                           disabled={isSameType || !canAfford}
-                          className={`px-3 py-2 rounded-lg text-[11px] font-mono font-bold transition shrink-0 whitespace-nowrap cursor-pointer ${
+                          className={`px-3 py-2 rounded-lg text-caption font-mono font-bold transition shrink-0 whitespace-nowrap cursor-pointer ${
                             isSameType
                               ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 cursor-default"
                               : canAfford
@@ -730,7 +730,7 @@ export default function EnhanceScreen({
 
           {/* Log Messages Output */}
           {logs.length > 0 && (
-            <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 max-h-[100px] overflow-y-auto font-mono text-xxs space-y-1 text-slate-300">
+            <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 max-h-[100px] overflow-y-auto font-mono text-caption space-y-1 text-slate-300">
               {logs.map((log, idx) => (
                 <div key={idx} className="border-b border-slate-800/50 pb-0.5">
                   {log}

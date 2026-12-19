@@ -251,7 +251,7 @@ export default function Awakening({ onAwakenComplete }: AwakeningProps) {
                     <span className="w-1 h-3 bg-amber-400 rounded-sm" />
                     Sơ Cấp {currentLinhCan.startingSkill.name}
                   </div>
-                  <p className="text-xxs font-mono text-slate-500 mb-1.5 uppercase">Kỹ Năng Chủ Động (Tầng 1)</p>
+                  <p className="text-caption font-mono text-slate-500 mb-1.5 uppercase">Kỹ Năng Chủ Động (Tầng 1)</p>
                   <p className="text-xs text-slate-400 leading-normal line-clamp-3">
                     {currentLinhCan.startingSkill.description}
                   </p>
@@ -263,7 +263,7 @@ export default function Awakening({ onAwakenComplete }: AwakeningProps) {
                     <span className="w-1 h-3 bg-emerald-400 rounded-sm" />
                     Thần Thông {currentLinhCan.passiveSkill.name}
                   </div>
-                  <p className="text-xxs font-mono text-slate-500 mb-1.5 uppercase">Bị Động Nội Tại (Tầng 5)</p>
+                  <p className="text-caption font-mono text-slate-500 mb-1.5 uppercase">Bị Động Nội Tại (Tầng 5)</p>
                   <p className="text-xs text-slate-400 leading-normal line-clamp-3">
                     {currentLinhCan.passiveSkill.description}
                   </p>
@@ -275,7 +275,7 @@ export default function Awakening({ onAwakenComplete }: AwakeningProps) {
                     <span className="w-1 h-3 bg-rose-400 rounded-sm" />
                     Tối Thượng {currentLinhCan.ultimateSkill.name}
                   </div>
-                  <p className="text-xxs font-mono text-slate-500 mb-1.5 uppercase">Đại Tuyệt Chiêu (Tầng 10)</p>
+                  <p className="text-caption font-mono text-slate-500 mb-1.5 uppercase">Đại Tuyệt Chiêu (Tầng 10)</p>
                   <p className="text-xs text-slate-400 leading-normal line-clamp-3">
                     {currentLinhCan.ultimateSkill.description}
                   </p>
@@ -326,7 +326,7 @@ export default function Awakening({ onAwakenComplete }: AwakeningProps) {
       </main>
 
       {/* Footer */}
-      <footer className="text-center py-2 text-xxs font-mono text-slate-500 border-t border-slate-800/20 z-10">
+      <footer className="text-center py-2 text-caption font-mono text-slate-500 border-t border-slate-800/20 z-10">
         Kiếm Hiệp Ngũ Hành Truyền Kỳ &bull; Thiết kế chuẩn 2D ARPG Tu Tiên &bull; 2026
       </footer>
     </div>

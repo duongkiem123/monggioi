@@ -5,6 +5,7 @@ import { ElementType, Rarity } from "../types";
 import VanKiemQuyTongScreen from "./VanKiemQuyTongScreen";
 import { EnlightenmentDaisPanel } from "./EnlightenmentDaisPanel";
 import { martialEnlightenmentManager } from "../utils/MartialEnlightenmentManager";
+import { Modal } from "./ui/Modal";
 
 interface MartialLibraryScreenProps {
   onClose?: () => void;
@@ -55,7 +56,7 @@ export default function MartialLibraryScreen({ onClose, onAddMessage }: MartialL
         <div className="bg-slate-900 px-4 py-2 rounded-xl border border-amber-500/30 text-xs font-mono flex items-center gap-3">
           <Award className="w-5 h-5 text-amber-400" />
           <div>
-            <div className="text-xxs text-slate-400">Danh Hiệu Thu Thập</div>
+            <div className="text-caption text-slate-400">Danh Hiệu Thu Thập</div>
             <div className="text-amber-300 font-bold">{milestoneBonus.title}</div>
           </div>
         </div>
@@ -86,7 +87,7 @@ export default function MartialLibraryScreen({ onClose, onAddMessage }: MartialL
           <Clock className="w-4 h-4 text-purple-400" />
           <span>🧘 Bồ Đoàn Ngộ Đạo (Ngoại Tuyến)</span>
           {enlightenmentPoints > 0 && (
-            <span className="px-1.5 py-0.5 text-xxs font-bold rounded-full bg-purple-500 text-slate-950 font-mono">
+            <span className="px-1.5 py-0.5 text-caption font-bold rounded-full bg-purple-500 text-slate-950 font-mono">
               {enlightenmentPoints} đ
             </span>
           )}
@@ -131,8 +132,8 @@ export default function MartialLibraryScreen({ onClose, onAddMessage }: MartialL
                     : "bg-slate-950/60 border-slate-800/80 text-slate-500 opacity-70"
                 }`}
               >
-                <div className="text-xxs font-bold">{ms.reqPct}% - {ms.title}</div>
-                <div className="text-[10px] text-slate-400 mt-0.5">+{ms.bonusAtk} ATK | +{ms.bonusHp} HP</div>
+                <div className="text-caption font-bold">{ms.reqPct}% - {ms.title}</div>
+                <div className="text-caption text-slate-400 mt-0.5">+{ms.bonusAtk} ATK | +{ms.bonusHp} HP</div>
               </div>
             );
           })}
@@ -150,10 +151,10 @@ export default function MartialLibraryScreen({ onClose, onAddMessage }: MartialL
               <span className="text-sm font-serif font-black text-amber-300 uppercase tracking-wide">
                 BÍ TỊCH TRẤN PHÁI: VẠN KIẾM QUY TÔNG
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold border border-amber-400/50">
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-caption font-mono font-bold border border-amber-400/50">
                 LEVEL 100 ULTIMATE
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-[10px] font-mono font-bold border border-orange-400/50">
+              <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-caption font-mono font-bold border border-orange-400/50">
                 HOA SƠN (THỔ)
               </span>
             </div>
@@ -173,13 +174,16 @@ export default function MartialLibraryScreen({ onClose, onAddMessage }: MartialL
       </div>
 
       {/* Modal View when showVkqtScreen is true */}
-      {showVkqtScreen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-6xl my-auto">
-            <VanKiemQuyTongScreen onClose={() => setShowVkqtScreen(false)} />
-          </div>
+      <Modal
+        isOpen={showVkqtScreen}
+        onClose={() => setShowVkqtScreen(false)}
+        size="full"
+        title="Vạn Kiếm Quy Tông — Đấu Trường Thử Nghiệm"
+      >
+        <div className="p-2 sm:p-4">
+          <VanKiemQuyTongScreen onClose={() => setShowVkqtScreen(false)} />
         </div>
-      )}
+      </Modal>
 
       {/* Filter Options */}
       <div className="flex flex-wrap items-center gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
@@ -236,12 +240,12 @@ export default function MartialLibraryScreen({ onClose, onAddMessage }: MartialL
                   <Lock className="w-4 h-4 text-slate-500" />
                 )}
               </div>
-              <p className="text-xxs text-slate-400 mt-1 leading-relaxed">
+              <p className="text-caption text-slate-400 mt-1 leading-relaxed">
                 {sec.unlocked ? sec.description : "Tham gia các nhiệm vụ, kỳ ngộ hoặc đánh boss để thu thập cuốn bí kíp này."}
               </p>
             </div>
 
-            <div className="flex items-center justify-between text-xxs font-mono text-slate-500 border-t border-slate-800/80 pt-2">
+            <div className="flex items-center justify-between text-caption font-mono text-slate-500 border-t border-slate-800/80 pt-2">
               <span>{sec.sect}</span>
               <span>Hệ {sec.element}</span>
             </div>

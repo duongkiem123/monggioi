@@ -12,6 +12,8 @@ export interface ElementalSoulResonanceProps {
   className?: string;
   isHighIntensityResonance?: boolean;
   resonanceReason?: "CRIT" | "THAN_THONG" | null;
+  logicalWidth?: number;
+  logicalHeight?: number;
 }
 
 interface ElementAuraConfig {
@@ -95,6 +97,8 @@ export const ElementalSoulResonance: React.FC<ElementalSoulResonanceProps> = ({
   className = "",
   isHighIntensityResonance = false,
   resonanceReason = null,
+  logicalWidth,
+  logicalHeight,
 }) => {
   const config = ELEMENT_CONFIGS[element] || ELEMENT_CONFIGS[ElementType.KIM];
 
@@ -127,8 +131,8 @@ export const ElementalSoulResonance: React.FC<ElementalSoulResonanceProps> = ({
         isHighIntensityResonance ? "scale-125 md:scale-135" : ""
       } ${className}`}
       style={{
-        left: `${centerX}px`,
-        top: `${centerY}px`,
+        left: logicalWidth ? `${(centerX / logicalWidth) * 100}%` : `${centerX}px`,
+        top: logicalHeight ? `${(centerY / logicalHeight) * 100}%` : `${centerY}px`,
         width: "120px",
         height: "120px",
       }}
@@ -255,7 +259,7 @@ export const ElementalSoulResonance: React.FC<ElementalSoulResonanceProps> = ({
       {/* 6. High-Intensity Elemental Resonance Overhead Banner */}
       {isHighIntensityResonance && (
         <div
-          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-wide uppercase whitespace-nowrap border shadow-xl backdrop-blur-md animate-resonance-hyper-pulse flex items-center gap-1 z-20"
+          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-caption font-black tracking-wide uppercase whitespace-nowrap border shadow-xl backdrop-blur-md animate-resonance-hyper-pulse flex items-center gap-1 z-20"
           style={{
             backgroundColor: "rgba(15, 23, 42, 0.94)",
             borderColor: config.secondaryColor,
@@ -274,7 +278,7 @@ export const ElementalSoulResonance: React.FC<ElementalSoulResonanceProps> = ({
       {/* 7. Subtle Resonance Tag for Player Confirmation during Meditation */}
       {isMeditating && !isHighIntensityResonance && (
         <div
-          className="absolute -bottom-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[8px] font-serif font-black tracking-wider uppercase whitespace-nowrap border shadow-lg backdrop-blur-md"
+          className="absolute -bottom-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-caption font-serif font-black tracking-wider uppercase whitespace-nowrap border shadow-lg backdrop-blur-md"
           style={{
             backgroundColor: "rgba(2, 6, 23, 0.85)",
             borderColor: config.primaryColor,

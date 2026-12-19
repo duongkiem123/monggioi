@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { SHORTCUT_ITEMS, ShortcutItem, FeatureCategory } from "./FeatureShortcutNav";
 import { soundEffects } from "../utils/SoundEffects";
+import { Modal } from "./ui/Modal";
 
 interface AllFeaturesModalProps {
   isOpen: boolean;
@@ -92,51 +93,42 @@ export default function AllFeaturesModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-slate-900 border border-amber-500/30 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Modal Header */}
-        <div className="bg-slate-950 p-4 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20">
-              <Layers className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-serif font-bold text-amber-200 flex items-center gap-2">
-                DANH MỤC PHÍM TẮT TẤT CẢ TÍNH NĂNG
-                <span className="text-[10px] font-mono font-normal bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full">
-                  {SHORTCUT_ITEMS.length} Phím Tắt
-                </span>
-              </h2>
-              <p className="text-xs text-slate-400 font-mono">
-                Truy cập nhanh tức thì tới bất kỳ sảnh tu tiên hoặc nghề nghiệp nào
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        soundEffects.playClick();
+        onClose();
+      }}
+      size="3xl"
+      panelClassName="border border-amber-500/30 rounded-2xl"
+      title={
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20 shrink-0">
+            <Layers className="w-4 h-4" />
           </div>
-
-          <div className="flex items-center gap-2">
-            {onOpenBackupModal && (
-              <button
-                onClick={() => {
-                  soundEffects.playClick();
-                  onClose();
-                  onOpenBackupModal();
-                }}
-                className="px-3 py-1.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 font-serif font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <span>💾 Sao Lưu Offline</span>
-              </button>
-            )}
-            <button
-              onClick={() => {
-                soundEffects.playClick();
-                onClose();
-              }}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="min-w-0">
+            <div className="text-title font-serif font-bold text-amber-200 truncate">
+              Danh Mục Tính Năng ({SHORTCUT_ITEMS.length})
+            </div>
           </div>
         </div>
+      }
+      headerRight={
+        onOpenBackupModal ? (
+          <button
+            onClick={() => {
+              soundEffects.playClick();
+              onClose();
+              onOpenBackupModal();
+            }}
+            className="px-3 py-1.5 min-h-[40px] rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 font-serif font-bold text-caption flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+          >
+            <span>💾 Sao Lưu</span>
+          </button>
+        ) : undefined
+      }
+    >
+      <div>
 
         {/* Filter & Search Bar */}
         <div className="p-3 bg-slate-900/90 border-b border-slate-800 flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -201,11 +193,11 @@ export default function AllFeaturesModal({
                       <IconComponent className="w-5 h-5" />
                     </div>
                     {item.badge ? (
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      <span className="text-caption font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
                         {item.badge}
                       </span>
                     ) : active ? (
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-950/30 text-slate-950 border border-slate-950/30">
+                      <span className="text-caption font-mono font-bold px-1.5 py-0.5 rounded bg-slate-950/30 text-slate-950 border border-slate-950/30">
                         Đang mở
                       </span>
                     ) : null}
@@ -221,7 +213,7 @@ export default function AllFeaturesModal({
                       <ChevronRight className={`w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 ${active ? "text-slate-950" : "text-slate-500"}`} />
                     </h4>
                     <p
-                      className={`text-[10px] font-mono leading-snug mt-1 ${
+                      className={`text-caption font-mono leading-snug mt-1 ${
                         active ? "text-slate-900 font-medium" : "text-slate-400"
                       }`}
                     >
@@ -243,12 +235,12 @@ export default function AllFeaturesModal({
           <span>Mẹo: Bạn có thể bấm nút "Danh Mục" trên thanh điều hướng mọi lúc</span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-serif font-bold hover:bg-amber-400 transition cursor-pointer"
+            className="px-4 py-2 min-h-[40px] rounded-lg bg-amber-500 text-slate-950 font-serif font-bold hover:bg-amber-400 transition cursor-pointer"
           >
             Đóng
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -531,7 +531,7 @@ export default function FeatureShortcutNav({
             <h3 className="text-sm font-serif font-bold text-amber-200 tracking-wide flex items-center gap-1.5">
               HỆ THỐNG PHÍM TẮT TÍNH NĂNG TU TIÊN
             </h3>
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Tổng hợp {SHORTCUT_ITEMS.length} phím tắt truy cập nhanh các sảnh game
             </p>
           </div>
@@ -622,7 +622,7 @@ export default function FeatureShortcutNav({
                 </div>
                 <span>{item.name}</span>
                 {item.badge && (
-                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 leading-none">
+                  <span className="text-caption font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 leading-none">
                     {item.badge}
                   </span>
                 )}
@@ -658,11 +658,11 @@ export default function FeatureShortcutNav({
                     <IconComponent className="w-4 h-4" />
                   </div>
                   {item.badge ? (
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    <span className="text-caption font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
                       {item.badge}
                     </span>
                   ) : active ? (
-                    <span className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded bg-slate-950/30 text-slate-950">
+                    <span className="text-caption font-mono font-black px-1.5 py-0.5 rounded bg-slate-950/30 text-slate-950">
                       Đang mở
                     </span>
                   ) : null}
@@ -677,7 +677,7 @@ export default function FeatureShortcutNav({
                     {item.name}
                   </h4>
                   <p
-                    className={`text-[9.5px] font-mono leading-snug mt-0.5 ${
+                    className={`text-caption font-mono leading-snug mt-0.5 ${
                       active ? "text-slate-900 font-medium" : "text-slate-500 group-hover:text-slate-400"
                     }`}
                   >

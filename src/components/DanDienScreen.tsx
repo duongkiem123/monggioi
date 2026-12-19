@@ -7,6 +7,7 @@ import React, { useState, useEffect } from "react";
 import { danDienSystem, DANDIEN_LEVELS } from "../models/DanDienSystem";
 import { meridianSystem } from "../models/MeridianSystem";
 import { Zap, Sparkles, Flame, RefreshCw, Award, HeartHandshake } from "lucide-react";
+import { TermTooltip } from "./ui/TermTooltip";
 
 interface DanDienScreenProps {
   onAddMessage?: (msg: string) => void;
@@ -74,8 +75,9 @@ export default function DanDienScreen({ onAddMessage }: DanDienScreenProps) {
             <Zap className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-sky-300 tracking-wide">
-              ĐAN ĐIỀN KHÍ HẢI TU LUYỆN
+            <h2 className="text-xl font-bold text-sky-300 tracking-wide flex items-center gap-2 flex-wrap">
+              <span>ĐAN ĐIỀN KHÍ HẢI TU LUYỆN</span>
+              <TermTooltip termId="dan_dien" />
             </h2>
             <p className="text-xs text-slate-400">
               Càng mở rộng Đan Điền, Dung Lượng Nội Lực MP tối đa & Tốc Độ Hồi MP càng gia tăng mạnh mẽ!
@@ -85,7 +87,7 @@ export default function DanDienScreen({ onAddMessage }: DanDienScreenProps) {
 
         {/* Level Badge */}
         <div className="bg-slate-900 border border-sky-500/40 px-4 py-2 rounded-xl text-center">
-          <div className="text-xxs text-slate-400 font-mono">Cấp Đan Điền</div>
+          <div className="text-caption text-slate-400 font-mono">Cấp Đan Điền</div>
           <div className="text-lg font-black text-sky-300 font-mono">
             Level {danDienSystem.level} / 10
           </div>
@@ -109,17 +111,17 @@ export default function DanDienScreen({ onAddMessage }: DanDienScreenProps) {
         {/* Center Dantian Orb */}
         <div className="relative z-10 w-28 h-28 rounded-full bg-slate-950 border-2 border-sky-400/60 flex flex-col items-center justify-center shadow-2xl p-2 text-center ring-4 ring-sky-500/20">
           <Zap className="w-8 h-8 text-sky-300 animate-pulse" />
-          <div className="text-xxs font-mono text-sky-200 font-bold mt-1">{curInfo.title}</div>
+          <div className="text-caption font-mono text-sky-200 font-bold mt-1">{curInfo.title}</div>
         </div>
 
         {/* Stats Granted */}
         <div className="relative z-10 grid grid-cols-2 gap-4 w-full max-w-md font-mono text-xs">
           <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 text-center">
-            <div className="text-slate-400 text-xxs">Thưởng Nội Lực MP</div>
+            <div className="text-slate-400 text-caption">Thưởng Nội Lực MP</div>
             <div className="text-sky-300 font-bold text-sm mt-0.5">+{curInfo.maxMpBonus} MP Max</div>
           </div>
           <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 text-center">
-            <div className="text-slate-400 text-xxs">Tốc Độ Hồi MP / Giây</div>
+            <div className="text-slate-400 text-caption">Tốc Độ Hồi MP / Giây</div>
             <div className="text-emerald-400 font-bold text-sm mt-0.5">+{curInfo.mpRegenPerSec} MP/giây</div>
           </div>
         </div>

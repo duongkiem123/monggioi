@@ -9,6 +9,7 @@ import { timeWeatherManager, TimeWeatherState } from "../utils/TimeWeatherManage
 import { CITIES, CityInfo } from "../utils/CityData";
 import { dungeonManager, DungeonInfo } from "../utils/DungeonManager";
 import { soundEffects } from "../utils/SoundEffects";
+import { Modal } from "./ui/Modal";
 import {
   Compass,
   MapPin,
@@ -686,7 +687,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
             <h1 className="text-xs md:text-sm font-serif font-black text-amber-300 tracking-wide uppercase flex items-center gap-1.5">
               <Compass className="w-4 h-4 text-amber-400" /> BẢN ĐỒ THẾ GIỚI &bull; SƯƠNG MÙ KHÁM PHÁ
             </h1>
-            <p className="text-[11px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Đạo Hạnh Cấp: <span className="text-amber-300 font-bold">{effectiveLevel}</span> • Tọa Độ: [{Math.round(playerX)}, {Math.round(playerY)}]
             </p>
           </div>
@@ -699,10 +700,10 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
         >
           <CloudFog className="w-4 h-4 text-sky-400 shrink-0" />
           <div className="text-left">
-            <div className="text-[9.5px] font-mono text-slate-400 uppercase tracking-wider">Sương Mù Khám Phá</div>
+            <div className="text-caption font-mono text-slate-400 uppercase tracking-wider">Sương Mù Khám Phá</div>
             <div className="text-xs font-serif font-bold text-amber-300 flex items-center gap-1">
               <span>Đã Mở: {unlockedCount}/{totalCount} Địa Điểm</span>
-              <span className="text-[10px] text-slate-400 font-mono">({Math.round((unlockedCount / totalCount) * 100)}%)</span>
+              <span className="text-caption text-slate-400 font-mono">({Math.round((unlockedCount / totalCount) * 100)}%)</span>
             </div>
           </div>
         </button>
@@ -754,7 +755,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
           <div className="absolute top-4 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1.5rem)] bg-slate-900/95 border-2 border-amber-500 p-3 sm:p-4 rounded-2xl shadow-2xl flex flex-wrap items-center justify-center gap-3 animate-fade-in z-20">
             <div className="text-center sm:text-left">
               <h3 className="text-xs font-serif font-bold text-amber-300 uppercase">ĐÃ ĐẾN {nearbyCity.name}</h3>
-              <p className="text-[10px] text-slate-400 font-mono">{nearbyCity.description}</p>
+              <p className="text-caption text-slate-400 font-mono">{nearbyCity.description}</p>
             </div>
             <button
               onClick={() => onOpenCity(nearbyCity.id)}
@@ -776,7 +777,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
                 <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
                 {lockedLocationNotice.name} Bị Sương Mù & Cấm Chế Khóa Kín!
               </h3>
-              <p className="text-[10px] text-slate-300 font-mono mt-0.5">
+              <p className="text-caption text-slate-300 font-mono mt-0.5">
                 Cần đạt đạo hạnh: <strong className="text-amber-300">Cấp {lockedLocationNotice.requiredLevel} ({lockedLocationNotice.realmName})</strong> để xua tan sương mù và mở khóa địa điểm này.
               </p>
             </div>
@@ -788,7 +789,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
           <div className="absolute top-4 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1.5rem)] bg-purple-950/95 border-2 border-purple-500 p-3 sm:p-4 rounded-2xl shadow-2xl flex flex-wrap items-center justify-center gap-3 animate-fade-in z-20">
             <div className="text-center sm:text-left">
               <h3 className="text-xs font-serif font-bold text-purple-300 uppercase">PHÁT HIỆN {nearbyDungeon.name}</h3>
-              <p className="text-[10px] text-purple-200 font-mono">{nearbyDungeon.description}</p>
+              <p className="text-caption text-purple-200 font-mono">{nearbyDungeon.description}</p>
             </div>
             <button
               onClick={() => onOpenDungeon(nearbyDungeon.id)}
@@ -806,7 +807,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
               <h3 className="text-xs font-serif font-bold text-emerald-300 uppercase flex items-center gap-1.5 justify-center sm:justify-start">
                 <span>🌲</span> PHÁT HIỆN {nearbyForest.name} (SĂN BẮN DÃ THÚ)
               </h3>
-              <p className="text-[10px] text-emerald-200 font-mono">
+              <p className="text-caption text-emerald-200 font-mono">
                 {nearbyForest.description}
               </p>
             </div>
@@ -826,7 +827,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
               <h3 className="text-xs font-serif font-bold text-rose-300 uppercase flex items-center gap-1.5 justify-center sm:justify-start">
                 <Swords className="w-4 h-4 text-amber-300" /> PHÁT HIỆN CỔ MA THẦN ĐIỆN (BOSS RUSH)
               </h3>
-              <p className="text-[10px] text-rose-200 font-mono">
+              <p className="text-caption text-rose-200 font-mono">
                 Khiêu chiến chuỗi đại boss đã trảm • Đoạt bảo vật Linh Phách giới hạn
               </p>
             </div>
@@ -863,7 +864,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <div className="flex items-center justify-center rounded-xl bg-slate-900/80 text-[10px] font-mono text-amber-400">
+          <div className="flex items-center justify-center rounded-xl bg-slate-900/80 text-caption font-mono text-amber-400">
             ✦
           </div>
           <button
@@ -931,9 +932,9 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
                   >
                     <div>
                       <div className="text-xs font-serif font-bold text-amber-200">{loc.name}</div>
-                      <div className="text-[10px] font-mono text-slate-400">{loc.region} • Yêu cầu Cấp {loc.requiredLevel}</div>
+                      <div className="text-caption font-mono text-slate-400">{loc.region} • Yêu cầu Cấp {loc.requiredLevel}</div>
                     </div>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 shrink-0">
+                    <span className="text-caption font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 shrink-0">
                       {isUnlocked ? "Dịch chuyển" : `🔒 Lv.${loc.requiredLevel}`}
                     </span>
                   </button>
@@ -954,9 +955,9 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
                 >
                   <div>
                     <div className="text-xs font-serif font-bold text-purple-200">⚔️ {d.name}</div>
-                    <div className="text-[10px] font-mono text-purple-300/80">Bí Cảnh Hôm Nay • Boss Cấp {d.levelReq}</div>
+                    <div className="text-caption font-mono text-purple-300/80">Bí Cảnh Hôm Nay • Boss Cấp {d.levelReq}</div>
                   </div>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-purple-900/70 text-purple-200 shrink-0">
+                  <span className="text-caption font-mono font-bold px-2 py-0.5 rounded bg-purple-900/70 text-purple-200 shrink-0">
                     Tới Cửa
                   </span>
                 </button>
@@ -969,9 +970,9 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
         <div className="absolute bottom-6 right-6 bg-slate-950/85 border border-slate-800 p-3 rounded-2xl backdrop-blur-md shadow-xl text-left hidden sm:block">
           <div className="flex items-center gap-2 mb-1">
             <Eye className="w-4 h-4 text-sky-400" />
-            <span className="text-[11px] font-serif font-bold text-slate-200">Thần Thức Thấu Thị</span>
+            <span className="text-caption font-serif font-bold text-slate-200">Thần Thức Thấu Thị</span>
           </div>
-          <div className="text-[10px] font-mono text-slate-400 space-y-0.5 tabular-nums">
+          <div className="text-caption font-mono text-slate-400 space-y-0.5 tabular-nums">
             <div>Bán Kính Tầm Nhìn: <span className="text-sky-300 font-bold">{Math.round(sightRadius)} dặm</span></div>
             <div>Địa Điểm Khai Mở: <span className="text-amber-300 font-bold">{unlockedCount}/{totalCount}</span></div>
           </div>
@@ -1029,36 +1030,34 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
         </div>
 
         {/* Movement Direction Instruction Hint */}
-        <div className="text-right text-[11px] text-slate-400 font-mono hidden lg:block">
+        <div className="text-right text-caption text-slate-400 font-mono hidden lg:block">
           Nhấp lên bản đồ hoặc dùng <strong className="text-amber-400">WASD / Mũi Tên</strong> để di chuyển
         </div>
       </div>
 
       {/* FOG-OF-WAR UNLOCK GUIDE MODAL */}
-      {showFogInfoModal && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
-                  <CloudFog className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-serif font-bold text-amber-200">
-                    SƯƠNG MÙ KHÁM PHÁ (FOG OF WAR)
-                  </h3>
-                  <p className="text-[11px] font-mono text-slate-400">
-                    Càng nâng cao cấp độ nhân vật, thần thức càng bao la và xua tan chướng khí thế giới!
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowFogInfoModal(false)}
-                className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Modal
+        isOpen={showFogInfoModal}
+        onClose={() => setShowFogInfoModal(false)}
+        size="xl"
+        panelClassName="border border-amber-500/40 rounded-2xl"
+        title={
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0">
+              <CloudFog className="w-4 h-4" />
             </div>
+            <div className="min-w-0">
+              <div className="text-title font-serif font-bold text-amber-200 truncate">
+                Sương Mù Khám Phá
+              </div>
+              <p className="text-caption font-mono text-slate-400 font-normal truncate">
+                Tăng cấp độ để mở rộng thần thức &amp; bản đồ
+              </p>
+            </div>
+          </div>
+        }
+      >
+        <div className="p-5 sm:p-6 space-y-4">
 
             <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
               {WORLD_LOCATIONS.map((loc) => {
@@ -1087,11 +1086,11 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
                           <span className={`font-serif font-bold text-xs ${isUnlocked ? "text-amber-300" : "text-slate-400"}`}>
                             {loc.name}
                           </span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
+                          <span className="text-caption font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
                             {loc.region}
                           </span>
                         </div>
-                        <p className="text-[10px] font-mono text-slate-400 line-clamp-1">
+                        <p className="text-caption font-mono text-slate-400 line-clamp-1">
                           {loc.description}
                         </p>
                       </div>
@@ -1099,7 +1098,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
 
                     <div className="text-right shrink-0">
                       <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-caption font-mono font-bold px-2 py-0.5 rounded-full ${
                           isUnlocked
                             ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                             : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
@@ -1107,7 +1106,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
                       >
                         {isUnlocked ? "ĐÃ MỞ KHÓA" : `CẤP ${loc.requiredLevel}+`}
                       </span>
-                      <div className="text-[9.5px] font-mono text-slate-500 mt-0.5">
+                      <div className="text-caption font-mono text-slate-500 mt-0.5">
                         {loc.realmName}
                       </div>
                     </div>
@@ -1119,14 +1118,13 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
             <div className="pt-2 border-t border-slate-800 flex justify-end">
               <button
                 onClick={() => setShowFogInfoModal(false)}
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-serif font-bold text-xs cursor-pointer"
+                className="px-5 py-2 min-h-[40px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-serif font-bold text-xs cursor-pointer"
               >
                 Đã Rõ
               </button>
             </div>
-          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

@@ -12,6 +12,7 @@ import {
   CauldronHarvestResult
 } from "../utils/OfflineCauldronManager";
 import { soundEffects } from "../utils/SoundEffects";
+import { Modal } from "./ui/Modal";
 import {
   Flame,
   Sparkles,
@@ -173,7 +174,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
               <h3 className="text-base font-serif font-black text-amber-300 uppercase tracking-wide">
                 LÒ ĐAN BẾ QUAN NGOẠI TUYẾN
               </h3>
-              <span className="px-2 py-0.2 rounded-full text-[9px] font-mono font-bold bg-amber-500/20 border border-amber-400/60 text-amber-300">
+              <span className="px-2 py-0.2 rounded-full text-caption font-mono font-bold bg-amber-500/20 border border-amber-400/60 text-amber-300">
                 AUTO CAULDRON
               </span>
             </div>
@@ -244,7 +245,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                   </span>
                   {slot.isUnlocked && (
                     <span
-                      className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-caption font-mono font-bold px-2 py-0.5 rounded-full ${
                         slot.activeRecipeId
                           ? isDone
                             ? "bg-emerald-500 text-slate-950"
@@ -264,7 +265,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                       🔒
                     </div>
                     <div className="text-xs font-serif font-bold text-slate-400">Đan Lô Chưa Khai Mở</div>
-                    <div className="text-[10px] font-mono text-slate-500">
+                    <div className="text-caption font-mono text-slate-500">
                       Yêu cầu: Cấp {slot.unlockLevelReq} hoặc {slot.unlockGoldCost.toLocaleString()} Vàng
                     </div>
                   </div>
@@ -273,7 +274,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                     <div className="flex items-center gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
                       <div className="text-3xl bg-slate-950 p-2 rounded-xl border border-slate-800 relative">
                         {recipe.icon}
-                        <span className="absolute -bottom-1 -right-1 text-[8.5px] font-mono font-bold bg-amber-500 text-slate-950 px-1 rounded-full">
+                        <span className="absolute -bottom-1 -right-1 text-caption font-mono font-bold bg-amber-500 text-slate-950 px-1 rounded-full">
                           x{recipe.outputCount}
                         </span>
                       </div>
@@ -281,7 +282,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                         <div className="text-xs font-serif font-bold text-amber-200 truncate">
                           {recipe.name}
                         </div>
-                        <div className="text-[10px] font-mono text-emerald-400 font-bold mt-0.5">
+                        <div className="text-caption font-mono text-emerald-400 font-bold mt-0.5">
                           Thu được: {recipe.outputName}
                         </div>
                       </div>
@@ -319,7 +320,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                     </div>
 
                     {/* Speed Boost Badge */}
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 bg-slate-950/60 p-2 rounded-lg">
+                    <div className="flex items-center justify-between text-caption font-mono text-slate-400 bg-slate-950/60 p-2 rounded-lg">
                       <span>Gia cố hỏa lực:</span>
                       <span className="text-amber-300 font-bold">{slot.speedBoostCount} / 2 lần</span>
                     </div>
@@ -330,7 +331,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                       ⚗️
                     </div>
                     <div className="text-xs font-serif font-bold text-amber-300">Đan Lô Đang Trống</div>
-                    <p className="text-[10px] text-slate-400 font-mono">
+                    <p className="text-caption text-slate-400 font-mono">
                       Chọn công thức để đốt lửa chưng cất đan dược ngoại tuyến
                     </p>
                   </div>
@@ -365,7 +366,7 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                     >
                       <Zap className="w-3.5 h-3.5 text-yellow-400" />
                       <span>THÚC HỎA (-35% Time)</span>
-                      <span className="text-[10px] text-slate-400">(2 Đá)</span>
+                      <span className="text-caption text-slate-400">(2 Đá)</span>
                     </button>
                   )
                 ) : (
@@ -383,28 +384,28 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
       </div>
 
       {/* Recipe Selection Modal */}
-      {selectedSlotIndex !== null && (
-        <div className="fixed inset-0 z-[150] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="relative max-w-xl w-full bg-slate-900/95 border-2 border-amber-500/80 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">📜</span>
-                <div>
-                  <h3 className="text-base font-serif font-black text-amber-300 uppercase tracking-wide">
-                    CHỌN ĐAN PHƯƠNG KHAI HỎA (ĐAN LÔ {selectedSlotIndex + 1})
-                  </h3>
-                  <div className="text-[10px] font-mono text-slate-400">
-                    Nguyên liệu sẽ tự động chuyển hóa thành linh đan theo thời gian thực
-                  </div>
-                </div>
+      <Modal
+        isOpen={selectedSlotIndex !== null}
+        onClose={() => setSelectedSlotIndex(null)}
+        size="xl"
+        zIndexClass="z-[150]"
+        panelClassName="bg-slate-900/95 border-2 border-amber-500/80 rounded-3xl"
+        title={
+          <div className="flex items-center gap-2">
+            <span className="text-xl" aria-hidden="true">📜</span>
+            <div>
+              <div className="text-title font-serif font-black text-amber-300 uppercase tracking-wide">
+                Chọn Đan Phương {selectedSlotIndex !== null ? `(Đan Lô ${selectedSlotIndex + 1})` : ""}
               </div>
-              <button
-                onClick={() => setSelectedSlotIndex(null)}
-                className="p-1 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
-              >
-                ✕
-              </button>
+              <div className="text-caption font-mono text-slate-400 font-normal">
+                Nguyên liệu chuyển hóa thành linh đan theo thời gian thực
+              </div>
             </div>
+          </div>
+        }
+      >
+        {selectedSlotIndex !== null && (
+          <div className="p-5 flex flex-col gap-3">
 
             <div className="space-y-2.5">
               {CAULDRON_RECIPES.map((recipe) => {
@@ -432,14 +433,14 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
                           <span className={`text-xs font-serif font-black ${recipe.color}`}>
                             {recipe.name}
                           </span>
-                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40">
+                          <span className="text-caption font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40">
                             Cấp {recipe.levelReq}+
                           </span>
                         </div>
-                        <div className="text-[10px] text-emerald-400 font-bold font-mono mt-0.5">
+                        <div className="text-caption text-emerald-400 font-bold font-mono mt-0.5">
                           ✓ Sản lượng: x{recipe.outputCount} {recipe.outputName}
                         </div>
-                        <div className="text-[9px] font-mono text-slate-400 mt-1 flex flex-wrap gap-2">
+                        <div className="text-caption font-mono text-slate-400 mt-1 flex flex-wrap gap-2">
                           <span>⏱️ {recipe.durationMinutes} phút</span>
                           <span>•</span>
                           <span>🌿 {recipe.costHerbs} Thảo Dược</span>
@@ -463,20 +464,27 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
               })}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Harvest Celebration Modal */}
-      {harvestResult && (
-        <div className="fixed inset-0 z-[160] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="relative max-w-md w-full bg-slate-900/95 border-2 border-emerald-400 rounded-3xl p-6 shadow-[0_0_50px_rgba(16,185,129,0.3)] flex flex-col items-center text-center">
+      <Modal
+        isOpen={Boolean(harvestResult)}
+        onClose={() => setHarvestResult(null)}
+        size="md"
+        zIndexClass="z-[160]"
+        panelClassName="bg-slate-900/95 border-2 border-emerald-400 rounded-3xl shadow-[0_0_50px_rgba(16,185,129,0.3)]"
+        title={harvestResult ? `Xuất Đan: ${harvestResult.recipeName}` : undefined}
+      >
+        {harvestResult && (
+          <div className="p-6 flex flex-col items-center text-center">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300 flex items-center justify-center text-3xl mb-2 shadow-xl shadow-emerald-500/40">
               ⚗️
             </div>
 
-            <h2 className="text-xl font-serif font-black text-emerald-300 uppercase tracking-wide">
-              XUẤT ĐAN ĐẠI THÀNH!
-            </h2>
+            <div className="text-heading font-serif font-black text-emerald-300 uppercase tracking-wide">
+              Xuất Đan Đại Thành
+            </div>
             <div className="text-xs font-mono font-bold text-amber-300 mt-0.5">
               {harvestResult.recipeName}
             </div>
@@ -530,13 +538,13 @@ export const OfflineCauldronPanel: React.FC<OfflineCauldronPanelProps> = ({
 
             <button
               onClick={() => setHarvestResult(null)}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-serif font-black text-xs uppercase tracking-widest transition hover:brightness-110 active:scale-95 shadow-xl shadow-emerald-500/30 cursor-pointer"
+              className="w-full py-3 min-h-[44px] rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-serif font-black text-xs uppercase tracking-widest transition hover:brightness-110 active:scale-95 shadow-xl shadow-emerald-500/30 cursor-pointer"
             >
-              THU NHẬN TẤT CẢ VÀ ĐÓNG
+              Thu Nhận &amp; Đóng
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

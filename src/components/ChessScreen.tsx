@@ -334,7 +334,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
               <h2 className="text-lg sm:text-xl font-serif font-black text-amber-300 tracking-wide">
                 KỲ NGHỆ VÕ LÂM • CỜ TƯỚNG
               </h2>
-              <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-[10px] font-mono text-amber-300 font-bold">
+              <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-caption font-mono text-amber-300 font-bold">
                 AI TRÍ TUỆ CAO
               </span>
             </div>
@@ -361,7 +361,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
       <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 text-xs">
         {/* Difficulty selector */}
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-400 font-serif font-bold text-[11px] flex items-center gap-1">
+          <span className="text-slate-400 font-serif font-bold text-caption flex items-center gap-1">
             <Flame className="w-3.5 h-3.5 text-amber-400" /> Độ Khó AI:
           </span>
           <div className="flex bg-slate-950 p-0.5 rounded-lg border border-slate-800">
@@ -379,7 +379,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
                   soundEffects.playClick();
                   setDifficulty(d.id);
                 }}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-caption font-bold transition flex items-center gap-1 cursor-pointer ${
                   difficulty === d.id
                     ? "bg-amber-500 text-slate-950 shadow"
                     : "text-slate-400 hover:text-slate-200"
@@ -410,7 +410,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
 
           {/* Check Alert Banner */}
           {(isRedInCheck || isBlackInCheck) && !gameResult && (
-            <span className="px-2 py-0.5 rounded bg-rose-600 text-white font-serif font-black text-[10px] animate-bounce shadow-[0_0_12px_rgba(225,29,72,0.8)]">
+            <span className="px-2 py-0.5 rounded bg-rose-600 text-white font-serif font-black text-caption animate-bounce shadow-[0_0_12px_rgba(225,29,72,0.8)]">
               ⚠️ {isRedInCheck ? "BẠN BỊ CHIẾU TƯỚNG!" : "CHIẾU TƯỚNG CAO NHÂN!"}
             </span>
           )}
@@ -425,7 +425,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
           <div className="relative p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-amber-950 via-[#3b1f0c] to-amber-950 border-4 border-amber-800/80 shadow-[0_15px_35px_rgba(0,0,0,0.8)] max-w-full overflow-hidden select-none">
             
             {/* Top Coordinate Header (1-9 for Black) */}
-            <div className="grid grid-cols-9 text-center text-[9px] font-mono text-amber-300/60 pb-1 px-1">
+            <div className="grid grid-cols-9 text-center text-caption font-mono text-amber-300/60 pb-1 px-1">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
                 <span key={`top_${num}`}>{num}</span>
               ))}
@@ -520,7 +520,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
                             <span className="text-xs sm:text-base leading-none font-black drop-shadow-sm">
                               {PIECE_SYMBOLS[cell.type][cell.side]}
                             </span>
-                            <span className="text-[7px] sm:text-[8px] font-sans leading-none font-bold opacity-85">
+                            <span className="text-caption sm:text-caption font-sans leading-none font-bold opacity-85">
                               {PIECE_SYMBOLS[cell.type].vn}
                             </span>
                           </div>
@@ -533,16 +533,16 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
             </div>
 
             {/* River Calligraphy Banner (Between rows 4 & 5) */}
-            <div className="my-1.5 py-1 px-4 rounded bg-amber-900/60 border border-amber-700/60 flex items-center justify-between text-[11px] font-serif font-bold text-amber-200/90 shadow-inner">
+            <div className="my-1.5 py-1 px-4 rounded bg-amber-900/60 border border-amber-700/60 flex items-center justify-between text-caption font-serif font-bold text-amber-200/90 shadow-inner">
               <span>楚 河 • SỞ HÀ</span>
-              <span className="text-[10px] text-amber-300/60 font-mono tracking-widest">
+              <span className="text-caption text-amber-300/60 font-mono tracking-widest">
                 — GIỚI TUYẾN —
               </span>
               <span>漢 界 • HÁN GIỚI</span>
             </div>
 
             {/* Bottom Coordinate Footer (9-1 for Red) */}
-            <div className="grid grid-cols-9 text-center text-[9px] font-mono text-amber-300/60 pt-1 px-1">
+            <div className="grid grid-cols-9 text-center text-caption font-mono text-amber-300/60 pt-1 px-1">
               {[9, 8, 7, 6, 5, 4, 3, 2, 1].map((num) => (
                 <span key={`bot_${num}`}>{num}</span>
               ))}
@@ -596,7 +596,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
               className="p-2 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 border border-cyan-500/30 flex flex-col items-center gap-1 transition disabled:opacity-40 cursor-pointer"
             >
               <Lightbulb className="w-4 h-4 text-cyan-400" />
-              <span className="text-[10px] font-bold font-serif">Gợi Ý</span>
+              <span className="text-caption font-bold font-serif">Gợi Ý</span>
             </button>
 
             <button
@@ -606,7 +606,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
               className="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 flex flex-col items-center gap-1 transition disabled:opacity-40 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 text-slate-400" />
-              <span className="text-[10px] font-bold font-serif">Hoãn Nước</span>
+              <span className="text-caption font-bold font-serif">Hoãn Nước</span>
             </button>
 
             <button
@@ -615,26 +615,26 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
               className="p-2 rounded-lg bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 border border-amber-500/30 flex flex-col items-center gap-1 transition cursor-pointer"
             >
               <RefreshCw className="w-4 h-4 text-amber-400" />
-              <span className="text-[10px] font-bold font-serif">Ván Mới</span>
+              <span className="text-caption font-bold font-serif">Ván Mới</span>
             </button>
           </div>
 
           {/* Captured Pieces Panel (Quân Đã Ăn) */}
           <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 text-xs font-mono">
-            <span className="font-serif font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+            <span className="font-serif font-bold text-slate-300 text-caption flex items-center gap-1.5">
               <Swords className="w-3.5 h-3.5 text-amber-400" /> QUÂN BỊ BẮT:
             </span>
 
             {/* Black pieces captured by Red */}
             <div className="bg-slate-950/80 p-2 rounded-lg border border-slate-800 flex items-center gap-1 overflow-x-auto min-h-8">
-              <span className="text-[10px] text-slate-500 mr-1 shrink-0">Bắt Đen:</span>
+              <span className="text-caption text-slate-500 mr-1 shrink-0">Bắt Đen:</span>
               {capturedBlack.length === 0 ? (
-                <span className="text-[10px] text-slate-600 italic">Chưa ăn quân</span>
+                <span className="text-caption text-slate-600 italic">Chưa ăn quân</span>
               ) : (
                 capturedBlack.map((p, idx) => (
                   <span
                     key={idx}
-                    className="w-5 h-5 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-[9px] font-bold flex items-center justify-center shrink-0"
+                    className="w-5 h-5 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-caption font-bold flex items-center justify-center shrink-0"
                   >
                     {PIECE_SYMBOLS[p.type].BLACK}
                   </span>
@@ -644,14 +644,14 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
 
             {/* Red pieces captured by Black */}
             <div className="bg-slate-950/80 p-2 rounded-lg border border-slate-800 flex items-center gap-1 overflow-x-auto min-h-8">
-              <span className="text-[10px] text-slate-500 mr-1 shrink-0">Mất Đỏ:</span>
+              <span className="text-caption text-slate-500 mr-1 shrink-0">Mất Đỏ:</span>
               {capturedRed.length === 0 ? (
-                <span className="text-[10px] text-slate-600 italic">Chưa mất quân</span>
+                <span className="text-caption text-slate-600 italic">Chưa mất quân</span>
               ) : (
                 capturedRed.map((p, idx) => (
                   <span
                     key={idx}
-                    className="w-5 h-5 rounded-full bg-rose-950 border border-rose-600 text-rose-300 text-[9px] font-bold flex items-center justify-center shrink-0"
+                    className="w-5 h-5 rounded-full bg-rose-950 border border-rose-600 text-rose-300 text-caption font-bold flex items-center justify-center shrink-0"
                   >
                     {PIECE_SYMBOLS[p.type].RED}
                   </span>
@@ -663,15 +663,15 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
           {/* Move Notation Log (Kỳ Phổ) */}
           <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex-1 flex flex-col gap-1.5 text-xs font-mono">
             <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-              <span className="font-serif font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+              <span className="font-serif font-bold text-slate-300 text-caption flex items-center gap-1.5">
                 <History className="w-3.5 h-3.5 text-purple-400" /> KỲ PHỔ NƯỚC ĐI:
               </span>
-              <span className="text-[10px] text-slate-500">{history.length} nước</span>
+              <span className="text-caption text-slate-500">{history.length} nước</span>
             </div>
 
             <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
               {history.length === 0 ? (
-                <div className="text-[11px] text-slate-500 italic text-center py-4">
+                <div className="text-caption text-slate-500 italic text-center py-4">
                   Chưa có nước đi nào. Hãy chọn quân cờ để bắt đầu!
                 </div>
               ) : (
@@ -680,17 +680,17 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
                   return (
                     <div
                       key={idx}
-                      className={`text-[11px] px-2 py-1 rounded flex items-center justify-between ${
+                      className={`text-caption px-2 py-1 rounded flex items-center justify-between ${
                         isRedMove
                           ? "bg-rose-950/20 text-rose-300 border-l-2 border-rose-500"
                           : "bg-slate-950/50 text-slate-300 border-l-2 border-slate-500"
                       }`}
                     >
-                      <span className="text-[10px] text-slate-500 font-bold w-6">
+                      <span className="text-caption text-slate-500 font-bold w-6">
                         #{idx + 1}
                       </span>
                       <span className="font-bold flex-1 text-center">{entry.notation}</span>
-                      <span className="text-[9px] text-slate-500">
+                      <span className="text-caption text-slate-500">
                         {isRedMove ? "🔴 Đỏ" : "⚫ Đen"}
                       </span>
                     </div>
@@ -703,7 +703,7 @@ export default function ChessScreen({ onClose, onAddMessage, onRewardGold }: Che
       </div>
 
       {/* Footer Info & Instructions */}
-      <div className="bg-purple-950/20 border border-purple-500/20 rounded-xl p-2.5 text-[11px] font-mono text-purple-300/90 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div className="bg-purple-950/20 border border-purple-500/20 rounded-xl p-2.5 text-caption font-mono text-purple-300/90 flex flex-col sm:flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
           <span>

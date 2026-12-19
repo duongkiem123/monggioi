@@ -6,15 +6,14 @@
 import React, { useState } from "react";
 import { OfflineSaveBackup } from "../utils/OfflineSaveBackup";
 import { soundEffects } from "../utils/SoundEffects";
+import { Modal } from "./ui/Modal";
 import {
   Download,
   Upload,
   Copy,
   Check,
   AlertTriangle,
-  FileText,
   ShieldCheck,
-  X,
   RefreshCw,
   HardDrive
 } from "lucide-react";
@@ -102,31 +101,28 @@ export const OfflineBackupModal: React.FC<OfflineBackupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fade-in font-sans">
-      <div className="relative max-w-lg w-full bg-slate-900 border-2 border-amber-500/50 rounded-3xl p-5 sm:p-6 shadow-2xl text-slate-100 flex flex-col max-h-[92vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-amber-500/30 pb-4 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
-              <HardDrive className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-serif font-black text-amber-300 uppercase tracking-wide">
-                SAO LƯU & KHÔI PHỤC (OFFLINE SAVE)
-              </h2>
-              <p className="text-[11px] text-slate-400 font-mono">
-                Bảo vệ toàn vẹn dữ liệu tu tiên • Chuyển thiết bị dễ dàng
-              </p>
-            </div>
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      size="lg"
+      panelClassName="border-2 border-amber-500/50 rounded-3xl text-slate-100"
+      title={
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
+            <HardDrive className="w-5 h-5" />
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Đóng cửa sổ sao lưu"
-            className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="min-w-0">
+            <div className="text-title font-serif font-black text-amber-300 uppercase tracking-wide truncate">
+              Sao Lưu &amp; Khôi Phục
+            </div>
+            <p className="text-caption text-slate-400 font-mono truncate">
+              Xuất hoặc nhập bản lưu ngoại tuyến (.json)
+            </p>
+          </div>
         </div>
+      }
+    >
+      <div className="p-5 sm:p-6">
 
         {/* Inline Two-Step Confirmation Card */}
         {pendingRestoreJson && (
@@ -179,9 +175,9 @@ export const OfflineBackupModal: React.FC<OfflineBackupModalProps> = ({
               <h3 className="text-xs font-serif font-bold text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
                 <Download className="w-4 h-4 text-amber-400" /> 1. XUẤT TỆP SAO LƯU
               </h3>
-              <span className="text-[10px] font-mono text-emerald-400">Đầy Đủ 100% Thuộc Tính</span>
+              <span className="text-caption font-mono text-emerald-400">Đầy Đủ 100% Thuộc Tính</span>
             </div>
-            <p className="text-[11px] text-slate-400 font-mono leading-relaxed">
+            <p className="text-caption text-slate-400 font-mono leading-relaxed">
               Tải về máy tệp tin định dạng JSON chứa toàn bộ nhân vật, trang bị, ngũ hành, kinh mạch và đan điền.
             </p>
 
@@ -212,7 +208,7 @@ export const OfflineBackupModal: React.FC<OfflineBackupModalProps> = ({
 
             {/* Option A: Upload file */}
             <div>
-              <label className="block text-[11px] font-mono text-slate-300 mb-1.5">
+              <label className="block text-caption font-mono text-slate-300 mb-1.5">
                 Cách 1: Tải lên tệp sao lưu (.json) từ thiết bị
               </label>
               <input
@@ -225,14 +221,14 @@ export const OfflineBackupModal: React.FC<OfflineBackupModalProps> = ({
 
             {/* Option B: Paste text */}
             <div className="pt-2 border-t border-slate-900">
-              <label className="block text-[11px] font-mono text-slate-300 mb-1.5">
+              <label className="block text-caption font-mono text-slate-300 mb-1.5">
                 Cách 2: Dán chuỗi mã sao lưu
               </label>
               <textarea
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
                 placeholder='Dán nội dung JSON sao lưu vào đây... {"header": ...}'
-                className="w-full h-20 p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-[11px] font-mono text-slate-300 focus:outline-none focus:border-amber-400 resize-none"
+                className="w-full h-20 p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-caption font-mono text-slate-300 focus:outline-none focus:border-amber-400 resize-none"
               />
               <button
                 onClick={handlePasteRestore}
@@ -246,13 +242,13 @@ export const OfflineBackupModal: React.FC<OfflineBackupModalProps> = ({
         </div>
 
         {/* Footer info */}
-        <div className="border-t border-slate-800 pt-3 mt-4 text-[10px] text-slate-500 font-mono flex items-center justify-between">
+        <div className="border-t border-slate-800 pt-3 mt-4 text-caption text-slate-500 font-mono flex items-center justify-between">
           <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Offline Local Storage Safe
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Dữ liệu lưu cục bộ an toàn
           </span>
           <span>Phiên Bản Sao Lưu: v2.5</span>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

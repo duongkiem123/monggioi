@@ -520,7 +520,7 @@ export default function ThongThienThapScreen({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="px-3 py-2 rounded-xl bg-slate-950/90 border border-emerald-500/30 text-xs font-mono">
-            <div className="text-[10px] text-slate-400">Đạo Tâm Tháp Vĩnh Viễn</div>
+            <div className="text-caption text-slate-400">Đạo Tâm Tháp Vĩnh Viễn</div>
             <div className="text-emerald-300 font-bold">+{permAtkPct}% Công · +{permHpPct}% HP</div>
           </div>
 
@@ -575,7 +575,7 @@ export default function ThongThienThapScreen({
           <div className={`rounded-2xl border p-4 space-y-3 ${floorInfo.isBoss ? "bg-rose-950/25 border-rose-500/45" : "bg-slate-900/90 border-slate-800"}`}>
             <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
               <div>
-                <div className="text-[11px] font-mono text-amber-400 uppercase font-bold">
+                <div className="text-caption font-mono text-amber-400 uppercase font-bold">
                   {floorInfo.isBoss ? "🔥 TẦNG BOSS THÁP CHỦ" : `TẦNG HIỆN TẠI #${floorInfo.floor}`}
                 </div>
                 <h3 className="text-base font-serif font-black text-slate-100 mt-0.5">{floorInfo.name}</h3>
@@ -613,7 +613,7 @@ export default function ThongThienThapScreen({
 
             {/* Tactic Selector */}
             <div className="space-y-1.5 pt-1">
-              <div className="text-[11px] font-mono text-slate-400 uppercase font-bold">Chọn Chiến Thuật Trận:</div>
+              <div className="text-caption font-mono text-slate-400 uppercase font-bold">Chọn Chiến Thuật Trận:</div>
               <div className="grid grid-cols-3 gap-2">
                 {([
                   { id: "CUONG_CONG", label: "Cuồng Công", desc: "+22% Công" },
@@ -634,7 +634,7 @@ export default function ThongThienThapScreen({
                     }`}
                   >
                     <div className="text-xs font-serif font-bold">{t.label}</div>
-                    <div className="text-[10px] font-mono text-emerald-300">{t.desc}</div>
+                    <div className="text-caption font-mono text-emerald-300">{t.desc}</div>
                   </button>
                 ))}
               </div>
@@ -660,7 +660,7 @@ export default function ThongThienThapScreen({
                 <button
                   type="button"
                   onClick={handleResetBlessings}
-                  className="text-[11px] font-mono text-slate-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer"
+                  className="text-caption font-mono text-slate-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" /> Làm mới
                 </button>
@@ -675,7 +675,7 @@ export default function ThongThienThapScreen({
                 {blessingTotals.list.map((b, i) => (
                   <div key={`${b.id}_${i}`} className="p-2 rounded-lg bg-slate-950 border border-indigo-500/30 text-xs">
                     <div className="font-bold text-amber-200">{b.icon} {b.name}</div>
-                    <div className="text-[10px] font-mono text-emerald-300">{b.desc}</div>
+                    <div className="text-caption font-mono text-emerald-300">{b.desc}</div>
                   </div>
                 ))}
               </div>

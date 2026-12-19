@@ -563,7 +563,7 @@ export default function MeditationPanel({
                   setActiveTab("RESONANCE");
                   soundEffects.playClick();
                 }}
-                className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border transition cursor-pointer flex items-center gap-1.5 animate-pulse hover:scale-105"
+                className="text-caption font-mono font-bold px-2.5 py-0.5 rounded-full border transition cursor-pointer flex items-center gap-1.5 animate-pulse hover:scale-105"
                 style={{
                   color: dominantResonance.color,
                   borderColor: `${dominantResonance.color}60`,
@@ -604,7 +604,7 @@ export default function MeditationPanel({
                 {/* Floating Badge on upgrade / breakthrough */}
                 {sparkle && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-40 animate-upgrade-float pointer-events-none whitespace-nowrap">
-                    <span className={`px-2 py-0.5 rounded-full text-xxs font-black font-mono border backdrop-blur-md shadow-2xl flex items-center gap-1 ${sparkle.color}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-caption font-black font-mono border backdrop-blur-md shadow-2xl flex items-center gap-1 ${sparkle.color}`}>
                       ✨ {sparkle.label} ✨
                     </span>
                   </div>
@@ -620,12 +620,12 @@ export default function MeditationPanel({
                     {item.icon}
                   </div>
                   <div>
-                    <div className="text-[10px] text-slate-400 font-serif leading-none">{item.label}</div>
+                    <div className="text-caption text-slate-400 font-serif leading-none">{item.label}</div>
                     <div className={`text-sm font-mono font-black mt-0.5 ${item.key === "atk" ? "text-amber-300" : item.key === "hp" ? "text-emerald-300" : item.key === "def" ? "text-cyan-300" : "text-rose-300"}`}>
                       {item.val}
                     </div>
                     {item.bonusLabel && (
-                      <div className="text-[9px] font-mono text-amber-400/90 font-bold leading-tight">
+                      <div className="text-caption font-mono text-amber-400/90 font-bold leading-tight">
                         {item.bonusLabel}
                       </div>
                     )}
@@ -716,7 +716,7 @@ export default function MeditationPanel({
               <BookOpen className="w-4.5 h-4.5 text-amber-400" />
               Lĩnh Ngộ Công Pháp Thuộc Tính (ATK, HP, DEF, CRIT)
             </h4>
-            <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+            <p className="text-caption text-slate-400 font-mono mt-0.5">
               Dùng Vàng tích lũy để tu luyện Công Pháp Bí Kíp, gia tăng vĩnh viễn các chỉ số cơ bản của Đạo Hữu!
             </p>
           </div>
@@ -769,7 +769,7 @@ export default function MeditationPanel({
                       </span>
                       <div>
                         <h5 className={`font-serif font-bold text-xs ${b.colorTheme.text}`}>{b.title}</h5>
-                        <span className="text-[10px] font-mono text-amber-400/90 font-bold block">
+                        <span className="text-caption font-mono text-amber-400/90 font-bold block">
                           Tu Luyện: Cấp {lvl}
                         </span>
                       </div>
@@ -777,12 +777,12 @@ export default function MeditationPanel({
                   </div>
 
                   <div className="bg-slate-900/90 border border-slate-800/80 p-2 rounded-lg my-2 font-mono text-xs">
-                    <div className="text-[10px] text-slate-400">Tăng Trực Tiếp:</div>
+                    <div className="text-caption text-slate-400">Tăng Trực Tiếp:</div>
                     <div className={`font-bold text-xs mt-0.5 ${b.colorTheme.text}`}>
                       {b.bonusDesc(lvl)}
                     </div>
                     {lvl > 0 && (
-                      <div className="text-[9px] text-emerald-400 font-serif mt-0.5">
+                      <div className="text-caption text-emerald-400 font-serif mt-0.5">
                         ✓ Tăng kế tiếp: +{b.key === "atk" ? 15 : b.key === "hp" ? 100 : b.key === "def" ? 8 : "1.0%"}
                       </div>
                     )}
@@ -800,7 +800,7 @@ export default function MeditationPanel({
                     }`}
                   >
                     <span>Lĩnh Ngộ</span>
-                    <span className="font-mono text-[10px] font-bold">({goldCost}v)</span>
+                    <span className="font-mono text-caption font-bold">({goldCost}v)</span>
                   </button>
                 </div>
               </div>
@@ -955,20 +955,20 @@ export default function MeditationPanel({
 
           <div className="md:col-span-5 space-y-3 font-mono text-xs">
             <div className="bg-slate-950 p-4 rounded-lg border border-slate-800">
-              <span className="text-slate-500 text-[10px] block uppercase font-serif font-bold text-amber-400 tracking-wider mb-2">Tiên Thể Đan Dược Dự Trữ</span>
+              <span className="text-slate-500 text-caption block uppercase font-serif font-bold text-amber-400 tracking-wider mb-2">Tiên Thể Đan Dược Dự Trữ</span>
               
               <div className="space-y-2">
                 <div className="flex justify-between items-center border-b border-slate-900 pb-1.5">
                   <div>
                     <span className="text-slate-300 font-bold">Bồi Nguyên Đan (HP)</span>
-                    <span className="text-[10px] text-slate-500 block">Hồi ngay 100% HP</span>
+                    <span className="text-caption text-slate-500 block">Hồi ngay 100% HP</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-400 font-bold">Số lượng: {hpPillCount}</span>
                     <button
                       onClick={() => handleConsume("HP")}
                       disabled={hpPillCount <= 0}
-                      className="bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 px-2 py-1 rounded text-xxs transition disabled:opacity-30 cursor-pointer"
+                      className="bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 px-2 py-1 rounded text-caption transition disabled:opacity-30 cursor-pointer"
                     >
                       Sử dụng
                     </button>
@@ -978,14 +978,14 @@ export default function MeditationPanel({
                 <div className="flex justify-between items-center border-b border-slate-900 pb-1.5">
                   <div>
                     <span className="text-slate-300 font-bold">Linh Lực Đan (MP)</span>
-                    <span className="text-[10px] text-slate-500 block">Hồi ngay 100% MP</span>
+                    <span className="text-caption text-slate-500 block">Hồi ngay 100% MP</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-cyan-400 font-bold">Số lượng: {mpPillCount}</span>
                     <button
                       onClick={() => handleConsume("MP")}
                       disabled={mpPillCount <= 0}
-                      className="bg-cyan-950 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 px-2 py-1 rounded text-xxs transition disabled:opacity-30 cursor-pointer"
+                      className="bg-cyan-950 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 px-2 py-1 rounded text-caption transition disabled:opacity-30 cursor-pointer"
                     >
                       Sử dụng
                     </button>
@@ -995,13 +995,13 @@ export default function MeditationPanel({
                 <div className="flex justify-between items-center">
                   <div>
                     <span className="text-slate-300 font-bold">Phá Cảnh Đan</span>
-                    <span className="text-[10px] text-slate-500 block">+25% Cơ hội Đột Phá</span>
+                    <span className="text-caption text-slate-500 block">+25% Cơ hội Đột Phá</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-amber-400 font-bold font-serif">Số lượng: {breakthroughPillCount}</span>
                     <button
                       disabled
-                      className="bg-slate-850 border border-slate-800 text-slate-500 px-2 py-1 rounded text-xxs select-none"
+                      className="bg-slate-850 border border-slate-800 text-slate-500 px-2 py-1 rounded text-caption select-none"
                       title="Sử dụng trực tiếp trong giao diện Đột phá"
                     >
                       Bổ trợ
@@ -1035,7 +1035,7 @@ export default function MeditationPanel({
                 <Shield className="w-4 h-4 text-amber-400" />
                 CHI TIẾT TRANG BỊ ĐANG MẶC TRÊN NGƯỜI ({equippedItems.length}/15 MÓN)
               </h4>
-              <span className="text-[10px] font-mono text-slate-400">
+              <span className="text-caption font-mono text-slate-400">
                 Linh Thạch: <strong className="text-amber-300">{playerStats.gold}</strong>
               </span>
             </div>
@@ -1047,10 +1047,10 @@ export default function MeditationPanel({
                   className="bg-slate-900/80 border border-slate-800 hover:border-amber-500/50 rounded-lg p-2.5 flex flex-col justify-between transition text-xs font-mono"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-slate-400 font-serif font-bold">{item.name}</span>
-                    <span className="text-[10px] text-amber-400 font-bold">+{item.level || 0}</span>
+                    <span className="text-caption text-slate-400 font-serif font-bold">{item.name}</span>
+                    <span className="text-caption text-amber-400 font-bold">+{item.level || 0}</span>
                   </div>
-                  <div className="text-[10px] text-slate-300 mb-1 flex flex-wrap gap-x-2">
+                  <div className="text-caption text-slate-300 mb-1 flex flex-wrap gap-x-2">
                     {item.atk > 0 && <span className="text-amber-400 font-bold">Công: +{item.atk}</span>}
                     {item.hp > 0 && <span className="text-emerald-400 font-bold">HP: +{item.hp}</span>}
                     {item.def > 0 && <span className="text-cyan-400 font-bold">Thủ: +{item.def}</span>}
@@ -1059,7 +1059,7 @@ export default function MeditationPanel({
                       <span className="text-slate-500 italic">Trang bị phẩm {item.rarity}</span>
                     )}
                   </div>
-                  <div className="flex items-center justify-between text-[9px] text-slate-500 pt-1 border-t border-slate-800/80">
+                  <div className="flex items-center justify-between text-caption text-slate-500 pt-1 border-t border-slate-800/80">
                     <span className="capitalize">{item.slot}</span>
                     <span className="text-amber-300">{item.element}</span>
                   </div>
@@ -1102,7 +1102,7 @@ export default function MeditationPanel({
                 <Flame className="w-5 h-5 text-rose-500 animate-pulse" />
                 Cửu Đỉnh Ngũ Hành Đan Lò
               </h4>
-              <p className="text-xxs text-slate-400 font-mono">
+              <p className="text-caption text-slate-400 font-mono">
                 Kết hợp các dược liệu Ngũ Hành (Chủ, Phó, Tá) để kích hoạt tuyệt hảo tương sinh hoặc bộc phát đại khắc chế!
               </p>
             </div>
@@ -1117,7 +1117,7 @@ export default function MeditationPanel({
               <div className="grid grid-cols-3 gap-3">
                 {/* Chủ Dược */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">Chủ Dược (Primary):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">Chủ Dược (Primary):</label>
                   <select
                     value={alchemyPrimary}
                     onChange={(e) => setAlchemyPrimary(e.target.value as ElementType)}
@@ -1133,7 +1133,7 @@ export default function MeditationPanel({
 
                 {/* Phó Dược */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">Phó Dược (Secondary):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">Phó Dược (Secondary):</label>
                   <select
                     value={alchemySecondary}
                     onChange={(e) => setAlchemySecondary(e.target.value as ElementType)}
@@ -1149,7 +1149,7 @@ export default function MeditationPanel({
 
                 {/* Tá Dược */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">Tá Dược (Catalyst):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">Tá Dược (Catalyst):</label>
                   <select
                     value={alchemyCatalyst}
                     onChange={(e) => setAlchemyCatalyst(e.target.value as ElementType)}
@@ -1168,7 +1168,7 @@ export default function MeditationPanel({
               <div className="bg-slate-900 p-3 rounded-lg border border-slate-850/60 flex items-center justify-between gap-4">
                 <div>
                   <span className="text-xs text-slate-300 font-serif block">Mục tiêu luyện chế:</span>
-                  <span className="text-[10px] text-slate-500 font-mono">Dựa trên lò sưởi cốt lõi thảo chất.</span>
+                  <span className="text-caption text-slate-500 font-mono">Dựa trên lò sưởi cốt lõi thảo chất.</span>
                 </div>
                 <div className="flex gap-2">
                   {(["HP", "MP", "BREAKTHROUGH"] as const).map((t) => {
@@ -1179,7 +1179,7 @@ export default function MeditationPanel({
                       <button
                         key={t}
                         onClick={() => { setAlchemyTargetType(t); soundEffects.playClick(); }}
-                        className={`px-3 py-1.5 rounded text-xxs font-serif border transition cursor-pointer ${isSel ? "bg-amber-500/20 border-amber-400 text-amber-300 font-bold" : "bg-slate-950 border-slate-800 text-slate-400"}`}
+                        className={`px-3 py-1.5 rounded text-caption font-serif border transition cursor-pointer ${isSel ? "bg-amber-500/20 border-amber-400 text-amber-300 font-bold" : "bg-slate-950 border-slate-800 text-slate-400"}`}
                       >
                         {label} (Tốn {cost} thảo)
                       </button>
@@ -1199,24 +1199,24 @@ export default function MeditationPanel({
             {/* Recipes Hint Guide */}
             <div className="md:col-span-4 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs font-serif flex flex-col justify-between">
               <div className="space-y-2">
-                <span className="text-xxs font-mono text-amber-400 uppercase tracking-wider block">Bảo Điển Đan Thư Thần Bí</span>
-                <p className="text-[11px] text-slate-400 leading-normal">
+                <span className="text-caption font-mono text-amber-400 uppercase tracking-wider block">Bảo Điển Đan Thư Thần Bí</span>
+                <p className="text-caption text-slate-400 leading-normal">
                   Chủ Dược sinh Phó Dược, Phó Dược sinh Tá Dược ➔ <strong className="text-emerald-400">Perfect Alchemy x2 sản lượng!</strong>
                 </p>
-                <div className="bg-slate-900 p-2.5 rounded border border-slate-850 space-y-1 text-xxs text-slate-400 font-mono">
+                <div className="bg-slate-900 p-2.5 rounded border border-slate-850 space-y-1 text-caption text-slate-400 font-mono">
                   <div>&bull; Mộc ➔ Hỏa ➔ Thổ (Xích Linh)</div>
                   <div>&bull; Thổ ➔ Kim ➔ Thủy (Thiết Sa)</div>
                   <div>&bull; Kim ➔ Thủy ➔ Mộc (Linh Hàn)</div>
                   <div>&bull; Thủy ➔ Mộc ➔ Hỏa (Trường Sinh)</div>
                   <div>&bull; Hỏa ➔ Thổ ➔ Kim (Cửu Dương)</div>
                 </div>
-                <p className="text-[10px] text-rose-400/80 leading-normal italic mt-1">
+                <p className="text-caption text-rose-400/80 leading-normal italic mt-1">
                   ⚠️ Tránh xa Tương Khắc (ví dụ Hỏa và Kim, Kim và Mộc) kẻo bộc phát nổ lò mất thảo dược!
                 </p>
               </div>
 
               {alchemyMessage && (
-                <div className="bg-slate-900 border border-slate-800 p-2.5 rounded mt-3 text-xxs leading-relaxed font-serif text-amber-300">
+                <div className="bg-slate-900 border border-slate-800 p-2.5 rounded mt-3 text-caption leading-relaxed font-serif text-amber-300">
                   {alchemyMessage}
                 </div>
               )}
@@ -1234,7 +1234,7 @@ export default function MeditationPanel({
                 <Hammer className="w-5 h-5 text-amber-500" />
                 Luyện Khí Thiết Đúc Lò
               </h4>
-              <p className="text-xxs text-slate-400 font-mono">
+              <p className="text-caption text-slate-400 font-mono">
                 Nung đúc Huyền Thiết thô sơ dã ngoại thành tiên khí chí tôn mang các thuộc tính ngũ hành và thần thông đặc trưng.
               </p>
             </div>
@@ -1249,7 +1249,7 @@ export default function MeditationPanel({
               <div className="grid grid-cols-2 gap-3">
                 {/* Cốt Khung */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">1. Cốt Khung (Core Frame):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">1. Cốt Khung (Core Frame):</label>
                   <select
                     value={forgeFrameIdx}
                     onChange={(e) => setForgeFrameIdx(Number(e.target.value))}
@@ -1263,7 +1263,7 @@ export default function MeditationPanel({
 
                 {/* Mạch Dẫn */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">2. Mạch Linh (Spirit Conduit):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">2. Mạch Linh (Spirit Conduit):</label>
                   <select
                     value={forgeConduitIdx}
                     onChange={(e) => setForgeConduitIdx(Number(e.target.value))}
@@ -1277,7 +1277,7 @@ export default function MeditationPanel({
 
                 {/* Tôi Hỏa */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">3. Tôi Luyện (Catalyst):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">3. Tôi Luyện (Catalyst):</label>
                   <select
                     value={forgeCatalystIdx}
                     onChange={(e) => setForgeCatalystIdx(Number(e.target.value))}
@@ -1291,7 +1291,7 @@ export default function MeditationPanel({
 
                 {/* Slot Type */}
                 <div>
-                  <label className="text-xxs font-mono text-amber-300 block mb-1">4. Chủng loại đúc rèn (15 Ô):</label>
+                  <label className="text-caption font-mono text-amber-300 block mb-1">4. Chủng loại đúc rèn (15 Ô):</label>
                   <select
                     value={forgeSlot}
                     onChange={(e) => setForgeSlot(e.target.value as EquipmentSlotType)}
@@ -1342,22 +1342,22 @@ export default function MeditationPanel({
                   </div>
                   <div>
                     <h5 className="text-sm font-bold text-amber-200">{forgeOutcome.name}</h5>
-                    <span className="text-[10px] text-slate-400 block font-mono mt-0.5 uppercase">
+                    <span className="text-caption text-slate-400 block font-mono mt-0.5 uppercase">
                       Hệ {forgeOutcome.element} • {getRarityVietnameseTag(forgeOutcome.rarity)}
                     </span>
                     {forgeOutcome.setName && (
-                      <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono">
+                      <span className="inline-block mt-1 text-caption px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono">
                         ✦ {forgeOutcome.setName}
                       </span>
                     )}
                   </div>
-                  <div className="bg-slate-900 p-2.5 rounded border border-slate-800 font-mono text-[11px] text-left space-y-1 mx-auto">
+                  <div className="bg-slate-900 p-2.5 rounded border border-slate-800 font-mono text-caption text-left space-y-1 mx-auto">
                     {forgeOutcome.atk > 0 && <div className="text-rose-400 font-bold flex justify-between"><span>+ATK:</span> <span>{forgeOutcome.atk}</span></div>}
                     {forgeOutcome.def > 0 && <div className="text-emerald-400 font-bold flex justify-between"><span>+DEF:</span> <span>{forgeOutcome.def}</span></div>}
                     {forgeOutcome.hp > 0 && <div className="text-cyan-400 font-bold flex justify-between"><span>+HP:</span> <span>{forgeOutcome.hp}</span></div>}
                     {forgeOutcome.crit > 0 && <div className="text-amber-400 font-bold flex justify-between"><span>+CRIT:</span> <span>{Math.round(forgeOutcome.crit * 100)}%</span></div>}
                     {forgeOutcome.lines && forgeOutcome.lines.length > 0 && (
-                      <div className="pt-1.5 mt-1.5 border-t border-slate-800 space-y-0.5 text-[10px]">
+                      <div className="pt-1.5 mt-1.5 border-t border-slate-800 space-y-0.5 text-caption">
                         {forgeOutcome.lines.map((line) => (
                           <div
                             key={line.id}
@@ -1375,7 +1375,7 @@ export default function MeditationPanel({
                       </div>
                     )}
                   </div>
-                  <p className="text-[10px] text-emerald-400 leading-normal italic">
+                  <p className="text-caption text-emerald-400 leading-normal italic">
                     ✅ Đã được đưa trực tiếp vào Túi Trữ Vật của bạn!
                   </p>
                 </div>
@@ -1404,7 +1404,7 @@ export default function MeditationPanel({
                   <Sparkles className="w-4.5 h-4.5 text-amber-400 animate-pulse" />
                   ☯️ Ngũ Hành Thần Thông (Skill Tree)
                 </h4>
-                <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                <p className="text-caption text-slate-400 font-mono mt-0.5">
                   Đại diện cho Ngũ Hành chi khí bùng phát trong đan điền. Sử dụng Điểm Thuộc Tính Ngũ Hành tích lũy dã ngoại để mở khóa đòn chủ động thứ 3 (Thần Thông).
                 </p>
               </div>
@@ -1422,7 +1422,7 @@ export default function MeditationPanel({
                 }[el];
                 return (
                   <div key={el} className={`p-1.5 rounded-lg border ${colors}`}>
-                    <span className="block text-[9px] text-slate-500 font-bold">{el}</span>
+                    <span className="block text-caption text-slate-500 font-bold">{el}</span>
                     <strong className="text-xs font-black">{(playerStats.elementPoints && playerStats.elementPoints[el]) || 0} pt</strong>
                   </div>
                 );
@@ -1475,20 +1475,20 @@ export default function MeditationPanel({
                     {/* Status Badge */}
                     <div className="absolute -top-2 right-2 flex gap-1 items-center z-10">
                       {skill.id === "loi_phat" && (
-                        <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-gradient-to-r from-purple-500 to-indigo-400 text-white font-mono shadow-md border border-purple-300/50 flex items-center gap-0.5">
+                        <span className="text-caption font-black uppercase px-2 py-0.5 rounded-full bg-gradient-to-r from-purple-500 to-indigo-400 text-white font-mono shadow-md border border-purple-300/50 flex items-center gap-0.5">
                           ⚡ THIÊN LÔI
                         </span>
                       )}
-                      <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-mono shadow-md border border-amber-300/50">
+                      <span className="text-caption font-black uppercase px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-mono shadow-md border border-amber-300/50">
                         Ma Luyện Lv.{mastery.level}
                       </span>
                       {isEquipped && (
-                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-mono shadow">
+                        <span className="text-caption font-black uppercase px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-mono shadow">
                           ĐANG DÙNG
                         </span>
                       )}
                       {isUnlocked && !isEquipped && (
-                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono border border-slate-700">
+                        <span className="text-caption font-black uppercase px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono border border-slate-700">
                           ĐÃ MỞ
                         </span>
                       )}
@@ -1501,23 +1501,23 @@ export default function MeditationPanel({
                         </span>
                         <div>
                           <h5 className={`font-serif font-bold text-xs leading-tight ${detailColors.accent}`}>{skill.name}</h5>
-                          <span className="text-[9px] font-mono text-slate-500 block">CD: {skill.cooldown}s • {skill.mpCost}MP</span>
+                          <span className="text-caption font-mono text-slate-500 block">CD: {skill.cooldown}s • {skill.mpCost}MP</span>
                         </div>
                       </div>
                       
-                      <p className="text-[10px] text-slate-400 leading-normal font-serif mt-1 min-h-[44px]">
+                      <p className="text-caption text-slate-400 leading-normal font-serif mt-1 min-h-[44px]">
                         {skill.description}
                       </p>
 
                       {/* Material Requirement for Unlock */}
                       {reqMat && !isUnlocked && (
-                        <div className={`mt-2 p-1.5 rounded-lg border text-[9px] font-mono flex items-center justify-between ${
+                        <div className={`mt-2 p-1.5 rounded-lg border text-caption font-mono flex items-center justify-between ${
                           hasRequiredMat ? "bg-purple-950/40 border-purple-500/40 text-purple-200" : "bg-red-950/20 border-red-500/30 text-red-300"
                         }`}>
                           <span className="flex items-center gap-1 font-bold">
                             <span>⚡</span> Cần: {reqMat.count}x {reqMat.name}
                           </span>
-                          <span className={`font-black px-1.5 py-0.2 rounded text-[8.5px] ${hasRequiredMat ? "bg-purple-500/20 text-purple-300 border border-purple-400/40" : "bg-red-500/20 text-red-300"}`}>
+                          <span className={`font-black px-1.5 py-0.2 rounded text-caption ${hasRequiredMat ? "bg-purple-500/20 text-purple-300 border border-purple-400/40" : "bg-red-500/20 text-red-300"}`}>
                             {totalMatCount}/{reqMat.count} {hasRequiredMat ? "✓ Đủ" : "(Rơi từ Boss Lôi Kiếp)"}
                           </span>
                         </div>
@@ -1525,7 +1525,7 @@ export default function MeditationPanel({
 
                       {/* Stun Effect Badge */}
                       {skill.stunDuration && (
-                        <div className="mt-1.5 px-2 py-0.5 rounded bg-purple-950/50 border border-purple-500/30 text-[8.5px] font-mono text-purple-300 flex items-center justify-between">
+                        <div className="mt-1.5 px-2 py-0.5 rounded bg-purple-950/50 border border-purple-500/30 text-caption font-mono text-purple-300 flex items-center justify-between">
                           <span>Hiệu ứng khống chế:</span>
                           <span className="font-bold text-yellow-300">Choáng (Stun) {skill.stunDuration}s (85%)</span>
                         </div>
@@ -1533,7 +1533,7 @@ export default function MeditationPanel({
 
                       {/* Skill Mastery Level & Progress Bar */}
                       <div className="mt-2 bg-slate-900/90 p-2 rounded-lg border border-slate-800/80">
-                        <div className="flex justify-between items-center text-[9px] font-mono mb-1">
+                        <div className="flex justify-between items-center text-caption font-mono mb-1">
                           <span className="text-amber-300 font-bold flex items-center gap-1">
                             <span>⭐</span> Ma Luyện: <span className="text-white">Lv.{mastery.level}/{MAX_SKILL_MASTERY_LEVEL}</span>
                           </span>
@@ -1549,8 +1549,8 @@ export default function MeditationPanel({
                         </div>
                       </div>
 
-                      <div className="border-t border-slate-900 pt-2 mt-2 text-[9px] font-mono text-slate-500 flex justify-between">
-                        <span>Sát thương: <strong className="text-amber-300 font-bold">{(effectiveMultiplier * 100).toFixed(0)}%</strong> <span className="text-[8px] text-slate-400 font-sans">(+{mastery.level}%)</span></span>
+                      <div className="border-t border-slate-900 pt-2 mt-2 text-caption font-mono text-slate-500 flex justify-between">
+                        <span>Sát thương: <strong className="text-amber-300 font-bold">{(effectiveMultiplier * 100).toFixed(0)}%</strong> <span className="text-caption text-slate-400 font-sans">(+{mastery.level}%)</span></span>
                         <span>Kiểu: <strong className="text-slate-300 capitalize">{skill.effectType.replace("_", " ")}</strong></span>
                       </div>
                     </div>
@@ -1564,7 +1564,7 @@ export default function MeditationPanel({
                             }
                           }}
                           disabled={!canUnlock}
-                          className={`w-full py-1.5 px-2 rounded text-[10px] font-black font-serif tracking-wider uppercase transition cursor-pointer flex items-center justify-center gap-1 ${
+                          className={`w-full py-1.5 px-2 rounded text-caption font-black font-serif tracking-wider uppercase transition cursor-pointer flex items-center justify-center gap-1 ${
                             canUnlock 
                               ? skill.id === "loi_phat"
                                 ? "bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white shadow-[0_0_12px_rgba(168,85,247,0.5)]"
@@ -1585,7 +1585,7 @@ export default function MeditationPanel({
                               onEquipActiveSkill(isEquipped ? undefined : skill.id);
                             }
                           }}
-                          className={`w-full py-1.5 px-2 rounded text-[10px] font-black font-serif transition cursor-pointer text-center ${isEquipped ? "bg-rose-950/80 hover:bg-rose-900 border border-rose-500/30 text-rose-300" : "bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300"}`}
+                          className={`w-full py-1.5 px-2 rounded text-caption font-black font-serif transition cursor-pointer text-center ${isEquipped ? "bg-rose-950/80 hover:bg-rose-900 border border-rose-500/30 text-rose-300" : "bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300"}`}
                         >
                           {isEquipped ? "Tháo Xuống" : "Trang Bị"}
                         </button>
@@ -1608,7 +1608,7 @@ export default function MeditationPanel({
                 <Award className="w-5 h-5 text-amber-400" />
                 Thần Thú Triệu Hồi Linh Viện
               </h4>
-              <p className="text-xxs text-slate-400 font-mono">
+              <p className="text-caption text-slate-400 font-mono">
                 Sử dụng vàng chiêu dụ dị thú trợ lực. Thú cưỡi sẽ trực tiếp bay lơ lửng sát cạnh tiên nhân, tự bắn đạn hỗ trợ trong Bí Cảnh!
               </p>
             </div>
@@ -1632,19 +1632,19 @@ export default function MeditationPanel({
                         Cộng Hưởng Ngũ Hành Linh Căn
                       </span>
                       <span
-                        className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border shadow-sm"
+                        className="text-caption font-mono font-bold px-2 py-0.5 rounded-full border shadow-sm"
                         style={{ borderColor: activeSynergy.synergyColor, color: activeSynergy.synergyColor, backgroundColor: `${activeSynergy.synergyColor}15` }}
                       >
                         {activeSynergy.synergyName}
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-300 font-serif mt-1">
+                    <p className="text-caption text-slate-300 font-serif mt-1">
                       {activeSynergy.description}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-[10px] font-mono shrink-0 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800">
+                <div className="flex items-center gap-2 text-caption font-mono shrink-0 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800">
                   <span className="text-slate-400">Đang chọn Linh Căn:</span>
                   <span className="text-amber-300 font-bold uppercase">Hệ {playerStats.element}</span>
                 </div>
@@ -1668,51 +1668,51 @@ export default function MeditationPanel({
                       <div className="flex items-center gap-2">
                         <span className="w-3.5 h-3.5 rounded-full animate-pulse shadow-md" style={{ backgroundColor: pet.color }} />
                         <h5 className="font-bold text-sm text-amber-200">{pet.name}</h5>
-                        <span className="text-[9px] px-1.5 py-0.5 rounded uppercase font-mono leading-none border" style={{ borderColor: pet.color, color: pet.color }}>
+                        <span className="text-caption px-1.5 py-0.5 rounded uppercase font-mono leading-none border" style={{ borderColor: pet.color, color: pet.color }}>
                           Hệ {pet.element}
                         </span>
                       </div>
 
                       <span
-                        className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded border"
+                        className="text-caption font-mono font-bold px-1.5 py-0.5 rounded border"
                         style={{ borderColor: petSynergy.synergyColor, color: petSynergy.synergyColor, backgroundColor: `${petSynergy.synergyColor}15` }}
                       >
                         {petSynergy.synergyName}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    <p className="text-caption text-slate-400 mt-2 leading-relaxed">
                       {pet.description}
                     </p>
 
                     {/* Stat Buffs with Synergy Scaling */}
                     <div className="mt-3 bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/80 space-y-1.5">
-                      <div className="text-[9px] font-mono text-slate-400 flex justify-between items-center border-b border-slate-800/60 pb-1">
+                      <div className="text-caption font-mono text-slate-400 flex justify-between items-center border-b border-slate-800/60 pb-1">
                         <span className="text-amber-300 font-bold">⚡ Chỉ Số Trợ Chiến (Cộng Hưởng x{petSynergy.synergyMultiplier.toFixed(2)}):</span>
                       </div>
-                      <div className="flex flex-wrap gap-2 text-[10px] font-mono">
+                      <div className="flex flex-wrap gap-2 text-caption font-mono">
                         {pet.atkMultiplier > 0 && (
                           <span className="bg-slate-950 px-2 py-0.5 rounded border border-rose-500/30 text-rose-300 font-bold">
                             ATK: +{(petSynergy.bonusAtkPct * 100).toFixed(0)}%
-                            {petSynergy.synergyMultiplier > 1 && <span className="text-[8px] text-amber-400 ml-1">(+{((petSynergy.bonusAtkPct - pet.atkMultiplier) * 100).toFixed(0)}%)</span>}
+                            {petSynergy.synergyMultiplier > 1 && <span className="text-caption text-amber-400 ml-1">(+{((petSynergy.bonusAtkPct - pet.atkMultiplier) * 100).toFixed(0)}%)</span>}
                           </span>
                         )}
                         {pet.critMultiplier > 0 && (
                           <span className="bg-slate-950 px-2 py-0.5 rounded border border-amber-500/30 text-amber-300 font-bold">
                             CRIT: +{(petSynergy.bonusCritPct * 100).toFixed(0)}%
-                            {petSynergy.synergyMultiplier > 1 && <span className="text-[8px] text-amber-400 ml-1">(+{((petSynergy.bonusCritPct - pet.critMultiplier) * 100).toFixed(0)}%)</span>}
+                            {petSynergy.synergyMultiplier > 1 && <span className="text-caption text-amber-400 ml-1">(+{((petSynergy.bonusCritPct - pet.critMultiplier) * 100).toFixed(0)}%)</span>}
                           </span>
                         )}
                         {pet.defMultiplier > 0 && (
                           <span className="bg-slate-950 px-2 py-0.5 rounded border border-cyan-500/30 text-cyan-300 font-bold">
                             DEF: +{(petSynergy.bonusDefPct * 100).toFixed(0)}%
-                            {petSynergy.synergyMultiplier > 1 && <span className="text-[8px] text-amber-400 ml-1">(+{((petSynergy.bonusDefPct - pet.defMultiplier) * 100).toFixed(0)}%)</span>}
+                            {petSynergy.synergyMultiplier > 1 && <span className="text-caption text-amber-400 ml-1">(+{((petSynergy.bonusDefPct - pet.defMultiplier) * 100).toFixed(0)}%)</span>}
                           </span>
                         )}
                         {pet.hpMultiplier > 0 && (
                           <span className="bg-slate-950 px-2 py-0.5 rounded border border-emerald-500/30 text-emerald-300 font-bold">
                             HP: +{(petSynergy.bonusHpPct * 100).toFixed(0)}%
-                            {petSynergy.synergyMultiplier > 1 && <span className="text-[8px] text-amber-400 ml-1">(+{((petSynergy.bonusHpPct - pet.hpMultiplier) * 100).toFixed(0)}%)</span>}
+                            {petSynergy.synergyMultiplier > 1 && <span className="text-caption text-amber-400 ml-1">(+{((petSynergy.bonusHpPct - pet.hpMultiplier) * 100).toFixed(0)}%)</span>}
                           </span>
                         )}
                       </div>
@@ -1720,7 +1720,7 @@ export default function MeditationPanel({
                   </div>
 
                   <div className="border-t border-slate-900 pt-3 flex items-center justify-between">
-                    <span className="text-xxs font-mono text-slate-500">
+                    <span className="text-caption font-mono text-slate-500">
                       {isEquipped ? (
                         <span className="text-emerald-400 font-bold font-serif uppercase flex items-center gap-1">
                           <CheckCircle className="w-3.5 h-3.5" /> Đang Trợ Chiến
@@ -1755,7 +1755,7 @@ export default function MeditationPanel({
                 <UserPlus className="w-5 h-5 text-amber-400 animate-pulse" />
                 Ngũ Hành Đan Thể Linh Điểm
               </h4>
-              <p className="text-xxs text-slate-400 font-mono">
+              <p className="text-caption text-slate-400 font-mono">
                 Bồi dưỡng linh cốt ngũ hành của tiên nhân bằng các điểm Linh Điểm tích lũy khi đột phá cảnh giới tu vi!
               </p>
             </div>
@@ -1788,7 +1788,7 @@ export default function MeditationPanel({
                   {/* Upgrade Sparkling Effect Badge */}
                   {sparkle && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 animate-upgrade-float pointer-events-none">
-                      <span className={`px-2 py-0.5 rounded-full text-xxs font-black font-mono border backdrop-blur-md shadow-2xl flex items-center gap-1 ${sparkle.color}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-caption font-black font-mono border backdrop-blur-md shadow-2xl flex items-center gap-1 ${sparkle.color}`}>
                         ✨ {sparkle.label} ✨
                       </span>
                     </div>
@@ -1803,9 +1803,9 @@ export default function MeditationPanel({
                     <div className="text-xl mb-1 flex items-center justify-center gap-1">
                       <span>{details.icon}</span>
                     </div>
-                    <span className="text-xxs font-mono text-slate-500 block uppercase">Thuộc Tính Ngũ Hành</span>
+                    <span className="text-caption font-mono text-slate-500 block uppercase">Thuộc Tính Ngũ Hành</span>
                     <h5 className="font-bold text-xs mt-0.5">{details.label}</h5>
-                    <p className="text-[10px] text-slate-400 mt-1 font-mono">{details.desc}</p>
+                    <p className="text-caption text-slate-400 mt-1 font-mono">{details.desc}</p>
                   </div>
                   
                   <div className="bg-slate-900 border border-slate-850 py-2 rounded-lg font-mono text-sm font-black">
@@ -1955,7 +1955,7 @@ export default function MeditationPanel({
                             {item.icon}
                           </div>
                           <div>
-                            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider block">
+                            <span className="text-caption font-mono text-slate-500 uppercase tracking-wider block">
                               {item.typeLabel}
                             </span>
                             <h5 className="text-sm font-serif font-black text-amber-200 leading-tight">
@@ -1964,13 +1964,13 @@ export default function MeditationPanel({
                           </div>
                         </div>
 
-                        <span className={`px-2.5 py-1 rounded text-[10px] font-mono font-bold border ${item.badgeClass} shrink-0`}>
+                        <span className={`px-2.5 py-1 rounded text-caption font-mono font-bold border ${item.badgeClass} shrink-0`}>
                           Đang có: {item.ownedCount}
                         </span>
                       </div>
 
                       {/* Description */}
-                      <p className="text-xxs text-slate-400 leading-relaxed mt-3 pt-2.5 border-t border-slate-900/60 font-serif">
+                      <p className="text-caption text-slate-400 leading-relaxed mt-3 pt-2.5 border-t border-slate-900/60 font-serif">
                         {item.desc}
                       </p>
                     </div>
@@ -1979,7 +1979,7 @@ export default function MeditationPanel({
                     <div className="mt-4 pt-3 border-t border-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       {/* Price per unit & total cost display */}
                       <div className="flex flex-col gap-1">
-                        <div className="text-[10px] font-mono text-slate-500">
+                        <div className="text-caption font-mono text-slate-500">
                           Đơn giá: <span className="text-amber-400 font-bold">{item.price} Vàng</span> / viên
                         </div>
                         <div className="text-xs font-mono text-amber-300 font-bold flex items-center gap-1">
@@ -2015,13 +2015,13 @@ export default function MeditationPanel({
                           <div className="flex gap-1">
                             <button
                               onClick={() => setQtyDirect(5)}
-                              className="px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-[9px] font-mono text-slate-400 rounded hover:text-slate-200 cursor-pointer hover:border-slate-600 transition"
+                              className="px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-caption font-mono text-slate-400 rounded hover:text-slate-200 cursor-pointer hover:border-slate-600 transition"
                             >
                               x5
                             </button>
                             <button
                               onClick={() => setQtyDirect(10)}
-                              className="px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-[9px] font-mono text-slate-400 rounded hover:text-slate-200 cursor-pointer hover:border-slate-600 transition"
+                              className="px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-caption font-mono text-slate-400 rounded hover:text-slate-200 cursor-pointer hover:border-slate-600 transition"
                             >
                               x10
                             </button>
@@ -2032,7 +2032,7 @@ export default function MeditationPanel({
                         <button
                           disabled={!canAfford}
                           onClick={() => handleShopBuy(item.id, qty, item.price)}
-                          className={`px-4 py-2 rounded text-xxs font-serif font-black tracking-wider uppercase cursor-pointer transition active:scale-95 shrink-0 ${canAfford ? `${item.buttonClass} hover:brightness-110 shadow-md` : "bg-slate-900 border border-slate-850 text-slate-600 cursor-not-allowed"}`}
+                          className={`px-4 py-2 rounded text-caption font-serif font-black tracking-wider uppercase cursor-pointer transition active:scale-95 shrink-0 ${canAfford ? `${item.buttonClass} hover:brightness-110 shadow-md` : "bg-slate-900 border border-slate-850 text-slate-600 cursor-not-allowed"}`}
                         >
                           Mua Ngay
                         </button>
@@ -2064,19 +2064,19 @@ export default function MeditationPanel({
             <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 shrink-0 self-start md:self-auto">
               <button
                 onClick={() => { setBestiarySubTab("LIST"); setBestiaryMessage(""); soundEffects.playClick(); }}
-                className={`px-3 py-1.5 rounded-md font-serif text-xxs font-bold transition cursor-pointer uppercase tracking-wider ${bestiarySubTab === "LIST" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "text-slate-400 border border-transparent hover:text-slate-300"}`}
+                className={`px-3 py-1.5 rounded-md font-serif text-caption font-bold transition cursor-pointer uppercase tracking-wider ${bestiarySubTab === "LIST" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "text-slate-400 border border-transparent hover:text-slate-300"}`}
               >
                 📖 Thần Thú Lục
               </button>
               <button
                 onClick={() => { setBestiarySubTab("MILESTONES"); setBestiaryMessage(""); soundEffects.playClick(); }}
-                className={`px-3 py-1.5 rounded-md font-serif text-xxs font-bold transition cursor-pointer uppercase tracking-wider ${bestiarySubTab === "MILESTONES" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "text-slate-400 border border-transparent hover:text-slate-300"}`}
+                className={`px-3 py-1.5 rounded-md font-serif text-caption font-bold transition cursor-pointer uppercase tracking-wider ${bestiarySubTab === "MILESTONES" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "text-slate-400 border border-transparent hover:text-slate-300"}`}
               >
                 🏆 Mốc Thưởng
               </button>
               <button
                 onClick={() => { setBestiarySubTab("LOGS"); setBestiaryMessage(""); soundEffects.playClick(); }}
-                className={`px-3 py-1.5 rounded-md font-serif text-xxs font-bold transition cursor-pointer uppercase tracking-wider ${bestiarySubTab === "LOGS" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "text-slate-400 border border-transparent hover:text-slate-300"}`}
+                className={`px-3 py-1.5 rounded-md font-serif text-caption font-bold transition cursor-pointer uppercase tracking-wider ${bestiarySubTab === "LOGS" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "text-slate-400 border border-transparent hover:text-slate-300"}`}
               >
                 📜 Nhật Ký & Thống Kê
               </button>
@@ -2125,7 +2125,7 @@ export default function MeditationPanel({
                 if (!isUnlocked) {
                   return (
                     <div key={boss.id} className="bg-slate-950/60 p-5 rounded-xl border border-slate-900 flex flex-col justify-between relative overflow-hidden group select-none min-h-[190px]">
-                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider bg-slate-900 border border-slate-800 text-slate-500 uppercase">
+                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded text-caption font-mono font-bold tracking-wider bg-slate-900 border border-slate-800 text-slate-500 uppercase">
                         🔒 Phong Ấn
                       </div>
                       <div>
@@ -2137,20 +2137,20 @@ export default function MeditationPanel({
                             <h5 className="text-sm font-serif font-bold text-slate-500 tracking-wide">
                               {boss.name.replace(" (BOSS)", "").split(" ").map(() => "•").join(" ")} (Chưa Mở)
                             </h5>
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold font-serif mt-1 bg-slate-900 text-slate-600 border border-slate-900">
+                            <span className="inline-block px-1.5 py-0.5 rounded text-caption font-bold font-serif mt-1 bg-slate-900 text-slate-600 border border-slate-900">
                               Bản nguyên: Ẩn Hệ
                             </span>
                           </div>
                         </div>
-                        <p className="text-xxs font-mono text-slate-600 leading-relaxed mt-3 border-t border-slate-900/60 pt-2.5">
+                        <p className="text-caption font-mono text-slate-600 leading-relaxed mt-3 border-t border-slate-900/60 pt-2.5">
                           Lôi kiếp mờ mịt che khuất căn cơ của ma thú. Hãy tìm và trảm sát Yêu Vương này tại Khung Chiến Đấu ngoài giang hồ để lưu danh và khai mở bí thuật tương sinh tương khắc.
                         </p>
                       </div>
                       <div className="mt-4 pt-3 border-t border-slate-900/40 flex items-center justify-between">
-                        <div className="text-[10px] text-slate-600 font-serif">
+                        <div className="text-caption text-slate-600 font-serif">
                           Trạng thái: Chưa khai phóng
                         </div>
-                        <div className="text-xxs text-amber-500/60 font-serif italic animate-pulse">
+                        <div className="text-caption text-amber-500/60 font-serif italic animate-pulse">
                           Gợi ý: Tìm diệt tại Tiên Động Chiến Đấu
                         </div>
                       </div>
@@ -2161,10 +2161,10 @@ export default function MeditationPanel({
                 return (
                   <div key={boss.id} className="bg-slate-950/80 p-5 rounded-xl border border-amber-500/20 shadow-md shadow-amber-500/2 flex flex-col justify-between relative overflow-hidden animate-fade-in min-h-[190px]">
                     <div className="absolute top-2 right-2 flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                      <span className="px-1.5 py-0.5 rounded text-caption font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
                         Đã diệt: {killCount} lần
                       </span>
-                      <div className="px-2 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 uppercase animate-pulse">
+                      <div className="px-2 py-0.5 rounded text-caption font-mono font-bold tracking-wider bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 uppercase animate-pulse">
                         ✨ Giải Khai
                       </div>
                     </div>
@@ -2177,7 +2177,7 @@ export default function MeditationPanel({
                           <h5 className="text-sm font-serif font-bold text-amber-300 tracking-wide flex items-center gap-1">
                             {boss.name.replace(" (BOSS)", "")}
                           </h5>
-                          <span className={`inline-block px-2 py-0.5 rounded text-[9px] font-bold font-mono mt-1 border ${elementColors[boss.element]}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded text-caption font-bold font-mono mt-1 border ${elementColors[boss.element]}`}>
                             Thuộc hệ: {elementNames[boss.element].toUpperCase()}
                           </span>
                         </div>
@@ -2189,32 +2189,32 @@ export default function MeditationPanel({
 
                       <div className="grid grid-cols-2 gap-2 mt-3 bg-slate-900/40 p-2.5 rounded-lg border border-slate-800">
                         <div>
-                          <span className="text-[10px] text-slate-500 block uppercase font-mono">Sinh lực (HP):</span>
+                          <span className="text-caption text-slate-500 block uppercase font-mono">Sinh lực (HP):</span>
                           <strong className="text-xs text-rose-300 font-mono">{boss.hp.toLocaleString()}</strong>
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-500 block uppercase font-mono">Công kích (ATK):</span>
+                          <span className="text-caption text-slate-500 block uppercase font-mono">Công kích (ATK):</span>
                           <strong className="text-xs text-amber-400 font-mono">{boss.atk}</strong>
                         </div>
                       </div>
 
                       <div className="mt-3 bg-emerald-950/10 border border-emerald-500/10 p-2.5 rounded-lg">
-                        <span className="text-[10px] text-slate-400 block font-serif font-bold mb-1 flex items-center gap-1 text-emerald-400">
+                        <span className="text-caption text-slate-400 block font-serif font-bold mb-1 flex items-center gap-1 text-emerald-400">
                           ⚡ Khắc Chế Ngũ Hành (Nhược Điểm):
                         </span>
-                        <p className="text-xxs text-slate-300 leading-normal">
+                        <p className="text-caption text-slate-300 leading-normal">
                           Kỵ hệ <strong className="text-emerald-300 font-serif">{elementWeaknessLabel[boss.element]}</strong>.
                           Sử dụng <strong className="text-amber-200">Pháp Bảo/Vũ Khí</strong> tương khắc hệ này để tăng sát thương bạo kích lên <strong className="text-emerald-400 font-bold">+50%</strong>!
                         </p>
                       </div>
 
                       <div className="mt-3">
-                        <span className="text-[10px] text-slate-500 block uppercase font-mono">Phần thưởng trảm sát:</span>
-                        <p className="text-xxs text-slate-400 mt-0.5">{boss.rewards}</p>
+                        <span className="text-caption text-slate-500 block uppercase font-mono">Phần thưởng trảm sát:</span>
+                        <p className="text-caption text-slate-400 mt-0.5">{boss.rewards}</p>
                       </div>
                     </div>
                     
-                    <div className="mt-4 pt-3 border-t border-slate-900 flex items-center justify-between text-slate-500 text-[10px] font-serif">
+                    <div className="mt-4 pt-3 border-t border-slate-900 flex items-center justify-between text-slate-500 text-caption font-serif">
                       <span>Tu vi: Thần thông tối thượng</span>
                       <span className="text-amber-400 font-bold flex items-center gap-1">
                         👑 Vô Song Chiến Thần
@@ -2232,10 +2232,10 @@ export default function MeditationPanel({
               <div className="bg-slate-950/40 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h5 className="text-sm font-serif font-bold text-amber-400">Tiến Trình Trảm Yêu Đoạt Bảo</h5>
-                  <p className="text-xxs text-slate-400 mt-0.5">Tiêu diệt các Thượng Cổ Yêu Vương bất kỳ để ghi nhận tiến trình và nhận linh thạch, đan dược, vũ khí quý hiếm.</p>
+                  <p className="text-caption text-slate-400 mt-0.5">Tiêu diệt các Thượng Cổ Yêu Vương bất kỳ để ghi nhận tiến trình và nhận linh thạch, đan dược, vũ khí quý hiếm.</p>
                 </div>
                 <div className="bg-slate-950 px-4 py-2 rounded-lg border border-slate-800 text-center shrink-0">
-                  <span className="text-[10px] text-slate-500 block uppercase font-mono">Tổng Boss Đã Diệt</span>
+                  <span className="text-caption text-slate-500 block uppercase font-mono">Tổng Boss Đã Diệt</span>
                   <strong className="text-xl font-mono text-amber-300">
                     {Object.keys(playerStats.bossKillsCount || {}).reduce((sum, key) => sum + (playerStats.bossKillsCount?.[key] || 0), 0)}
                   </strong>
@@ -2255,15 +2255,15 @@ export default function MeditationPanel({
                     >
                       <div className="absolute top-2.5 right-2.5">
                         {isClaimed ? (
-                          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 px-2 py-0.5 bg-slate-900 border border-slate-800 rounded">
+                          <span className="text-caption font-mono font-bold uppercase tracking-wider text-slate-500 px-2 py-0.5 bg-slate-900 border border-slate-800 rounded">
                             ✓ Đã Nhận
                           </span>
                         ) : isUnlocked ? (
-                          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-emerald-400 px-2 py-0.5 bg-emerald-950/40 border border-emerald-500/40 rounded animate-pulse">
+                          <span className="text-caption font-mono font-bold uppercase tracking-wider text-emerald-400 px-2 py-0.5 bg-emerald-950/40 border border-emerald-500/40 rounded animate-pulse">
                             ● Sẵn Sàng Nhận
                           </span>
                         ) : (
-                          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 px-2 py-0.5 bg-slate-950 border border-slate-900 rounded">
+                          <span className="text-caption font-mono font-bold uppercase tracking-wider text-slate-500 px-2 py-0.5 bg-slate-950 border border-slate-900 rounded">
                             Chưa Đạt ({totalKills}/{milestone.killsRequired})
                           </span>
                         )}
@@ -2273,13 +2273,13 @@ export default function MeditationPanel({
                         <h6 className="text-xs font-serif font-black tracking-wide text-amber-300 flex items-center gap-1.5 uppercase">
                           🏆 {milestone.name}
                         </h6>
-                        <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                        <p className="text-caption text-slate-400 mt-1 leading-relaxed">
                           Yêu cầu: <span className="text-slate-200">{milestone.description}</span>
                         </p>
 
                         <div className="mt-3 pt-2.5 border-t border-slate-900 flex items-start gap-2">
-                          <span className="text-[10px] text-amber-500 font-serif font-bold shrink-0 mt-0.5">Quà:</span>
-                          <span className="text-xxs text-slate-300 italic leading-normal">
+                          <span className="text-caption text-amber-500 font-serif font-bold shrink-0 mt-0.5">Quà:</span>
+                          <span className="text-caption text-slate-300 italic leading-normal">
                             {milestone.rewardsDescription}
                           </span>
                         </div>
@@ -2308,7 +2308,7 @@ export default function MeditationPanel({
                               setTimeout(() => setBestiaryMessage(""), 5000);
                             }
                           }}
-                          className={`px-3 py-1.5 rounded text-xxs font-serif font-black tracking-wider uppercase transition active:scale-95 cursor-pointer shrink-0 ${isClaimed ? "bg-slate-900 text-slate-600 border border-slate-950" : isUnlocked ? "bg-gradient-to-r from-amber-500 to-amber-400 hover:scale-105 hover:shadow text-slate-950" : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"}`}
+                          className={`px-3 py-1.5 rounded text-caption font-serif font-black tracking-wider uppercase transition active:scale-95 cursor-pointer shrink-0 ${isClaimed ? "bg-slate-900 text-slate-600 border border-slate-950" : isUnlocked ? "bg-gradient-to-r from-amber-500 to-amber-400 hover:scale-105 hover:shadow text-slate-950" : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"}`}
                         >
                           Nhận Quà
                         </button>
@@ -2330,16 +2330,16 @@ export default function MeditationPanel({
                     <h5 className="text-xs font-serif font-bold text-amber-300 uppercase tracking-wide flex items-center gap-1.5">
                       📊 Trảm Sát Hiệu Suất
                     </h5>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Tỷ lệ quy đổi chiến quả từ các Thượng Cổ Yêu Vương.</p>
+                    <p className="text-caption text-slate-400 mt-0.5">Tỷ lệ quy đổi chiến quả từ các Thượng Cổ Yêu Vương.</p>
                   </div>
                   <div className="space-y-1.5 mt-3">
-                    <div className="flex justify-between text-xxs">
+                    <div className="flex justify-between text-caption">
                       <span className="text-slate-500">Tổng số trảm sát:</span>
                       <strong className="text-slate-300 font-mono">
                         {Object.keys(playerStats.bossKillsCount || {}).reduce((sum, key) => sum + (playerStats.bossKillsCount?.[key] || 0), 0)} lần
                       </strong>
                     </div>
-                    <div className="flex justify-between text-xxs">
+                    <div className="flex justify-between text-caption">
                       <span className="text-slate-500">Khác hệ độc nhất đã diệt:</span>
                       <strong className="text-slate-300 font-mono">
                         {playerStats.defeatedBossIds?.length || 0}/5 vị
@@ -2352,26 +2352,26 @@ export default function MeditationPanel({
                   <h5 className="text-xs font-serif font-bold text-amber-300 uppercase tracking-wide">
                     🎁 Thống Kê Tỷ Lệ Vật Phẩm Rơi (Drop Rates)
                   </h5>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Tỷ lệ xuất thế của linh bảo dựa trên các điển tích tu tiên kỳ ảo cổ thư.</p>
+                  <p className="text-caption text-slate-400 mt-0.5">Tỷ lệ xuất thế của linh bảo dựa trên các điển tích tu tiên kỳ ảo cổ thư.</p>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mt-3 pt-2.5 border-t border-slate-900">
-                    <div className="flex items-center justify-between text-xxs">
+                    <div className="flex items-center justify-between text-caption">
                       <span className="text-slate-400 flex items-center gap-1">
                         🟡 Linh Bảo Thần Binh (Huyền Thoại):
                       </span>
                       <strong className="text-amber-400 font-mono font-bold">40%</strong>
                     </div>
-                    <div className="flex items-center justify-between text-xxs">
+                    <div className="flex items-center justify-between text-caption">
                       <span className="text-slate-400 flex items-center gap-1">
                         🔵 Giáp Binh Kiếm Khí (Hiếm):
                       </span>
                       <strong className="text-cyan-400 font-mono font-bold">60%</strong>
                     </div>
-                    <div className="flex items-center justify-between text-xxs">
+                    <div className="flex items-center justify-between text-caption">
                       <span className="text-slate-400">Linh Thạch/Vàng Nhận Được:</span>
                       <strong className="text-emerald-400 font-mono">1,200 - 1,600</strong>
                     </div>
-                    <div className="flex items-center justify-between text-xxs">
+                    <div className="flex items-center justify-between text-caption">
                       <span className="text-slate-400">Linh Dược Thảo/Ma Thạch:</span>
                       <strong className="text-rose-300 font-mono">5 - 10 quả</strong>
                     </div>
@@ -2383,7 +2383,7 @@ export default function MeditationPanel({
               <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
                 <h5 className="text-sm font-serif font-bold text-amber-400 border-b border-slate-900 pb-2 mb-3 flex items-center justify-between">
                   <span>📜 Nhật Ký Trảm Ma Lục</span>
-                  <span className="text-[10px] font-mono text-slate-500 font-normal">Lưu tối đa 30 trận gần nhất</span>
+                  <span className="text-caption font-mono text-slate-500 font-normal">Lưu tối đa 30 trận gần nhất</span>
                 </h5>
 
                 <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
@@ -2397,7 +2397,7 @@ export default function MeditationPanel({
                       const timeStr = `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")} ${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}:${date.getSeconds().toString().padStart(2, "0")}`;
 
                       return (
-                        <div key={`${log.id || "log"}_${idx}`} className="bg-slate-950 p-3 rounded-lg border border-slate-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xxs font-mono transition hover:border-slate-800">
+                        <div key={`${log.id || "log"}_${idx}`} className="bg-slate-950 p-3 rounded-lg border border-slate-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-caption font-mono transition hover:border-slate-800">
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5">
                               <span className="text-slate-500 font-mono">[{timeStr}]</span>
@@ -2412,11 +2412,11 @@ export default function MeditationPanel({
 
                           {log.itemsDropped && log.itemsDropped.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1 bg-slate-900/60 px-2 py-1.5 rounded border border-slate-800 shrink-0">
-                              <span className="text-slate-500 text-[10px]">🎁 Rơi đồ:</span>
+                              <span className="text-slate-500 text-caption">🎁 Rơi đồ:</span>
                               {log.itemsDropped.map((item, idx) => (
                                 <span
                                   key={idx}
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${item.rarity === Rarity.HUYEN_THOAI ? "text-amber-400 bg-amber-950/40 border border-amber-500/30" : "text-cyan-400 bg-cyan-950/40 border border-cyan-500/30"}`}
+                                  className={`px-1.5 py-0.5 rounded text-caption font-bold ${item.rarity === Rarity.HUYEN_THOAI ? "text-amber-400 bg-amber-950/40 border border-amber-500/30" : "text-cyan-400 bg-cyan-950/40 border border-cyan-500/30"}`}
                                 >
                                   {item.name}
                                 </span>

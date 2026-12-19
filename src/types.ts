@@ -123,14 +123,43 @@ export interface Skill {
   unlockedAt: number; // Level required
 }
 
+export type QuestCategory = "MAIN" | "SECT" | "DAILY" | "ENCOUNTER";
+
+export type QuestEventType =
+  | "KILL"
+  | "COLLECT"
+  | "ENHANCE"
+  | "BOSS_KILL"
+  | "REACH_LEVEL"
+  | "ENCOUNTER"
+  | "STORY";
+
+export interface QuestObjective {
+  event: QuestEventType;
+  filter?: {
+    mapId?: string;
+    enemyNameMatch?: string;
+    element?: ElementType;
+    bossId?: string;
+    resource?: "HERBS" | "STONES" | "GOLD";
+    encounterId?: string;
+    nodeId?: string;
+  };
+  count: number;
+}
+
+export type EnemyCombatRole = "VANGUARD" | "CASTER" | "ASSASSIN" | "WARDEN";
+
 export interface Quest {
   id: string;
+  category?: QuestCategory;
   title: string;
   description: string;
-  targetType: "KILL" | "COLLECT" | "LEVEL_UP" | "BOSS";
+  targetType: "KILL" | "COLLECT" | "LEVEL_UP" | "BOSS" | "ENHANCE" | "ENCOUNTER" | "STORY";
   targetName: string;
   targetCount: number;
   currentCount: number;
+  objective?: QuestObjective;
   rewardExp: number;
   rewardGold: number;
   rewardStones: number;
@@ -176,7 +205,7 @@ export interface PlayerStats {
   daLoiKiep?: number; // Đá Lôi Kiếp dùng để mở khóa Thần Thông Lôi Phạt
   linhHachLoi?: number; // Linh Hạch Lôi rơi từ Boss Lôi Kiếp thứ 2 dùng để nâng cấp kỹ năng chủ động
   activeSkillEnhancements?: Record<string, number>; // Bonus level enhancements from Linh Hạch Lôi
-  selectedTalents?: Record<number, string>; // Thiên Phú Tự Tại: passive talent choices at milestones (5, 10, 15)
+  selectedTalents?: Record<number, string>; // Thiên Phú Tự Tại: passive talent choices at milestones
 }
 
 export interface BossDefeatLog {

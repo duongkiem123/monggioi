@@ -23,11 +23,13 @@ import {
   Coins,
   Gem,
   BookOpen,
+  Swords as SwordsIcon,
   ArrowUpRight,
   X,
   Target,
-  Users
+  Users,
 } from "lucide-react";
+import { Modal } from "./ui/Modal";
 import { PlayerStats, SectName, ElementType, Item } from "../types";
 import { getRealmInfo } from "../utils/gameData";
 import { soundEffects } from "../utils/SoundEffects";
@@ -281,7 +283,7 @@ export default function LeaderboardScreen({
         >
           <Swords className="w-4 h-4 text-rose-400" />
           <span>⚔️ ĐẤU TRƯỜNG LÔI ĐÀI (ARENA)</span>
-          <span className="px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-[10px] font-mono animate-pulse border border-rose-400/40">
+          <span className="px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-caption font-mono animate-pulse border border-rose-400/40">
             MỚI 🔥
           </span>
         </button>
@@ -363,7 +365,7 @@ export default function LeaderboardScreen({
         <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-950/50 via-slate-900 to-slate-900 border-2 border-amber-400/60 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-full blur-xl pointer-events-none" />
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300/80 font-bold flex items-center gap-1.5">
+            <span className="text-caption font-mono uppercase tracking-wider text-amber-300/80 font-bold flex items-center gap-1.5">
               <Crown className="w-3.5 h-3.5 text-amber-400" />
               XẾP HẠNG CỦA BẠN
             </span>
@@ -403,7 +405,7 @@ export default function LeaderboardScreen({
         <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl relative flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
+              <span className="text-caption font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
                 <Target className="w-3.5 h-3.5 text-rose-400" />
                 MỤC TIÊU VƯỢT MẶT
               </span>
@@ -457,7 +459,7 @@ export default function LeaderboardScreen({
         <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
+              <span className="text-caption font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
                 <Swords className="w-3.5 h-3.5 text-amber-400" />
                 CHIẾN TÍCH SO TÀI
               </span>
@@ -468,11 +470,11 @@ export default function LeaderboardScreen({
 
             <div className="grid grid-cols-2 gap-2 my-2 text-xs font-mono">
               <div className="p-2 rounded-lg bg-slate-950 border border-slate-800">
-                <div className="text-slate-500 text-[10px]">Đã Đánh Bại</div>
+                <div className="text-slate-500 text-caption">Đã Đánh Bại</div>
                 <div className="text-amber-300 font-bold text-sm">{stats.defeatedCount} / {NPC_MASTERS_SEED.length}</div>
               </div>
               <div className="p-2 rounded-lg bg-slate-950 border border-slate-800">
-                <div className="text-slate-500 text-[10px]">Tỉ Lệ Thắng</div>
+                <div className="text-slate-500 text-caption">Tỉ Lệ Thắng</div>
                 <div className="text-emerald-400 font-bold text-sm">
                   {stats.totalDuelsFought > 0
                     ? `${Math.round((stats.totalDuelsWon / stats.totalDuelsFought) * 100)}%`
@@ -482,7 +484,7 @@ export default function LeaderboardScreen({
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-400 font-serif italic">
+          <p className="text-caption text-slate-400 font-serif italic">
             Mỗi trận thắng so tài mang lại lượng lớn Vàng, Tu Vi EXP và danh tiếng giang hồ.
           </p>
         </div>
@@ -549,27 +551,27 @@ export default function LeaderboardScreen({
                     <div className="text-xs text-amber-400/90 font-serif font-semibold truncate">
                       {master.title}
                     </div>
-                    <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                    <div className="text-caption text-slate-400 font-mono mt-0.5">
                       {master.realmName} &bull; {master.sect}
                     </div>
                   </div>
                 </div>
 
                 {/* Motto quote */}
-                <p className="text-[11px] text-slate-300 font-serif italic bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 my-2 line-clamp-2">
+                <p className="text-caption text-slate-300 font-serif italic bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 my-2 line-clamp-2">
                   "{master.motto}"
                 </p>
 
                 {/* Specialty skill and Spar Button */}
                 <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                  <div className="text-[10px] text-slate-400 truncate">
+                  <div className="text-caption text-slate-400 truncate">
                     <span className="text-amber-400/90">Tuyệt Kỹ:</span> {master.specialSkill}
                   </div>
 
                   {!master.isPlayer && (
                     <button
                       onClick={() => handleStartSparring(master)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-serif font-bold text-amber-300 hover:text-amber-200 shrink-0 transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-caption font-serif font-bold text-amber-300 hover:text-amber-200 shrink-0 transition cursor-pointer"
                     >
                       So Tài ⚔️
                     </button>
@@ -642,7 +644,7 @@ export default function LeaderboardScreen({
             <button
               key={realm.key}
               onClick={() => setSelectedRealmFilter(realm.key)}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-serif transition cursor-pointer ${
+              className={`px-2 py-0.5 rounded-lg text-caption font-serif transition cursor-pointer ${
                 selectedRealmFilter === realm.key
                   ? "bg-purple-500 text-slate-950 font-bold shadow-md shadow-purple-500/20"
                   : "bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800"
@@ -712,13 +714,13 @@ export default function LeaderboardScreen({
                     </span>
 
                     {isPlayer && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-serif font-black tracking-widest uppercase animate-pulse shadow-sm">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-caption font-serif font-black tracking-widest uppercase animate-pulse shadow-sm">
                         BẢN THÂN
                       </span>
                     )}
 
                     {entry.defeatedByPlayer && !isPlayer && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 text-[10px] font-mono flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 text-caption font-mono flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Đã Bại
                       </span>
                     )}
@@ -728,11 +730,11 @@ export default function LeaderboardScreen({
                     {entry.title}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 text-caption font-mono text-slate-400 mt-1">
                     <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300 font-serif">
                       {entry.sect}
                     </span>
-                    <span className={`px-1.5 py-0.2 rounded border text-[10px] ${elementInfo.color}`}>
+                    <span className={`px-1.5 py-0.2 rounded border text-caption ${elementInfo.color}`}>
                       {elementInfo.name}
                     </span>
                     <span className="text-slate-500">•</span>
@@ -746,13 +748,13 @@ export default function LeaderboardScreen({
               {/* Middle: Combat Power & Stats */}
               <div className="flex items-center justify-between md:justify-end gap-5 w-full md:w-auto shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-800/60">
                 <div className="text-left md:text-right">
-                  <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                  <div className="text-caption font-mono text-slate-400 uppercase tracking-wider">
                     Lực Chiến (Power)
                   </div>
                   <div className="font-mono font-black text-sm md:text-base text-amber-300">
                     {entry.combatPower.toLocaleString()}
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500">
+                  <div className="text-caption font-mono text-slate-500">
                     ATK: {entry.atk} | DEF: {entry.def}
                   </div>
                 </div>
@@ -787,27 +789,23 @@ export default function LeaderboardScreen({
       </div>
 
       {/* 6. SPARRING DUEL MODAL (LÔI ĐÀI TỈ THÍ) */}
-      {activeDuelNpc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="bg-slate-950 border border-amber-500/50 rounded-2xl w-full max-w-2xl shadow-[0_0_50px_rgba(244,63,94,0.25)] overflow-hidden flex flex-col max-h-[90vh]">
-            {/* Modal Header */}
-            <div className="p-4 border-b border-slate-800 bg-gradient-to-r from-rose-950/60 via-slate-900 to-amber-950/60 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Swords className="w-5 h-5 text-rose-400" />
-                <h3 className="font-serif font-black text-amber-200 text-base uppercase tracking-wider">
-                  VÕ ĐÀI SO TÀI QUẦN HÙNG
-                </h3>
-              </div>
-              <button
-                onClick={() => {
-                  setActiveDuelNpc(null);
-                  setDuelResult(null);
-                }}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <Modal
+        isOpen={Boolean(activeDuelNpc)}
+        onClose={() => {
+          setActiveDuelNpc(null);
+          setDuelResult(null);
+        }}
+        size="2xl"
+        panelClassName="bg-slate-950 border border-amber-500/50 rounded-2xl shadow-[0_0_50px_rgba(244,63,94,0.25)]"
+        title={
+          <span className="flex items-center gap-2 font-serif font-black text-amber-200 text-title uppercase tracking-wider">
+            <Swords className="w-5 h-5 text-rose-400 shrink-0" />
+            Võ Đài So Tài Quần Hùng
+          </span>
+        }
+      >
+        {activeDuelNpc && (
+          <div className="flex flex-col">
 
             {/* Duelists Stage */}
             <div className="p-4 sm:p-5 bg-gradient-to-b from-slate-900 to-slate-950 border-b border-slate-800">
@@ -820,10 +818,10 @@ export default function LeaderboardScreen({
                   <div className="font-serif font-bold text-sm text-amber-300 truncate w-full">
                     {playerStats.name}
                   </div>
-                  <div className="text-[11px] font-mono text-slate-400">
+                  <div className="text-caption font-mono text-slate-400">
                     Cấp {playerStats.level} &bull; {playerRealmName}
                   </div>
-                  <div className="text-[11px] font-mono text-amber-200 mt-1 font-bold">
+                  <div className="text-caption font-mono text-amber-200 mt-1 font-bold">
                     {playerEntry.combatPower.toLocaleString()} LC
                   </div>
                 </div>
@@ -843,10 +841,10 @@ export default function LeaderboardScreen({
                   <div className="font-serif font-bold text-sm text-rose-300 truncate w-full">
                     {activeDuelNpc.name}
                   </div>
-                  <div className="text-[11px] font-mono text-slate-400">
+                  <div className="text-caption font-mono text-slate-400">
                     Cấp {activeDuelNpc.level} &bull; {activeDuelNpc.realmName}
                   </div>
-                  <div className="text-[11px] font-mono text-rose-200 mt-1 font-bold">
+                  <div className="text-caption font-mono text-rose-200 mt-1 font-bold">
                     {activeDuelNpc.combatPower.toLocaleString()} LC
                   </div>
                 </div>
@@ -901,7 +899,7 @@ export default function LeaderboardScreen({
 
             {/* Modal Footer */}
             <div className="p-4 border-t border-slate-800 bg-slate-950 flex items-center justify-between">
-              <div className="text-[11px] text-slate-400 font-mono">
+              <div className="text-caption text-slate-400 font-mono">
                 Số hiệp: {duelResult ? duelResult.turns : "Đang giao đấu..."}
               </div>
 
@@ -910,14 +908,14 @@ export default function LeaderboardScreen({
                   setActiveDuelNpc(null);
                   setDuelResult(null);
                 }}
-                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-serif font-bold transition cursor-pointer border border-slate-700"
+                className="px-5 py-2 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-serif font-bold transition cursor-pointer border border-slate-700"
               >
                 Đóng
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
         </>
       )}
     </div>

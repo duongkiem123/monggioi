@@ -23,6 +23,7 @@ import {
   ChevronRight,
   Zap
 } from "lucide-react";
+import { Modal } from "./ui/Modal";
 import {
   offlineExpeditionManager,
   EXPEDITION_DESTINATIONS,
@@ -164,7 +165,7 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
                 <h1 className="text-lg sm:text-xl font-serif font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-pink-100 to-indigo-300 uppercase tracking-wide">
                   Du Ngoạn Ngoại Giới • Thám Hiểm Bí Cảnh
                 </h1>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">
+                <span className="text-caption font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">
                   Offline Real-Time
                 </span>
               </div>
@@ -214,7 +215,7 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
                     {activeDest.name}
                   </h3>
                   <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${
+                    className={`text-caption font-mono px-2 py-0.5 rounded-full font-bold ${
                       isFinished
                         ? "bg-amber-500 text-slate-950 font-black"
                         : "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
@@ -223,7 +224,7 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
                     {isFinished ? "✨ HOÀN THÀNH!" : "ĐANG KHẢO SÁT"}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                <div className="text-caption text-slate-400 font-mono mt-0.5">
                   Đồng hành: {activeExpedition.companionPortrait || "👤"}{" "}
                   <strong className="text-slate-200">
                     {activeExpedition.companionName || "Nhập Định Phân Thân"}
@@ -237,7 +238,7 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
 
             {/* Timer countdown */}
             <div className="text-right">
-              <div className="text-[10px] font-mono text-slate-400">Thời gian còn lại</div>
+              <div className="text-caption font-mono text-slate-400">Thời gian còn lại</div>
               <div className="text-base sm:text-lg font-mono font-black text-cyan-300 flex items-center justify-end gap-1">
                 <Clock className="w-4 h-4 text-cyan-400" />
                 <span>
@@ -251,7 +252,7 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
 
           {/* Progress bar */}
           <div className="my-3 space-y-1">
-            <div className="flex justify-between text-[10px] font-mono text-slate-300">
+            <div className="flex justify-between text-caption font-mono text-slate-300">
               <span>Tiến độ khảo sát di tích:</span>
               <span className="text-amber-400 font-bold">{progressPct}%</span>
             </div>
@@ -316,29 +317,29 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
                       <h3 className="text-sm font-serif font-bold text-slate-100 flex items-center gap-1.5">
                         <span>{dest.name}</span>
                         {isLevelLocked && (
-                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-rose-950 border border-rose-500/40 text-rose-300 font-bold">
+                          <span className="text-caption font-mono px-1.5 py-0.2 rounded bg-rose-950 border border-rose-500/40 text-rose-300 font-bold">
                             Cần Cấp {dest.minLevel}
                           </span>
                         )}
                       </h3>
-                      <div className="text-[10px] text-slate-400 font-serif">{dest.subtitle}</div>
+                      <div className="text-caption text-slate-400 font-serif">{dest.subtitle}</div>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-bold flex items-center gap-1">
+                    <span className="text-caption font-mono px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-bold flex items-center gap-1">
                       <Clock className="w-3 h-3" /> {dest.durationLabel}
                     </span>
                   </div>
                 </div>
 
                 {/* Description */}
-                <p className="text-[11px] text-slate-300 font-serif my-2.5 line-clamp-2">
+                <p className="text-caption text-slate-300 font-serif my-2.5 line-clamp-2">
                   {dest.description}
                 </p>
 
                 {/* Expected Yields Preview */}
-                <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 text-[11px] font-mono space-y-1">
+                <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 text-caption font-mono space-y-1">
                   <div className="flex justify-between text-slate-300">
                     <span>🪙 Vàng ước tính:</span>
                     <span className="text-amber-400 font-bold">{dest.goldMin} ~ {dest.goldMax}</span>
@@ -405,23 +406,23 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
       </div>
 
       {/* Claim Result Celebration Modal */}
-      {claimResultModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md animate-fade-in"
-          onClick={() => setClaimResultModal(null)}
-        >
-          <div
-            className="w-full max-w-md bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-2 border-amber-400/80 rounded-3xl p-5 shadow-2xl relative text-slate-100 space-y-3.5"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <Modal
+        isOpen={Boolean(claimResultModal)}
+        onClose={() => setClaimResultModal(null)}
+        size="md"
+        panelClassName="bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-2 border-amber-400/80 rounded-3xl text-slate-100"
+        title={claimResultModal ? `Thám Hiểm • ${claimResultModal.destinationName}` : undefined}
+      >
+        {claimResultModal && (
+          <div className="p-5 space-y-3.5">
             <div className="text-center space-y-1">
-              <span className="text-3xl inline-block">🎉</span>
-              <div className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-black">
-                THÁM HIỂM THÀNH CÔNG VIÊN MÃN
+              <span className="text-3xl inline-block" aria-hidden="true">🎉</span>
+              <div className="text-caption font-mono text-amber-400 uppercase tracking-widest font-black">
+                Thám Hiểm Thành Công
               </div>
-              <h2 className="text-xl font-serif font-black text-amber-200">
+              <div className="text-title font-serif font-black text-amber-200">
                 {claimResultModal.destinationName}
-              </h2>
+              </div>
             </div>
 
             {/* Yields Grid */}
@@ -462,7 +463,7 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
                   <div className="text-xs font-serif font-black text-amber-300">
                     Phát hiện: {claimResultModal.equipment.name}
                   </div>
-                  <div className="text-[10px] text-slate-300 font-mono">
+                  <div className="text-caption text-slate-300 font-mono">
                     Công +{claimResultModal.equipment.atk} • Thủ +{claimResultModal.equipment.def}
                   </div>
                 </div>
@@ -471,10 +472,10 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
 
             {/* Adventure Logs */}
             <div className="space-y-1">
-              <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1">
+              <div className="text-caption font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1">
                 <Scroll className="w-3 h-3 text-purple-400" /> Nhật ký hành trình:
               </div>
-              <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 max-h-28 overflow-y-auto space-y-1 text-[10px] text-slate-300 font-serif leading-relaxed">
+              <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 max-h-28 overflow-y-auto space-y-1 text-caption text-slate-300 font-serif leading-relaxed">
                 {claimResultModal.logEntries.map((log, i) => (
                   <div key={i} className="flex items-start gap-1">
                     <span className="text-amber-400 shrink-0">•</span>
@@ -486,13 +487,13 @@ export const OfflineExpeditionScreen: React.FC<OfflineExpeditionScreenProps> = (
 
             <button
               onClick={() => setClaimResultModal(null)}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-serif font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/30 hover:brightness-110 transition cursor-pointer"
+              className="w-full py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-serif font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/30 hover:brightness-110 transition cursor-pointer"
             >
-              THU NẠP VÀO TÚI ĐỒ
+              Thu Nạp Vào Túi Đồ
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

@@ -1,0 +1,48 @@
+{
+  "normal": {
+    "baseDropRate": 0.08,
+    "luckPerPoint": 0.003,
+    "mapRareWeight": 0.25,
+    "maxDropRate": 0.58,
+    "rarityWeights": {
+      "PHU_TRAM": 0.22,
+      "THUONG": 0.36,
+      "TOT": 0.32,
+      "HIEM": 0.10
+    }
+  },
+  "elite": {
+    "baseDropRate": 0.45,
+    "luckPerPoint": 0.003,
+    "mapRareWeight": 0.40,
+    "maxDropRate": 0.90,
+    "rarityWeights": {
+      "TOT": 0.45,
+      "HIEM": 0.37,
+      "HUYEN_THOAI": 0.18
+    }
+  },
+  "boss": {
+    "baseDropRate": 1.0,
+    "mountDropRate": 0.15,
+    "baseSetChance": 0.55,
+    "pityIncrementPerMiss": 0.05,
+    "maxSetChance": 1.0,
+    "mythicChance": 0.25,
+    "tokensPerKillManual": 2,
+    "tokensPerKillAuto": 1,
+    "tokenExchangeCost": 3,
+    "signatureSets": {
+      "boss_id_99": "set_bach_ho",
+      "boss_id_100": "set_huyen_vu",
+      "boss_id_101": "set_u_minh_huyet",
+      "boss_id_102": "set_long_hoang",
+      "boss_id_103": "set_van_moc_truong",
+      "boss_id_104": "set_cuu_tieu",
+      "boss_id_105": "set_cuu_tieu",
+      "boss_id_106": "set_huyen_minh",
+      "boss_id_107": "set_thai_co_kiem",
+      "boss_id_108": "set_hon_don_thien"
+    }
+  }
+}

@@ -13,6 +13,7 @@ import { combatSyncManager } from "../utils/CombatSyncManager";
 import { calculateCharacterSheet } from "../utils/CharacterSheetEngine";
 import { dungeonSweepManager } from "../utils/DungeonSweepManager";
 import { createCatalogEquipment } from "../utils/EquipmentCatalog";
+import { Modal } from "./ui/Modal";
 import {
   Swords,
   Shield,
@@ -1040,12 +1041,12 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
               <h1 className="text-xs md:text-sm font-serif font-black text-rose-400 tracking-wide uppercase flex items-center gap-1.5">
                 <Swords className="w-4 h-4 text-rose-400" /> CỔ MA THẦN ĐIỆN • BOSS RUSH
               </h1>
-              <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold ${diffConfig.color} ${diffConfig.border} bg-slate-950/80 shadow-sm flex items-center gap-1`}>
+              <span className={`px-2 py-0.5 rounded-lg border text-caption font-bold ${diffConfig.color} ${diffConfig.border} bg-slate-950/80 shadow-sm flex items-center gap-1`}>
                 <span>{diffConfig.icon}</span>
                 <span>{diffConfig.name}</span>
               </span>
             </div>
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Chuỗi đại boss liên hoàn • Phần thưởng Linh Phách thời gian giới hạn
             </p>
           </div>
@@ -1088,7 +1089,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 .padStart(2, "0")}
               :{(elapsedSeconds % 60).toFixed(1).padStart(4, "0")}
             </span>
-            <span className={`text-[9px] font-mono font-bold ${rankInfo.color}`}>
+            <span className={`text-caption font-mono font-bold ${rankInfo.color}`}>
               HẠNG: {rankInfo.rank} ({rankInfo.title})
             </span>
           </div>
@@ -1113,7 +1114,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
 
             {/* Difficulty Level Selector */}
             <div className="w-full mt-4 mb-3 text-left">
-              <div className="text-[11px] font-mono uppercase text-slate-300 font-bold mb-2 flex items-center justify-between">
+              <div className="text-caption font-mono uppercase text-slate-300 font-bold mb-2 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Star className="w-3.5 h-3.5 text-amber-400" /> CHỌN ĐỘ KHÓ THỬ THÁCH:
                 </span>
@@ -1147,22 +1148,22 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                           </span>
                         </div>
                         {isSelected ? (
-                          <span className={`px-2 py-0.5 rounded-full text-[8.5px] font-bold text-white bg-gradient-to-r ${cfg.badgeBg} shadow`}>
+                          <span className={`px-2 py-0.5 rounded-full text-caption font-bold text-white bg-gradient-to-r ${cfg.badgeBg} shadow`}>
                             ✓ ĐANG CHỌN
                           </span>
                         ) : (
-                          <span className="text-[9px] font-mono text-slate-500">
+                          <span className="text-caption font-mono text-slate-500">
                             Chọn
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-300 font-mono mb-1 font-semibold">
+                      <div className="text-caption text-slate-300 font-mono mb-1 font-semibold">
                         {cfg.subTitle}
                       </div>
-                      <div className="text-[9px] font-mono text-slate-400 mb-2 leading-relaxed">
+                      <div className="text-caption font-mono text-slate-400 mb-2 leading-relaxed">
                         {cfg.desc}
                       </div>
-                      <div className="pt-2 border-t border-slate-800/80 flex flex-col gap-1 text-[9px] font-mono">
+                      <div className="pt-2 border-t border-slate-800/80 flex flex-col gap-1 text-caption font-mono">
                         <div className="flex items-center justify-between text-slate-300">
                           <span>HP / Công Boss:</span>
                           <span className="font-bold text-amber-300">x{cfg.hpMult} / x{cfg.atkMult}</span>
@@ -1171,7 +1172,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                           <span>Phẩm chất rơi:</span>
                           <span className={`font-bold ${cfg.color}`}>{cfg.rarityTitle}</span>
                         </div>
-                        <div className="text-[8.5px] text-slate-500 font-semibold mt-0.5">
+                        <div className="text-caption text-slate-500 font-semibold mt-0.5">
                           {cfg.levelReq}
                         </div>
                       </div>
@@ -1190,14 +1191,14 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 >
                   <span className="text-2xl">{boss.icon}</span>
                   <div className="overflow-hidden">
-                    <div className="text-[10px] font-serif font-bold text-rose-300 truncate">
+                    <div className="text-caption font-serif font-bold text-rose-300 truncate">
                       Ải {boss.stageNumber}: {boss.name.replace(" (BOSS)", "")}
                     </div>
-                    <div className="text-[9px] font-mono text-slate-400">
+                    <div className="text-caption font-mono text-slate-400">
                       Hệ: <span className="text-amber-300 font-bold">{boss.element}</span> • {boss.maxHpScaled.toLocaleString()} HP
                     </div>
                     {boss.isKilledInJournal && (
-                      <div className="text-[8.5px] text-emerald-400 font-bold flex items-center gap-0.5">
+                      <div className="text-caption text-emerald-400 font-bold flex items-center gap-0.5">
                         <CheckCircle2 className="w-3 h-3" /> Đã Trảm ({boss.journalFastestTime ? `${boss.journalFastestTime}s` : "Thành công"})
                       </div>
                     )}
@@ -1217,14 +1218,14 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                     <span className="text-2xl">{coreItem?.icon || "🔮"}</span>
                     <div className="text-left">
                       <div className="text-xs font-serif font-bold text-amber-300">{coreItem?.name || "Hỗn Độn Tinh Phách"}</div>
-                      <div className="text-[9px] text-slate-400">Pháp Bảo ({coreItem?.rarity || "Thần Thoại"})</div>
+                      <div className="text-caption text-slate-400">Pháp Bảo ({coreItem?.rarity || "Thần Thoại"})</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-2xl">{weaponItem?.icon || "⚔️"}</span>
                     <div className="text-left">
                       <div className="text-xs font-serif font-bold text-rose-300">{weaponItem?.name || "Cửu Tiêu Trảm Ma Kiếm"}</div>
-                      <div className="text-[9px] text-slate-400">Thần Binh ({weaponItem?.rarity || "Huyền Thoại"})</div>
+                      <div className="text-caption text-slate-400">Thần Binh ({weaponItem?.rarity || "Huyền Thoại"})</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1233,7 +1234,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                       <div className="text-xs font-serif font-bold text-yellow-300">
                         {diffConfig.gold.toLocaleString()} Vàng & {diffConfig.exp.toLocaleString()} EXP
                       </div>
-                      <div className="text-[9px] text-slate-400">
+                      <div className="text-caption text-slate-400">
                         {diffConfig.stones} Linh Thạch • {diffConfig.herbs} Thảo Dược
                       </div>
                     </div>
@@ -1293,12 +1294,12 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                         ẢI {currentStageIdx + 1}: {currentBoss.name}
                       </h2>
                       {isBossEnraged && (
-                        <span className="px-2 py-0.5 rounded-full bg-red-600 text-[9px] font-black text-white animate-pulse">
+                        <span className="px-2 py-0.5 rounded-full bg-red-600 text-caption font-black text-white animate-pulse">
                           🔥 CUỒNG BẠO
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] font-mono text-slate-400 flex items-center gap-2">
+                    <div className="text-caption font-mono text-slate-400 flex items-center gap-2">
                       <span>Hệ: <strong className="text-amber-300">{currentBoss.element}</strong></span>
                       <span>•</span>
                       <span>Khắc bởi: <strong className="text-cyan-300">{currentBoss.weakness} (x1.45)</strong></span>
@@ -1315,7 +1316,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   <div className="text-xs font-mono font-bold text-rose-300">
                     {bossHp.toLocaleString()} / {bossMaxHp.toLocaleString()} HP
                   </div>
-                  <div className="text-[10px] font-mono text-slate-400">
+                  <div className="text-caption font-mono text-slate-400">
                     {Math.round((bossHp / bossMaxHp) * 100)}%
                   </div>
                 </div>
@@ -1397,7 +1398,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   {playerStats.name} ({selectedLinhCan.element})
                 </span>
                 {isDodging && (
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-600 text-[9px] font-bold text-white mt-0.5 animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full bg-cyan-600 text-caption font-bold text-white mt-0.5 animate-pulse">
                     ⚡ LĂNG BA VI BỘ (BẤT TỬ)
                   </span>
                 )}
@@ -1406,11 +1407,11 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
               {/* Clash Energy Centerpiece */}
               <div className="flex flex-col items-center text-center max-w-[200px]">
                 <span className="text-2xl animate-pulse">⚔️</span>
-                <span className="text-[10px] font-mono font-bold text-amber-400">
+                <span className="text-caption font-mono font-bold text-amber-400">
                   COMBO: {comboCount} HITS
                 </span>
                 {highestHit > 0 && (
-                  <span className="text-[9px] font-mono text-slate-400">
+                  <span className="text-caption font-mono text-slate-400">
                     Max Hit: <strong className="text-yellow-300">{highestHit}</strong>
                   </span>
                 )}
@@ -1424,7 +1425,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   }`}
                 >
                   {currentBoss.icon}
-                  <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-rose-950 border border-rose-500 text-[9px] font-mono font-bold text-rose-300">
+                  <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-rose-950 border border-rose-500 text-caption font-mono font-bold text-rose-300">
                     {currentBoss.element}
                   </div>
                 </div>
@@ -1436,7 +1437,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
 
             {/* Combat Log Drawer */}
             <div className="w-full bg-slate-950/80 border border-slate-800 rounded-xl p-2 h-14 overflow-hidden mb-2 text-left">
-              <div className="text-[9.5px] font-mono space-y-0.5">
+              <div className="text-caption font-mono space-y-0.5">
                 {combatLogs.slice(0, 2).map((log, i) => (
                   <div key={i} className="text-slate-300 truncate">
                     {log}
@@ -1450,7 +1451,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                 {/* Player HP */}
                 <div>
-                  <div className="flex justify-between text-[10px] font-mono font-bold text-emerald-400 mb-0.5">
+                  <div className="flex justify-between text-caption font-mono font-bold text-emerald-400 mb-0.5">
                     <span>❤️ KHÍ HUYẾT (HP)</span>
                     <span>{currentHp} / {maxHp}</span>
                   </div>
@@ -1464,7 +1465,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
 
                 {/* Player MP */}
                 <div>
-                  <div className="flex justify-between text-[10px] font-mono font-bold text-cyan-400 mb-0.5">
+                  <div className="flex justify-between text-caption font-mono font-bold text-cyan-400 mb-0.5">
                     <span>🔷 PHÁP LỰC (MP)</span>
                     <span>{currentMp} / {maxMp}</span>
                   </div>
@@ -1491,7 +1492,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 >
                   <Swords className="w-4 h-4 text-amber-400" />
                   <span>THƯỜNG KÍCH</span>
-                  {basicCd > 0 && <span className="font-mono text-[10px]">({basicCd.toFixed(1)}s)</span>}
+                  {basicCd > 0 && <span className="font-mono text-caption">({basicCd.toFixed(1)}s)</span>}
                 </button>
 
                 {/* 2. Starting Skill */}
@@ -1506,8 +1507,8 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 >
                   <Zap className="w-4 h-4 text-cyan-400" />
                   <span className="truncate max-w-[130px]">{selectedLinhCan.startingSkill.name}</span>
-                  <span className="text-[9px] font-mono text-cyan-300">({selectedLinhCan.startingSkill.mpCost} MP)</span>
-                  {skill1Cd > 0 && <span className="font-mono text-[10px]">({skill1Cd.toFixed(1)}s)</span>}
+                  <span className="text-caption font-mono text-cyan-300">({selectedLinhCan.startingSkill.mpCost} MP)</span>
+                  {skill1Cd > 0 && <span className="font-mono text-caption">({skill1Cd.toFixed(1)}s)</span>}
                 </button>
 
                 {/* 3. Ultimate Skill */}
@@ -1522,8 +1523,8 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 >
                   <Flame className="w-4 h-4 text-amber-300 animate-pulse" />
                   <span className="truncate max-w-[140px]">{selectedLinhCan.ultimateSkill.name}</span>
-                  <span className="text-[9px] font-mono text-amber-200">({selectedLinhCan.ultimateSkill.mpCost} MP)</span>
-                  {ultCd > 0 && <span className="font-mono text-[10px]">({ultCd.toFixed(1)}s)</span>}
+                  <span className="text-caption font-mono text-amber-200">({selectedLinhCan.ultimateSkill.mpCost} MP)</span>
+                  {ultCd > 0 && <span className="font-mono text-caption">({ultCd.toFixed(1)}s)</span>}
                 </button>
 
                 {/* 4. Dodge / Khinh Công */}
@@ -1538,7 +1539,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 >
                   <Shield className="w-4 h-4 text-purple-300" />
                   <span>KHINH CÔNG NÉ</span>
-                  {dodgeCd > 0 && <span className="font-mono text-[10px]">({dodgeCd.toFixed(1)}s)</span>}
+                  {dodgeCd > 0 && <span className="font-mono text-caption">({dodgeCd.toFixed(1)}s)</span>}
                 </button>
 
                 {/* 5. Healing Pill */}
@@ -1553,7 +1554,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 >
                   <Heart className="w-4 h-4 text-emerald-300" />
                   <span>LINH ĐAN HỒI PHỤC</span>
-                  {pillCd > 0 && <span className="font-mono text-[10px]">({pillCd.toFixed(1)}s)</span>}
+                  {pillCd > 0 && <span className="font-mono text-caption">({pillCd.toFixed(1)}s)</span>}
                 </button>
               </div>
             </div>
@@ -1586,7 +1587,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   <div className="text-xs font-serif font-bold text-emerald-300 uppercase">
                     Huyết Phách Trân Đan
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono">
+                  <div className="text-caption text-slate-400 font-mono">
                     Hồi phục lập tức 65% Khí Huyết & Pháp Lực hiện tại.
                   </div>
                 </div>
@@ -1604,7 +1605,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   <div className="text-xs font-serif font-bold text-rose-300 uppercase">
                     Thần Thông Cuồng Nộ
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono">
+                  <div className="text-caption text-slate-400 font-mono">
                     Tăng vĩnh viễn +25% Sát Thương Tấn Công và +10% Tỷ Lệ Bạo Kích.
                   </div>
                 </div>
@@ -1622,7 +1623,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   <div className="text-xs font-serif font-bold text-cyan-300 uppercase">
                     Bất Diệt Kim Thân
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono">
+                  <div className="text-caption text-slate-400 font-mono">
                     Tăng vĩnh viễn +35% Phòng Ngự và +250 Khí Huyết Tối Đa.
                   </div>
                 </div>
@@ -1701,15 +1702,15 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
             {/* Battle Stats Metrics */}
             <div className="w-full grid grid-cols-3 gap-2 bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5 mb-3.5 text-center">
               <div>
-                <div className="text-[10px] text-slate-400 font-mono">TỔNG THỜI GIAN</div>
+                <div className="text-caption text-slate-400 font-mono">TỔNG THỜI GIAN</div>
                 <div className="text-sm font-mono font-black text-rose-300">{elapsedSeconds.toFixed(1)}s</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 font-mono">COMBO TỐI ĐA</div>
+                <div className="text-caption text-slate-400 font-mono">COMBO TỐI ĐA</div>
                 <div className="text-sm font-mono font-black text-amber-300">{comboCount} Hits</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 font-mono">ĐÒN MẠNH NHẤT</div>
+                <div className="text-caption text-slate-400 font-mono">ĐÒN MẠNH NHẤT</div>
                 <div className="text-sm font-mono font-black text-yellow-300">{highestHit.toLocaleString()}</div>
               </div>
             </div>
@@ -1733,11 +1734,11 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                   <div>
                     <div className="text-xs font-serif font-black text-amber-300 uppercase tracking-wide flex items-center gap-1.5">
                       <span>BẢO RƯƠNG CỔ MA THẦN ĐIỆN</span>
-                      <span className="text-[9.5px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                      <span className="text-caption px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
                         {droppedLootItems.length} Cực Phẩm
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-300 font-mono">
+                    <div className="text-caption text-slate-300 font-mono">
                       {lootAnimState === "IDLE" && "✨ Bảo rương đã mở! Chuẩn bị thu nạp vật phẩm vào túi đồ..."}
                       {lootAnimState === "FLYING" && "🚀 Đang chuyển linh bảo vào các ô trống trong túi đồ..."}
                       {lootAnimState === "COMPLETED" && "✅ Tất cả linh bảo đã được nạp an toàn vào Túi Đồ!"}
@@ -1782,13 +1783,13 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                           <div className="text-xs font-serif font-black text-amber-200 truncate">
                             {item.name}
                           </div>
-                          <div className="text-[9px] font-mono text-cyan-300 truncate">
+                          <div className="text-caption font-mono text-cyan-300 truncate">
                             {item.rarity} • {item.slot}
                           </div>
                         </div>
                       </div>
 
-                      <div className="mt-2 text-[9px] font-mono text-slate-300 border-t border-slate-800/80 pt-1 flex justify-between items-center">
+                      <div className="mt-2 text-caption font-mono text-slate-300 border-t border-slate-800/80 pt-1 flex justify-between items-center">
                         <span>+{item.atk} Công, +{item.hp} HP</span>
                         <span
                           className={`font-bold ${
@@ -1804,7 +1805,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
               </div>
 
               {/* Trajectory Guide Direction Indicator */}
-              <div className="relative z-10 flex items-center justify-center gap-1.5 text-[10px] font-mono text-amber-400/80 mb-2">
+              <div className="relative z-10 flex items-center justify-center gap-1.5 text-caption font-mono text-amber-400/80 mb-2">
                 <span className="animate-bounce">👇</span>
                 <span>Quỹ đạo linh khí bay vào các ô chứa trong Túi Đồ</span>
                 <span className="animate-bounce">👇</span>
@@ -1812,11 +1813,11 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
 
               {/* ================= INVENTORY SLOTS DOCK TRAY ================= */}
               <div className="relative z-10 pt-2.5 border-t border-slate-800/90">
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 mb-2">
+                <div className="flex items-center justify-between text-caption font-mono text-slate-300 mb-2">
                   <span className="flex items-center gap-1.5 font-serif font-bold text-emerald-300">
                     <Package className="w-3.5 h-3.5 text-emerald-400" /> TÚI ĐỒ TU TIÊN (CÁC Ô CHỨA)
                   </span>
-                  <span className="text-slate-400 text-[10px]">
+                  <span className="text-slate-400 text-caption">
                     Sức chứa:{" "}
                     <strong className="text-amber-300 tabular-nums">
                       {inventory.length + (lootAnimState === "COMPLETED" ? droppedLootItems.length : 0)}/36
@@ -1855,7 +1856,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                         )}
 
                         {/* Slot index */}
-                        <span className="absolute top-0.5 left-1 text-[8px] font-mono text-slate-500">
+                        <span className="absolute top-0.5 left-1 text-caption font-mono text-slate-500">
                           #{slot.index + 1}
                         </span>
 
@@ -1863,11 +1864,11 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                         {item ? (
                           <>
                             <span className="text-xl md:text-2xl drop-shadow">{item.icon || "⚔️"}</span>
-                            <span className="text-[8px] font-mono font-bold text-slate-300 truncate w-full px-0.5 mt-0.5">
+                            <span className="text-caption font-mono font-bold text-slate-300 truncate w-full px-0.5 mt-0.5">
                               {item.name}
                             </span>
                             {isLanded && (
-                              <span className="absolute -top-1 -right-1 px-1 py-0.2 rounded bg-emerald-500 text-slate-950 text-[7px] font-mono font-black shadow">
+                              <span className="absolute -top-1 -right-1 px-1 py-0.2 rounded bg-emerald-500 text-slate-950 text-caption font-mono font-black shadow">
                                 MỚI
                               </span>
                             )}
@@ -1875,10 +1876,10 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                         ) : isTarget ? (
                           <div className="flex flex-col items-center gap-0.5 text-amber-400">
                             <span className="text-xs">🎯</span>
-                            <span className="text-[7.5px] font-mono font-bold">Ô ĐÍCH</span>
+                            <span className="text-caption font-mono font-bold">Ô ĐÍCH</span>
                           </div>
                         ) : (
-                          <span className="text-[9px] font-mono text-slate-600">Trống</span>
+                          <span className="text-caption font-mono text-slate-600">Trống</span>
                         )}
                       </div>
                     );
@@ -1893,18 +1894,18 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                     <div className="font-serif font-bold text-amber-300 flex items-center gap-1.5">
                       <span>{selectedSlotTooltip.icon}</span>
                       <span>{selectedSlotTooltip.name}</span>
-                      <span className="text-[9.5px] text-cyan-300 font-mono">[{selectedSlotTooltip.rarity}]</span>
+                      <span className="text-caption text-cyan-300 font-mono">[{selectedSlotTooltip.rarity}]</span>
                     </div>
-                    <div className="text-[9.5px] text-slate-300 font-mono">{selectedSlotTooltip.description}</div>
+                    <div className="text-caption text-slate-300 font-mono">{selectedSlotTooltip.description}</div>
                   </div>
-                  <div className="text-right text-[9.5px] font-mono text-emerald-300 shrink-0 ml-3">
+                  <div className="text-right text-caption font-mono text-emerald-300 shrink-0 ml-3">
                     +{selectedSlotTooltip.atk} ATK • +{selectedSlotTooltip.hp} HP
                   </div>
                 </div>
               )}
 
               {/* Resource Rewards Breakdown */}
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 px-3 pt-2.5 mt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between text-caption font-mono text-slate-300 px-3 pt-2.5 mt-2 border-t border-slate-800">
                 <span>💰 Vàng: <strong className="text-amber-300">+10,000</strong></span>
                 <span>✨ Tu Vi: <strong className="text-cyan-300">+8,000 EXP</strong></span>
                 <span>🔷 Đá: <strong className="text-purple-300">+50</strong></span>
@@ -2017,18 +2018,25 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
         )}
 
         {/* ================= 6. BOSS RUSH SWEEP CELEBRATION MODAL ================= */}
-        {sweepModalData && (
-          <div className="fixed inset-0 z-[150] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-            <div className="relative max-w-lg w-full max-h-[90vh] overflow-y-auto bg-slate-900/95 border-2 border-amber-400 rounded-3xl p-5 sm:p-6 shadow-[0_0_50px_rgba(251,191,36,0.3)] flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300 flex items-center justify-center text-3xl mb-2 animate-bounce shadow-xl shadow-amber-500/40">
+        <Modal
+          isOpen={Boolean(sweepModalData)}
+          onClose={() => setSweepModalData(null)}
+          size="lg"
+          zIndexClass="z-[150]"
+          panelClassName="bg-slate-900/95 border-2 border-amber-400 rounded-3xl shadow-[0_0_50px_rgba(251,191,36,0.3)]"
+          title={sweepModalData ? `Càn Quét • ${sweepModalData.difficultyName}` : undefined}
+        >
+          {sweepModalData && (
+            <div className="p-5 sm:p-6 flex flex-col items-center text-center">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300 flex items-center justify-center text-3xl mb-2 shadow-xl shadow-amber-500/40">
                 ⚡
               </div>
 
-              <h2 className="text-xl md:text-2xl font-serif font-black text-amber-300 uppercase tracking-wide">
-                CÀN QUÉT THÀNH CÔNG!
-              </h2>
+              <div className="text-heading font-serif font-black text-amber-300 uppercase tracking-wide">
+                Càn Quét Thành Công
+              </div>
               <div className="text-xs font-mono font-bold text-cyan-300 mt-0.5">
-                CỔ MA THẦN ĐIỆN • ĐỘ KHÓ {sweepModalData.difficultyName.toUpperCase()}
+                Cổ Ma Thần Điện • {sweepModalData.difficultyName}
               </div>
 
               <p className="text-xs text-slate-300 font-mono mt-2 mb-4">
@@ -2040,7 +2048,7 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                 {gauntletBosses.map((b) => (
                   <div key={b.id} className="flex flex-col items-center">
                     <span className="text-2xl">{b.icon}</span>
-                    <span className="text-[9px] font-mono text-emerald-400 font-bold mt-0.5">✓ ĐÃ TRẢM</span>
+                    <span className="text-caption font-mono text-emerald-400 font-bold mt-0.5">✓ ĐÃ TRẢM</span>
                   </div>
                 ))}
               </div>
@@ -2048,26 +2056,26 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
               {/* Rewards Summary */}
               <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono mb-4">
                 <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <div className="text-[9px] text-slate-400">VÀNG</div>
+                  <div className="text-caption text-slate-400">VÀNG</div>
                   <div className="text-amber-300 font-bold text-sm">+{sweepModalData.gold.toLocaleString()}</div>
                 </div>
                 <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <div className="text-[9px] text-slate-400">TU VI (EXP)</div>
+                  <div className="text-caption text-slate-400">TU VI (EXP)</div>
                   <div className="text-emerald-300 font-bold text-sm">+{sweepModalData.exp.toLocaleString()}</div>
                 </div>
                 <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <div className="text-[9px] text-slate-400">ĐÁ CƯỜNG HÓA</div>
+                  <div className="text-caption text-slate-400">ĐÁ CƯỜNG HÓA</div>
                   <div className="text-sky-300 font-bold text-sm">+{sweepModalData.stones}</div>
                 </div>
                 <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <div className="text-[9px] text-slate-400">LINH THẢO</div>
+                  <div className="text-caption text-slate-400">LINH THẢO</div>
                   <div className="text-emerald-400 font-bold text-sm">+{sweepModalData.herbs}</div>
                 </div>
               </div>
 
               {/* Dropped Equipment */}
               <div className="w-full bg-slate-950/90 border border-amber-500/30 rounded-2xl p-3 mb-5 text-left">
-                <div className="text-[10px] font-mono text-amber-300 uppercase font-bold mb-2 flex items-center gap-1.5">
+                <div className="text-caption font-mono text-amber-300 uppercase font-bold mb-2 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" /> BẢO KHÍ & PHÁP BẢO THU ĐƯỢC:
                 </div>
                 <div className="space-y-2">
@@ -2082,12 +2090,12 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
                           <div className="text-xs font-serif font-bold text-amber-200">
                             {item.name}
                           </div>
-                          <div className="text-[9px] font-mono text-slate-400">
+                          <div className="text-caption font-mono text-slate-400">
                             {item.rarity} • Cấp {item.level} • {item.element}
                           </div>
                         </div>
                       </div>
-                      <div className="text-right font-mono text-[10px]">
+                      <div className="text-right font-mono text-caption">
                         {item.atk && <span className="text-amber-400 font-bold">+{item.atk} ATK </span>}
                         {item.hp && <span className="text-emerald-400 font-bold">+{item.hp} HP </span>}
                       </div>
@@ -2098,13 +2106,13 @@ export const BossRushScreen: React.FC<BossRushScreenProps> = ({
 
               <button
                 onClick={() => setSweepModalData(null)}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 font-serif font-black text-xs uppercase tracking-widest transition hover:brightness-110 active:scale-95 shadow-xl shadow-amber-500/30 cursor-pointer"
+                className="w-full py-3 min-h-[44px] rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 font-serif font-black text-xs uppercase tracking-widest transition hover:brightness-110 active:scale-95 shadow-xl shadow-amber-500/30 cursor-pointer"
               >
-                THU NHẬN TẤT CẢ VÀ ĐÓNG
+                Thu Nhận &amp; Đóng
               </button>
             </div>
-          </div>
-        )}
+          )}
+        </Modal>
       </div>
     </div>
   );

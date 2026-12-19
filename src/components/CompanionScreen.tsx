@@ -16,12 +16,17 @@ import {
   Award,
 } from "lucide-react";
 
+import { getCompanionQuest, StoryChoice } from "../utils/storyEngine";
+import { playerStoryState } from "../utils/playerStoryState";
+import { questEventBus } from "../utils/questEventBus";
+
 interface CompanionScreenProps {
   onClose?: () => void;
   onAddMessage?: (msg: string) => void;
   goldCount?: number;
   herbsCount?: number;
   onConsumeTrainingCost?: (gold: number, herbs: number) => boolean;
+  onGrantQuestRewards?: (rewards: { exp?: number; gold?: number; stones?: number; herbs?: number }) => void;
 }
 
 export default function CompanionScreen({
@@ -29,7 +34,9 @@ export default function CompanionScreen({
   goldCount = 0,
   herbsCount = 0,
   onConsumeTrainingCost,
+  onGrantQuestRewards,
 }: CompanionScreenProps) {
+  const [storyVersion, setStoryVersion] = useState(0);
   const [companions, setCompanions] = useState<Companion[]>(companionManager.getCompanions());
   const [selectedCompanionId, setSelectedCompanionId] = useState<string>(companions[0]?.id || "");
   const [activeTab, setActiveTab] = useState<"ALL" | "PARTY" | "MEDITATING">("ALL");
@@ -222,13 +229,13 @@ export default function CompanionScreen({
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-sm text-slate-100 truncate">{comp.name}</span>
                       {comp.unlocked && (
-                        <span className="text-[11px] text-amber-300 font-mono shrink-0">
+                        <span className="text-caption text-amber-300 font-mono shrink-0">
                           Lv.{comp.level}
                         </span>
                       )}
                     </div>
                     <div className="text-xs text-amber-400/80 font-mono truncate">{comp.title}</div>
-                    <div className="text-xxs text-slate-400 mt-0.5">
+                    <div className="text-caption text-slate-400 mt-0.5">
                       {comp.sect} · Ăn Ý {comp.bondLevel || 1}/10
                     </div>
                   </div>
@@ -317,7 +324,7 @@ export default function CompanionScreen({
                 {/* Stats Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 text-center">
-                    <div className="text-xxs text-slate-400 flex items-center justify-center gap-1">
+                    <div className="text-caption text-slate-400 flex items-center justify-center gap-1">
                       <Heart className="w-3 h-3 text-rose-400" /> Sinh Lực
                     </div>
                     <div className="text-sm font-bold text-rose-300 font-mono mt-0.5">
@@ -326,7 +333,7 @@ export default function CompanionScreen({
                   </div>
 
                   <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 text-center">
-                    <div className="text-xxs text-slate-400 flex items-center justify-center gap-1">
+                    <div className="text-caption text-slate-400 flex items-center justify-center gap-1">
                       <Zap className="w-3 h-3 text-sky-400" /> Nội Lực
                     </div>
                     <div className="text-sm font-bold text-sky-300 font-mono mt-0.5">
@@ -335,7 +342,7 @@ export default function CompanionScreen({
                   </div>
 
                   <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 text-center">
-                    <div className="text-xxs text-slate-400 flex items-center justify-center gap-1">
+                    <div className="text-caption text-slate-400 flex items-center justify-center gap-1">
                       <Sword className="w-3 h-3 text-amber-400" /> Tấn Công
                     </div>
                     <div className="text-sm font-bold text-amber-300 font-mono mt-0.5">
@@ -344,7 +351,7 @@ export default function CompanionScreen({
                   </div>
 
                   <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 text-center">
-                    <div className="text-xxs text-slate-400 flex items-center justify-center gap-1">
+                    <div className="text-caption text-slate-400 flex items-center justify-center gap-1">
                       <Shield className="w-3 h-3 text-indigo-400" /> Phòng Thủ
                     </div>
                     <div className="text-sm font-bold text-indigo-300 font-mono mt-0.5">
@@ -362,7 +369,7 @@ export default function CompanionScreen({
                   <p className="text-xs text-slate-300 leading-relaxed">
                     {selectedCompanion.specialSkill.description}
                   </p>
-                  <div className="text-xxs text-slate-400 font-mono flex items-center gap-3 pt-1">
+                  <div className="text-caption text-slate-400 font-mono flex items-center gap-3 pt-1">
                     <span>Sát Thương: x{selectedCompanion.specialSkill.damageMultiplier}</span>
                     <span>·</span>
                     <span>Hồi Chiêu: {selectedCompanion.specialSkill.cooldownSeconds}s</span>
@@ -403,13 +410,79 @@ export default function CompanionScreen({
 
                 {/* Story */}
                 <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/60 space-y-1">
-                  <div className="text-xxs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                    <BookOpen className="w-3 h-3 text-amber-400" /> Cốt Truyện Giang Hồ
+                  <div className="text-caption font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                    <BookOpen className="w-3.5 h-3.5 text-amber-400" /> Cốt Truyện Giang Hồ
                   </div>
-                  <p className="text-xs text-slate-300 italic leading-relaxed">
+                  <p className="text-body text-slate-300 italic leading-relaxed">
                     "{selectedCompanion.story}"
                   </p>
                 </div>
+
+                {/* Personal Character Quest unlocked at Bond Level >= 2 */}
+                {(() => {
+                  const compQuest = getCompanionQuest(selectedCompanion.id);
+                  if (!compQuest) return null;
+                  const claimed = playerStoryState.getState().claimedCompanionQuests.includes(selectedCompanion.id);
+                  const isUnlockedByBond = curBondLevel >= compQuest.requiredBondLevel;
+
+                  const handleCompanionChoice = (choice: StoryChoice) => {
+                    if (!isUnlockedByBond || claimed) return;
+                    if (choice.daoTamDelta) playerStoryState.addDaoTam(choice.daoTamDelta);
+                    playerStoryState.claimCompanionQuest(selectedCompanion.id);
+                    if (choice.rewards?.bondExp) {
+                      companionManager.trainCompanion(selectedCompanion.id, "HERB");
+                    }
+                    if (onGrantQuestRewards && choice.rewards) {
+                      onGrantQuestRewards({
+                        exp: choice.rewards.exp,
+                        gold: choice.rewards.gold,
+                        stones: choice.rewards.stones,
+                        herbs: choice.rewards.herbs,
+                      });
+                    }
+                    questEventBus.emit("STORY", { nodeId: `comp_${selectedCompanion.id}` });
+                    soundEffects.playLevelUp();
+                    setStoryVersion((v) => v + 1);
+                    if (onAddMessage) {
+                      onAddMessage(`💖 Hoàn thành nhiệm vụ đồng đội "${compQuest.title}" cùng ${selectedCompanion.name}!`);
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={`cq_${selectedCompanion.id}_${storyVersion}`}
+                      className="bg-indigo-950/30 p-3.5 rounded-xl border border-indigo-500/35 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-caption font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+                          <Heart className="w-3.5 h-3.5 text-rose-400" /> Nhiệm Vụ Nhân Vật: {compQuest.title}
+                        </span>
+                        <span className="text-caption font-mono text-slate-300">
+                          {claimed
+                            ? "✅ Đã Hoàn Thành"
+                            : isUnlockedByBond
+                            ? "🔓 Đã Mở Khóa"
+                            : `🔒 Cần Ăn Ý Tầng ${compQuest.requiredBondLevel}`}
+                        </span>
+                      </div>
+                      <p className="text-body text-slate-200 leading-relaxed">{compQuest.prompt}</p>
+                      {!claimed && isUnlockedByBond && (
+                        <div className="space-y-1.5 pt-1">
+                          {compQuest.choices.map((ch) => (
+                            <button
+                              key={ch.id}
+                              type="button"
+                              onClick={() => handleCompanionChoice(ch)}
+                              className="w-full text-left px-3 py-2.5 min-h-[44px] rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-body text-indigo-100 font-semibold transition cursor-pointer"
+                            >
+                              {ch.text}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Action Buttons */}

@@ -4,21 +4,41 @@
  */
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { PlayerStats, LinhCanConfig, ElementType, Item, Quest, Rarity, EquipmentSlotType } from "../types";
+import { PlayerStats, LinhCanConfig, ElementType, Item, Quest, Rarity, EquipmentSlotType, EnemyCombatRole } from "../types";
 import { ELEMENT_RELATIONS, createRandomItem, CONG_PHAP_ACTIVE_SKILLS, BOSSES_LIST } from "../utils/gameData";
 import { getSkillMastery, getEffectiveDamageMultiplier, XP_PER_SKILL_USE } from "../utils/skillMastery";
 import { getPetSynergy } from "../utils/petSynergy";
 import { EquipmentGenerator } from "../utils/EquipmentGenerator";
+import { EquipmentSystem } from "../utils/EquipmentSystem";
+import { rollLootDrop, matchesLootFilter } from "../utils/lootSystem";
+import { playerStoryState } from "../utils/playerStoryState";
+import { getBossDialogue, getMapNpc, StoryChoice } from "../utils/storyEngine";
 import { soundEffects } from "../utils/SoundEffects";
 import { combatSyncManager, DIFFICULTY_CONFIGS } from "../utils/CombatSyncManager";
 import { calculateElementalResonance } from "../utils/ElementalResonance";
 import { calculateTalentBonuses, ALL_FREE_TALENTS } from "../utils/freeTalentsSystem";
 import { calculateCharacterSheet } from "../utils/CharacterSheetEngine";
+import {
+  MAX_CANVAS_PARTICLES,
+  pushCappedParticle,
+  swapPopAt,
+  computeElementalRelationMultiplier,
+  clampHp,
+} from "../combat/CombatEngine";
 import { QuickActionSkillBar } from "./QuickActionSkillBar";
 import { ElementalSoulResonance } from "./ElementalSoulResonance";
 import { ElementalFloorDecal } from "./ElementalFloorDecal";
 import { AutoCombatConfigModal } from "./AutoCombatConfigModal";
 import { ZenAfkOverlay } from "./ZenAfkOverlay";
+import { StoryDialogueModal, StoryModalMode } from "./StoryDialogueModal";
+import { ElementalCodexModal } from "./ElementalCodexModal";
+import { Modal } from "./ui/Modal";
+import {
+  useUiSettings,
+  shouldShowTouchControls,
+  getEffectiveVfxScale,
+  getEffectiveShakeMultiplier,
+} from "../utils/uiSettings";
 import { autoCombatManager, AutoCombatSettings } from "../utils/AutoCombatManager";
 import { achievementManager } from "../models/AchievementSystem";
 import { setBonusManager } from "../models/SetBonusManager";
@@ -138,12 +158,23 @@ const getSlotLabel = (slot: EquipmentSlotType) => {
 
 export const COMBAT_LOCATIONS = CULTIVATION_MAPS;
 
+const LOGICAL_WIDTH = 800;
+const LOGICAL_HEIGHT = 450;
+
 interface CultivationCanvasProps {
   playerStats: PlayerStats;
   currentLinhCan: LinhCanConfig;
   equippedItems: Item[];
   inventory: Item[];
-  onAddRewards: (exp: number, gold: number, stones: number, herbs: number, items: Item[], killedEnemyName?: string) => void;
+  onAddRewards: (
+    exp: number,
+    gold: number,
+    stones: number,
+    herbs: number,
+    items: Item[],
+    killedEnemyName?: string,
+    killMeta?: { mapId?: string; element?: ElementType; isBoss?: boolean }
+  ) => void;
   onBossDefeated: (bossId: string, exp?: number, gold?: number, stones?: number, herbs?: number, items?: Item[]) => void;
   isMeditating: boolean;
   onQuickSwapSets?: (equipped: Item[], inventory: Item[]) => void;
@@ -154,6 +185,8 @@ interface CultivationCanvasProps {
   quests?: Quest[];
   onNavigateToTab?: (tab: string) => void;
   onNavigateToGameState?: (state: string) => void;
+  touchLayoutEditMode?: boolean;
+  onExitTouchLayoutEdit?: () => void;
 }
 
 export type ScreenEffectType =
@@ -312,6 +345,8 @@ interface Enemy {
   id: string;
   name: string;
   element: ElementType;
+  role?: EnemyCombatRole;
+  bossPhase?: 1 | 2 | 3;
   x: number;
   y: number;
   width: number;
@@ -536,17 +571,33 @@ export default function CultivationCanvas({
   quests,
   onNavigateToTab,
   onNavigateToGameState,
+  touchLayoutEditMode = false,
+  onExitTouchLayoutEdit,
 }: CultivationCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  const [uiSettings, updateUiSettings] = useUiSettings();
+  const uiSettingsRef = useRef(uiSettings);
+  uiSettingsRef.current = uiSettings;
+  const showTouchControls = shouldShowTouchControls(uiSettings) || touchLayoutEditMode;
+
   // Keyboard state
   const keysRef = useRef<Record<string, boolean>>({});
 
-  // Touch Virtual Joystick State
+  // Pointer-Event Multi-Touch Virtual Joystick State
   const [joystickActive, setJoystickActive] = useState(false);
-  const [joystickPos, setJoystickPos] = useState({ x: 0, y: 0 });
+  const [joystickDelta, setJoystickDelta] = useState({ x: 0, y: 0 });
   const [joystickStart, setJoystickStart] = useState({ x: 0, y: 0 });
+  const joystickPointerIdRef = useRef<number | null>(null);
+  const dragLayoutRef = useRef<{
+    key: "joystick" | "actions";
+    pointerId: number;
+    startX: number;
+    startY: number;
+    baseX: number;
+    baseY: number;
+  } | null>(null);
   const [movementDir, setMovementDir] = useState<number>(0); // -1 (left), 0 (none), 1 (right)
 
   // Level up tracking for visual flares and screen particle burst
@@ -686,8 +737,8 @@ export default function CultivationCanvas({
     );
   };
 
-  // Gameplay configuration
-  const groundY = 280;
+  // Gameplay configuration (fixed 800x450 logical arena)
+  const groundY = 340;
   const playerXRef = useRef<number>(200);
   const playerYRef = useRef<number>(groundY);
   const playerWidth = 36;
@@ -802,8 +853,10 @@ export default function CultivationCanvas({
   const skill3CDRef = useRef<number>(0);
   const dashCDRef = useRef<number>(0);
   const parryCDRef = useRef<number>(0);
-  const parryWindowRef = useRef<number>(0); // 28 frames (~0.47s) Perfect Parry window
-  const guardWindowRef = useRef<number>(0); // 75 frames (~1.25s) Guard window
+  const parryWindowSecRef = useRef<number>(0); // 0.48s Perfect Parry window (seconds)
+  const guardWindowSecRef = useRef<number>(0); // 1.25s Guard window (seconds)
+  const parryCritSurgeSecRef = useRef<number>(0); // 4.0s crit surge buff after Parry
+  const hitCounterRef = useRef<number>(0); // 3-hit cadence tracker for THIRD_HIT_ELEMENTAL
   const guaranteedCritRef = useRef<boolean>(false);
   const overdriveTimerRef = useRef<number>(0); // 480 frames = 8s Overdrive
   const waveNumberRef = useRef<number>(1);
@@ -813,6 +866,11 @@ export default function CultivationCanvas({
   const shrineSpawnTimerRef = useRef<number>(900);
   const shrineCritTimerRef = useRef<number>(0);
   const [shrineCritSec, setShrineCritSec] = useState<number>(0);
+  const [storyModalMode, setStoryModalMode] = useState<StoryModalMode | null>(null);
+  const [showElementalCodex, setShowElementalCodex] = useState<boolean>(false);
+  const [reactionToast, setReactionToast] = useState<{ title: string; desc: string } | null>(null);
+  const reactionToastTimerRef = useRef<number | null>(null);
+  const [storyDaoTam, setStoryDaoTam] = useState<number>(() => playerStoryState.getState().daoTam);
 
   // Spirit Pet Companion position & assist timer refs
   const petXRef = useRef<number>(200);
@@ -920,6 +978,12 @@ export default function CultivationCanvas({
     () => setBonusManager.calculateActiveSetBonuses(equippedItems),
     [equippedItems]
   );
+  const buildAffixes = useMemo(
+    () => EquipmentSystem.getBuildAffixBonuses(equippedItems),
+    [equippedItems]
+  );
+  const buildAffixesRef = useRef(buildAffixes);
+  buildAffixesRef.current = buildAffixes;
   const achMultipliers = achievementManager.getActiveBuffMultipliers();
 
   // Elemental Resonance (Cộng Hưởng Ngũ Hành Trang Bị)
@@ -1077,11 +1141,15 @@ export default function CultivationCanvas({
     const unsubBossJournal = bossJournalManager.subscribe(() => {
       setBossJournalVersion((v) => v + 1);
     });
+    const unsubStory = playerStoryState.subscribe(() => {
+      setStoryDaoTam(playerStoryState.getState().daoTam);
+    });
     return () => {
       unsubAuto();
       unsubLogs();
       unsubCompanions();
       unsubBossJournal();
+      unsubStory();
     };
   }, []);
 
@@ -1210,6 +1278,38 @@ export default function CultivationCanvas({
   const screenWideEffectsRef = useRef<ScreenWideVisualEffect[]>([]);
   const playerFlashHurtRef = useRef<number>(0); // frame count
   const screenShakeRef = useRef<number>(0);
+  const hitstopMsRef = useRef<number>(0);
+  const bufferedActionRef = useRef<{
+    type: "ATTACK" | "SKILL1" | "SKILL2" | "SKILL3" | "PARRY" | "DASH";
+    expiresAt: number;
+  } | null>(null);
+  const bgCacheCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bgCacheKeyRef = useRef<string>("");
+  const lastHudSyncTimeRef = useRef<number>(0);
+  const lastHudSnapshotRef = useRef({
+    s1: -1,
+    s2: -1,
+    s3: -1,
+    dash: -1,
+    parry: -1,
+    stam: -1,
+    comboT: -1,
+    bossHp: -1,
+  });
+
+  const pushParticle = (p: Particle) => {
+    pushCappedParticle(particlesRef.current, p, MAX_CANVAS_PARTICLES);
+  };
+
+  const applyScreenShake = (impulse: number, mode: "max" | "set" = "max") => {
+    const mult = getEffectiveShakeMultiplier(uiSettingsRef.current);
+    if (mult <= 0) {
+      screenShakeRef.current = 0;
+      return;
+    }
+    const capped = Math.min(10, Math.max(0, impulse)) * mult;
+    screenShakeRef.current = mode === "set" ? capped : Math.max(screenShakeRef.current, capped);
+  };
 
   // Screen shake & hit flash animation states
   const [hitShakeType, setHitShakeType] = useState<"NORMAL" | "HEAVY" | null>(null);
@@ -1286,7 +1386,7 @@ export default function CultivationCanvas({
     grantQiBarrier(Math.round(maxQiBarrier * 0.25));
 
     soundEffects.playReaction();
-    screenShakeRef.current = Math.max(screenShakeRef.current, 16);
+    applyScreenShake(8);
     addFloorRipple(cx, groundY + 18, "#2dd4bf", 190);
     addVisualParticles(cx, cy, "#fde047", "gold", 28, 5.8);
     addElementalParticles(cx, cy, currentLinhCan.element, 24, true, 0);
@@ -1376,7 +1476,7 @@ export default function CultivationCanvas({
       pHPRef.current = savedHp;
       setPhp(savedHp);
       soundEffects.playBreakthrough();
-      screenShakeRef.current = Math.max(screenShakeRef.current, 22);
+      applyScreenShake(9);
       const cx = playerXRef.current + playerWidth / 2;
       const cy = playerYRef.current + playerHeight / 2;
       addFloorRipple(cx, groundY + 18, "#fde047", 120);
@@ -1387,7 +1487,7 @@ export default function CultivationCanvas({
         const dist = (en.x + en.width / 2) - cx;
         if (Math.abs(dist) < 165) {
           const push = dist >= 0 ? 1 : -1;
-          en.x = Math.max(20, Math.min((canvasRef.current?.width || 800) - en.width - 20, en.x + push * 90));
+          en.x = Math.max(20, Math.min(LOGICAL_WIDTH - en.width - 20, en.x + push * 90));
           en.stunnedTimer = Math.max(en.stunnedTimer || 0, 45);
         }
       });
@@ -1490,15 +1590,17 @@ export default function CultivationCanvas({
   // ONLY for elite-tier Boss targets
   useEffect(() => {
     const unsub = combatSyncManager.onBossDamage((event) => {
-      // 1. High-intensity Screen Shake & Hit Impact Flash
-      screenShakeRef.current = Math.max(screenShakeRef.current, 38);
-      setHitShakeType("HEAVY");
-      setScreenFlash(true);
-      if (hitShakeTimerRef.current) clearTimeout(hitShakeTimerRef.current);
-      hitShakeTimerRef.current = setTimeout(() => {
-        setHitShakeType(null);
-        setScreenFlash(false);
-      }, 250);
+      // 1. Capped Screen Shake & Hit Impact Flash
+      applyScreenShake(10);
+      if (getEffectiveShakeMultiplier(uiSettingsRef.current) > 0) {
+        setHitShakeType("HEAVY");
+        setScreenFlash(true);
+        if (hitShakeTimerRef.current) clearTimeout(hitShakeTimerRef.current);
+        hitShakeTimerRef.current = setTimeout(() => {
+          setHitShakeType(null);
+          setScreenFlash(false);
+        }, 220);
+      }
 
       // 2. Identify boss position or arena focal center
       const bossEnemy = enemiesRef.current.find(e => e.isBoss);
@@ -1535,24 +1637,28 @@ export default function CultivationCanvas({
     };
   }, []);
 
-  // Trigger hit impact (screen shake + flash overlay)
+  // Trigger hit impact (capped screen shake + flash overlay)
   const triggerHitImpact = (isCrit: boolean = false, isHeavy: boolean = false) => {
-    const shakeVal = isCrit ? 42 : isHeavy ? 28 : 15;
-    screenShakeRef.current = Math.max(screenShakeRef.current, shakeVal);
+    const shakeVal = isCrit ? 10 : isHeavy ? 7 : 4;
+    applyScreenShake(shakeVal);
+
+    if (getEffectiveShakeMultiplier(uiSettingsRef.current) <= 0) {
+      return;
+    }
 
     // Critical hits trigger heavy screen shake animation from index.css
     setHitShakeType(isCrit || isHeavy ? "HEAVY" : "NORMAL");
     if (hitShakeTimerRef.current) clearTimeout(hitShakeTimerRef.current);
     hitShakeTimerRef.current = setTimeout(() => {
       setHitShakeType(null);
-    }, isCrit ? 420 : isHeavy ? 350 : 220);
+    }, isCrit ? 320 : isHeavy ? 260 : 180);
 
     if (isCrit || isHeavy) {
       setScreenFlash(true);
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
       flashTimerRef.current = setTimeout(() => {
         setScreenFlash(false);
-      }, 160);
+      }, 140);
     }
   };
 
@@ -1664,32 +1770,95 @@ export default function CultivationCanvas({
     return () => clearInterval(timer);
   }, [totalMaxHp, totalMaxMp, isMeditating, onUpdateHpMp]);
 
-  // Listen to keyboard
+  // Unified stale-free keyboard listener with 180ms ARPG input buffer
+  const keyboardActionsRef = useRef({
+    attack: () => {},
+    skill1: () => {},
+    skill2: () => {},
+    skill3: () => {},
+    parry: () => {},
+    dash: () => {},
+    cycleStance: () => {},
+    overdrive: () => {},
+    comboFinisher: () => {},
+    hpPill: () => {},
+    mpPill: () => {},
+    buffTalisman: () => {},
+    toggleMount: () => {},
+    toggleAuto: () => {},
+    toggleZen: () => {},
+    canAct: () => true,
+    isSkill1Cd: () => false,
+    isSkill2Cd: () => false,
+    isSkill3Cd: () => false,
+    isParryCd: () => false,
+    isDashCd: () => false,
+  });
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
-      
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+
       const key = e.key.toLowerCase();
       keysRef.current[key] = true;
+      const acts = keyboardActionsRef.current;
 
-      // Quick active action calls
-      if (key === "j") handleAttackAction();
-      if (key === "k") handleSkill1Action();
-      if (key === "l") handleSkill2Action();
-      if (key === "i") handleSkill3Action();
-      if (key === "f") handleParryAction();
-      if (key === "q") handleCycleCombatStance();
-      if (key === "r") handleOverdriveActionRef.current();
-      if (key === "x") handleComboFinisherActionRef.current();
-      if (key === "1") handleUseHpPill();
-      if (key === "2") handleUseMpPill();
-      if (key === "3") handleUseBuffTalisman();
-      if (key === "m") handleToggleMount();
-      if (key === "t" || key === "z") toggleAutoCombat();
-      if (key === " ") {
+      if (key === "j") {
+        if (hitstopMsRef.current > 0) {
+          bufferedActionRef.current = { type: "ATTACK", expiresAt: Date.now() + 180 };
+        } else {
+          acts.attack();
+        }
+      } else if (key === "k") {
+        if (acts.isSkill1Cd() || hitstopMsRef.current > 0) {
+          bufferedActionRef.current = { type: "SKILL1", expiresAt: Date.now() + 180 };
+        } else {
+          acts.skill1();
+        }
+      } else if (key === "l") {
+        if (acts.isSkill2Cd() || hitstopMsRef.current > 0) {
+          bufferedActionRef.current = { type: "SKILL2", expiresAt: Date.now() + 180 };
+        } else {
+          acts.skill2();
+        }
+      } else if (key === "i") {
+        if (acts.isSkill3Cd() || hitstopMsRef.current > 0) {
+          bufferedActionRef.current = { type: "SKILL3", expiresAt: Date.now() + 180 };
+        } else {
+          acts.skill3();
+        }
+      } else if (key === "f") {
+        if (acts.isParryCd() || hitstopMsRef.current > 0) {
+          bufferedActionRef.current = { type: "PARRY", expiresAt: Date.now() + 180 };
+        } else {
+          acts.parry();
+        }
+      } else if (key === "q") {
+        acts.cycleStance();
+      } else if (key === "r") {
+        acts.overdrive();
+      } else if (key === "x") {
+        acts.comboFinisher();
+      } else if (key === "1") {
+        acts.hpPill();
+      } else if (key === "2") {
+        acts.mpPill();
+      } else if (key === "3") {
+        acts.buffTalisman();
+      } else if (key === "m") {
+        acts.toggleMount();
+      } else if (key === "t" || key === "z") {
+        acts.toggleAuto();
+      } else if (key === "b") {
+        acts.toggleZen();
+      } else if (key === " ") {
         e.preventDefault();
-        handleDashAction();
+        if (acts.isDashCd() || hitstopMsRef.current > 0) {
+          bufferedActionRef.current = { type: "DASH", expiresAt: Date.now() + 180 };
+        } else {
+          acts.dash();
+        }
       }
     };
 
@@ -1705,7 +1874,7 @@ export default function CultivationCanvas({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [playerStats.level, pHP, pMP, totalAtk, totalCrit, effectiveCdrPct]);
+  }, []);
 
   // Spawns dust/ground splash particles
   const addVisualParticles = (
@@ -1716,10 +1885,11 @@ export default function CultivationCanvas({
     count: number = 8,
     customSpeed: number = 2
   ) => {
-    for (let i = 0; i < count; i++) {
+    const scaledCount = Math.max(1, Math.round(count * getEffectiveVfxScale(uiSettingsRef.current)));
+    for (let i = 0; i < scaledCount; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = (0.2 + Math.random() * 0.8) * customSpeed;
-      particlesRef.current.push({
+      pushParticle({
         x,
         y,
         vx: Math.cos(angle) * speed,
@@ -1744,8 +1914,9 @@ export default function CultivationCanvas({
   ) => {
     const speedMult = isSkill ? 1.8 : 1.2;
     const baseSpeed = isSkill ? 4.5 : 3.0;
+    const scaledCount = Math.max(1, Math.round(count * getEffectiveVfxScale(uiSettingsRef.current)));
 
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < scaledCount; i++) {
       const angle = dirX !== 0 
         ? (dirX > 0 ? -Math.PI / 4 : (5 * Math.PI) / 4) + (Math.random() - 0.5) * (Math.PI / 1.3)
         : Math.random() * Math.PI * 2;
@@ -1760,7 +1931,7 @@ export default function CultivationCanvas({
           const pRoll = Math.random();
           const pType: Particle["type"] = pRoll < 0.45 ? "spark" : pRoll < 0.8 ? "gold" : "dust";
           const color = pRoll < 0.45 ? "#fbbf24" : pRoll < 0.8 ? "#fef08a" : "#f59e0b";
-          particlesRef.current.push({
+          pushParticle({
             x: x + (Math.random() - 0.5) * 14,
             y: y + (Math.random() - 0.5) * 14,
             vx,
@@ -1778,7 +1949,7 @@ export default function CultivationCanvas({
           const pRoll = Math.random();
           const pType: Particle["type"] = pRoll < 0.65 ? "leaf" : "dust";
           const color = pRoll < 0.4 ? "#34d399" : pRoll < 0.8 ? "#10b981" : "#a7f3d0";
-          particlesRef.current.push({
+          pushParticle({
             x: x + (Math.random() - 0.5) * 14,
             y: y + (Math.random() - 0.5) * 14,
             vx,
@@ -1796,7 +1967,7 @@ export default function CultivationCanvas({
           const pRoll = Math.random();
           const pType: Particle["type"] = pRoll < 0.45 ? "ice" : pRoll < 0.8 ? "snow" : "dust";
           const color = pRoll < 0.4 ? "#38bdf8" : pRoll < 0.8 ? "#e0f2fe" : "#bae6fd";
-          particlesRef.current.push({
+          pushParticle({
             x: x + (Math.random() - 0.5) * 20,
             y: y + (Math.random() - 0.5) * 20,
             vx: vx * 0.8 + (Math.random() - 0.5) * 1.5,
@@ -1817,7 +1988,7 @@ export default function CultivationCanvas({
           const pRoll = Math.random();
           const pType: Particle["type"] = pRoll < 0.4 ? "fire" : pRoll < 0.75 ? "ember" : "spark";
           const color = pRoll < 0.4 ? "#f43f5e" : pRoll < 0.75 ? "#fb923c" : "#fef08a";
-          particlesRef.current.push({
+          pushParticle({
             x: x + (Math.random() - 0.5) * 20,
             y: y + (Math.random() - 0.5) * 20,
             vx: vx * 0.75 + (Math.random() - 0.5) * 1.8,
@@ -1838,7 +2009,7 @@ export default function CultivationCanvas({
           const pRoll = Math.random();
           const pType: Particle["type"] = pRoll < 0.6 ? "earth" : "dust";
           const color = pRoll < 0.4 ? "#f97316" : pRoll < 0.8 ? "#d97706" : "#fed7aa";
-          particlesRef.current.push({
+          pushParticle({
             x: x + (Math.random() - 0.5) * 14,
             y: y + (Math.random() - 0.5) * 14,
             vx,
@@ -1857,13 +2028,14 @@ export default function CultivationCanvas({
 
   // Dedicated Particle System for Ice Skills: Cascading Falling Snowflakes
   const spawnIceSnowfallParticles = (originX: number, originY: number, count: number = 35) => {
-    for (let i = 0; i < count; i++) {
+    const scaledCount = Math.max(2, Math.round(count * getEffectiveVfxScale(uiSettingsRef.current)));
+    for (let i = 0; i < scaledCount; i++) {
       const offsetX = (Math.random() - 0.5) * 220;
       const offsetY = -Math.random() * 90 - 10;
       const pColorRoll = Math.random();
       const color = pColorRoll < 0.35 ? "#e0f2fe" : pColorRoll < 0.75 ? "#38bdf8" : "#ffffff";
 
-      particlesRef.current.push({
+      pushParticle({
         x: originX + offsetX,
         y: originY + offsetY,
         vx: (Math.random() - 0.5) * 1.8,
@@ -1882,13 +2054,14 @@ export default function CultivationCanvas({
 
   // Dedicated Particle System for Fire Skills: Rising Burning Embers
   const spawnFireRisingEmbersParticles = (originX: number, originY: number, count: number = 35) => {
-    for (let i = 0; i < count; i++) {
+    const scaledCount = Math.max(2, Math.round(count * getEffectiveVfxScale(uiSettingsRef.current)));
+    for (let i = 0; i < scaledCount; i++) {
       const offsetX = (Math.random() - 0.5) * 160;
       const offsetY = (Math.random() - 0.5) * 30;
       const pColorRoll = Math.random();
       const color = pColorRoll < 0.35 ? "#f59e0b" : pColorRoll < 0.75 ? "#ef4444" : "#fbbf24";
 
-      particlesRef.current.push({
+      pushParticle({
         x: originX + offsetX,
         y: originY + offsetY,
         vx: (Math.random() - 0.5) * 2.2,
@@ -1918,7 +2091,7 @@ export default function CultivationCanvas({
           const angle = (i / 55) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
           const speed = 3.5 + Math.random() * 6.5;
           const pType: Particle["type"] = i % 2 === 0 ? "spark" : "gold";
-          particlesRef.current.push({
+          pushParticle({
             x: originX,
             y: originY,
             vx: Math.cos(angle) * speed,
@@ -1939,7 +2112,7 @@ export default function CultivationCanvas({
           const angle = (i / 50) * Math.PI * 4;
           const dist = 10 + i * 2.2;
           const speed = 2.0 + Math.random() * 4.5;
-          particlesRef.current.push({
+          pushParticle({
             x: originX + Math.cos(angle) * (dist * 0.2),
             y: originY + Math.sin(angle) * (dist * 0.2),
             vx: Math.cos(angle + Math.PI / 2) * speed * 0.8 + (Math.random() - 0.5) * 2,
@@ -1959,7 +2132,7 @@ export default function CultivationCanvas({
         for (let i = 0; i < 55; i++) {
           const angle = (i / 55) * Math.PI * 2;
           const speed = 3.0 + Math.random() * 5.5;
-          particlesRef.current.push({
+          pushParticle({
             x: originX + (Math.random() - 0.5) * 20,
             y: originY + (Math.random() - 0.5) * 20,
             vx: Math.cos(angle) * speed,
@@ -1980,7 +2153,7 @@ export default function CultivationCanvas({
         for (let i = 0; i < 60; i++) {
           const angle = Math.random() * Math.PI * 2;
           const speed = 2.5 + Math.random() * 6.0;
-          particlesRef.current.push({
+          pushParticle({
             x: originX + (Math.random() - 0.5) * 25,
             y: originY + (Math.random() - 0.5) * 25,
             vx: Math.cos(angle) * speed,
@@ -2001,7 +2174,7 @@ export default function CultivationCanvas({
         for (let i = 0; i < 50; i++) {
           const angle = -Math.PI + (i / 50) * Math.PI;
           const speed = 3.0 + Math.random() * 5.0;
-          particlesRef.current.push({
+          pushParticle({
             x: originX + (Math.random() - 0.5) * 35,
             y: originY + (Math.random() - 0.5) * 15,
             vx: Math.cos(angle) * speed,
@@ -2055,11 +2228,12 @@ export default function CultivationCanvas({
     skillName: string,
     intensity: "LIGHT" | "HEAVY" | "ULTIMATE" = "HEAVY"
   ) => {
-    const canvas = canvasRef.current;
-    const cWidth = canvas ? canvas.width : 800;
-    const cHeight = canvas ? canvas.height : 360;
+    const cWidth = LOGICAL_WIDTH;
+    const cHeight = LOGICAL_HEIGHT;
+    const vfxScale = getEffectiveVfxScale(uiSettingsRef.current);
 
-    const count = intensity === "ULTIMATE" ? 75 : intensity === "HEAVY" ? 50 : 28;
+    const baseCount = intensity === "ULTIMATE" ? 75 : intensity === "HEAVY" ? 50 : 28;
+    const count = Math.max(6, Math.round(baseCount * vfxScale));
     const particles: ScreenWideParticle[] = [];
 
     const tintColor = {
@@ -2105,7 +2279,7 @@ export default function CultivationCanvas({
       }
     } else if (type === "THUNDER_STREAK") {
       // Multi-segmented electric lightning bolts ripping across the screen + sparks
-      const numBolts = intensity === "ULTIMATE" ? 10 : intensity === "HEAVY" ? 6 : 3;
+      const numBolts = Math.max(2, Math.round((intensity === "ULTIMATE" ? 10 : intensity === "HEAVY" ? 6 : 3) * vfxScale));
       for (let b = 0; b < numBolts; b++) {
         const startX = (Math.random() * 0.9 + 0.05) * cWidth;
         const startY = -10;
@@ -2333,6 +2507,9 @@ export default function CultivationCanvas({
     addFloorRipple(slashArcX, groundY + 20, particleColor, 50);
 
     // Apply attack combat math on enemies inside range
+    let hitAnyTarget = false;
+    let isThirdHitStrike = false;
+    const thirdHitBonusPct = buildAffixesRef.current.thirdHitElementalPct || 0;
     enemiesRef.current.forEach((enemy) => {
       if (
         enemy.x + enemy.width >= slashX &&
@@ -2340,7 +2517,26 @@ export default function CultivationCanvas({
         enemy.y + enemy.height >= slashY &&
         enemy.y <= slashY + slashHeight
       ) {
-        dealDamageToEnemy(enemy, totalAtk, false, currentLinhCan.element);
+        if (!hitAnyTarget) {
+          hitAnyTarget = true;
+          hitCounterRef.current = (hitCounterRef.current + 1) % 3;
+          isThirdHitStrike = hitCounterRef.current === 0 && thirdHitBonusPct > 0;
+        }
+        const strikeDmg = isThirdHitStrike
+          ? Math.round(totalAtk * (1 + thirdHitBonusPct / 100))
+          : totalAtk;
+        dealDamageToEnemy(enemy, strikeDmg, isThirdHitStrike, currentLinhCan.element);
+        if (isThirdHitStrike) {
+          addFloatingText(
+            enemy.x + enemy.width / 2,
+            enemy.y - 42,
+            `✨ ĐÒN THỨ 3 NGŨ HÀNH (+${thirdHitBonusPct}%)!`,
+            particleColor,
+            13,
+            true
+          );
+          addVisualParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, particleColor, "spark", 10, 4);
+        }
       }
     });
   };
@@ -2497,8 +2693,8 @@ export default function CultivationCanvas({
     // Play Breakthrough/Swell Sound
     soundEffects.playBreakthrough();
 
-    // Screen Shake & Mass Damage
-    screenShakeRef.current = 28;
+    // Capped Screen Shake & Mass Damage
+    applyScreenShake(9, "set");
 
     // Trigger Screen-Wide Visual Particle Effect Spectacle for Ultimate Skill
     const s2ScreenEffect: ScreenEffectType =
@@ -2606,7 +2802,7 @@ export default function CultivationCanvas({
     // Play sounds & effects
     lastCombatActionTimeRef.current = Date.now();
     soundEffects.playBreakthrough();
-    screenShakeRef.current = 24;
+    applyScreenShake(8, "set");
 
     // Trigger high-intensity Elemental Resonance visual effect around player
     triggerElementalResonance(skill.element || currentLinhCan.element, "THAN_THONG", 3200);
@@ -2681,7 +2877,7 @@ export default function CultivationCanvas({
       enemiesRef.current.forEach((enemy) => {
         const dx = (enemy.x + enemy.width / 2) - (playerXRef.current + playerWidth / 2);
         const pushDir = dx > 0 ? 1 : -1;
-        enemy.x = Math.max(20, Math.min(canvasRef.current ? canvasRef.current.width - 60 : 700, enemy.x + pushDir * 150));
+        enemy.x = Math.max(20, Math.min(LOGICAL_WIDTH - 60, enemy.x + pushDir * 150));
         enemy.stunnedTimer = 90; // 1.5 seconds at 60fps
 
         setTimeout(() => {
@@ -2742,7 +2938,7 @@ export default function CultivationCanvas({
         enemy.stunnedTimer = 150; // 2.5 seconds
         const dx = (enemy.x + enemy.width / 2) - (playerXRef.current + playerWidth / 2);
         const pushDir = dx > 0 ? 1 : -1;
-        enemy.x = Math.max(20, Math.min(canvasRef.current ? canvasRef.current.width - 60 : 700, enemy.x + pushDir * 80));
+        enemy.x = Math.max(20, Math.min(LOGICAL_WIDTH - 60, enemy.x + pushDir * 80));
 
         setTimeout(() => {
           dealDamageToEnemy(enemy, Math.round(totalAtk * effectiveMultiplier), true, skill.element);
@@ -2803,10 +2999,8 @@ export default function CultivationCanvas({
     setDashCD(dashCooldown);
 
     // Dynamic dash impulse displacement
-    const canvas = canvasRef.current;
-    const cWidth = canvas ? canvas.width : 800;
     const dashDistance = facing * 75;
-    playerXRef.current = Math.max(10, Math.min(cWidth - playerWidth - 10, playerXRef.current + dashDistance));
+    playerXRef.current = Math.max(10, Math.min(LOGICAL_WIDTH - playerWidth - 10, playerXRef.current + dashDistance));
 
     // Particle trail bursts in Elemental Resonance aura colors
     addVisualParticles(
@@ -2876,8 +3070,8 @@ export default function CultivationCanvas({
     if (parryCDRef.current > 0) return;
 
     lastCombatActionTimeRef.current = Date.now();
-    parryWindowRef.current = 28; // ~0.47s Perfect Parry window
-    guardWindowRef.current = 75; // ~1.25s total Guard window
+    parryWindowSecRef.current = 0.48; // 0.48s Perfect Parry window
+    guardWindowSecRef.current = 1.25; // 1.25s total Guard window
     setParryVisualState("PARRY");
 
     const parryCooldown = Math.max(1.8, 4.5 * (1 - effectiveCdrPct / 100));
@@ -2937,7 +3131,7 @@ export default function CultivationCanvas({
     }[el];
 
     soundEffects.playReaction();
-    screenShakeRef.current = 18;
+    applyScreenShake(7, "set");
     addFloorRipple(cx, groundY + 18, overdriveColor, 150);
     addVisualParticles(cx, cy, overdriveColor, "gold", 32, 6);
     addElementalParticles(cx, cy, el, 35, true, 0);
@@ -2986,9 +3180,11 @@ export default function CultivationCanvas({
     const el = currentLinhCan.element;
 
     soundEffects.playReaction();
-    screenShakeRef.current = 16;
-    setHitShakeType("HEAVY");
-    setTimeout(() => setHitShakeType("NONE"), 240);
+    applyScreenShake(7, "set");
+    if (getEffectiveShakeMultiplier(uiSettingsRef.current) > 0) {
+      setHitShakeType("HEAVY");
+      setTimeout(() => setHitShakeType(null), 220);
+    }
 
     addFloorRipple(cx, groundY + 18, "#c084fc", 170);
     addVisualParticles(cx, cy, "#e879f9", "gold", 30, 5.5);
@@ -3021,23 +3217,37 @@ export default function CultivationCanvas({
     triggerDaoResonanceIfFull("Tuyệt Kỹ Liên Trảm");
   };
 
-  // Keyboard shortcut listener for Zen AFK Screen (B) — avoids conflicting with Skill 1 (K)
-  useEffect(() => {
-    const handleCanvasKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "b" || e.key === "B") {
-        setShowZenAfk((prev) => {
-          const next = !prev;
-          if (next && !isAutoCombatRef.current) {
-            toggleAutoCombat();
-          }
-          return next;
-        });
-      }
-    };
-    window.addEventListener("keydown", handleCanvasKeyDown);
-    return () => window.removeEventListener("keydown", handleCanvasKeyDown);
-  }, []);
+  keyboardActionsRef.current = {
+    attack: handleAttackAction,
+    skill1: handleSkill1Action,
+    skill2: handleSkill2Action,
+    skill3: handleSkill3Action,
+    parry: handleParryAction,
+    dash: handleDashAction,
+    cycleStance: handleCycleCombatStance,
+    overdrive: handleOverdriveAction,
+    comboFinisher: handleComboFinisherAction,
+    hpPill: handleUseHpPill,
+    mpPill: handleUseMpPill,
+    buffTalisman: handleUseBuffTalisman,
+    toggleMount: handleToggleMount,
+    toggleAuto: toggleAutoCombat,
+    toggleZen: () => {
+      setShowZenAfk((prev) => {
+        const next = !prev;
+        if (next && !isAutoCombatRef.current) {
+          toggleAutoCombat();
+        }
+        return next;
+      });
+    },
+    canAct: () => pHPRef.current > 0 && !isMeditating,
+    isSkill1Cd: () => skill1CDRef.current > 0,
+    isSkill2Cd: () => skill2CDRef.current > 0,
+    isSkill3Cd: () => skill3CDRef.current > 0,
+    isParryCd: () => parryCDRef.current > 0,
+    isDashCd: () => dashCDRef.current > 0,
+  };
 
   // Apply unique elemental debuff (Burn, Freeze, Shock, Root, Bleed) + Elemental Reactions Engine
   const applyDebuffToEnemy = (
@@ -3083,6 +3293,18 @@ export default function CultivationCanvas({
         }
 
         combatSyncManager.addLog("INFO", "Phản Ứng Ngũ Hành", `Kích hoạt [${reactionName}] lên ${enemy.name}!`);
+        if (playerStoryState.markReactionSeen(reactionKey)) {
+          setReactionToast({
+            title: `Lần đầu kích hoạt: ${reactionName}!`,
+            desc: "Kết hợp nguyên tố tạo phản ứng đột phá — mở Từ Điển Ngũ Hành để xem đủ 5 công thức.",
+          });
+          if (reactionToastTimerRef.current) {
+            window.clearTimeout(reactionToastTimerRef.current);
+          }
+          reactionToastTimerRef.current = window.setTimeout(() => {
+            setReactionToast(null);
+          }, 5500);
+        }
         if (talentBonuses.reactionSurge) {
           const surgeHp = Math.max(2, Math.round(totalMaxHp * 0.04));
           const surgeMp = Math.max(2, Math.round(totalMaxMp * 0.06));
@@ -3103,7 +3325,7 @@ export default function CultivationCanvas({
         }
         enemy.hp = Math.max(0, enemy.hp - reactDmg);
         enemy.isHurt = 12;
-        screenShakeRef.current = Math.max(screenShakeRef.current, 12);
+        applyScreenShake(6);
         soundEffects.playReaction();
         addVisualParticles(ex, ey, "#38bdf8", "ice", 12, 4.5);
         addVisualParticles(ex, ey, "#fb923c", "fire", 12, 4.5);
@@ -3312,20 +3534,25 @@ export default function CultivationCanvas({
       setIsGuaranteedCritReady(false);
     }
     const overdriveActive = overdriveTimerRef.current > 0;
-    const effectiveCritChance = Math.min(0.98, totalCrit + (overdriveActive ? 0.2 : 0));
+    const parrySurgeBonus =
+      parryCritSurgeSecRef.current > 0 ? (buildAffixesRef.current.parryCounterCritPct || 0) / 100 : 0;
+    const effectiveCritChance = Math.min(0.98, totalCrit + (overdriveActive ? 0.2 : 0) + parrySurgeBonus);
     const isCrit = hasGuaranteedCrit || Math.random() < effectiveCritChance;
     let finalDmg = overdriveActive ? Math.round(rawDmg * 1.25) : rawDmg;
+    const isLowHp = totalMaxHp > 0 && pHPRef.current / totalMaxHp < 0.4;
+    if (isLowHp && buildAffixesRef.current.lowHpBerserkAtkPct > 0) {
+      finalDmg = Math.round(finalDmg * (1 + buildAffixesRef.current.lowHpBerserkAtkPct / 100));
+    }
     const gearCritDmgBonus = (charSheet.specialOptions.satThuongBaoKichPct || 0) / 100;
     const critMultiplier = 1.5 + (talentBonuses.critDmgBonus / 100) + gearCritDmgBonus;
     if (isCrit) finalDmg = Math.round(finalDmg * critMultiplier);
 
-    // Ngũ Hành system relations
-    let isCounter = false;
-    const relation = ELEMENT_RELATIONS[pElement];
-    if (relation && relation.counters === enemy.element) {
+    // Ngũ Hành system relations via CombatEngine
+    const elRel = computeElementalRelationMultiplier(pElement, enemy.element, ELEMENT_RELATIONS);
+    const isCounter = elRel.label === "KHẮC";
+    if (isCounter) {
       const counterMultiplier = talentBonuses.elementalSuperCounter ? 1.65 : 1.35;
       finalDmg = Math.round(finalDmg * counterMultiplier);
-      isCounter = true;
     }
 
     // Apply Xuyên Giáp (Armor Penetration from Gear, Imprints, Hoa Sơn Set & Active Map)
@@ -3409,7 +3636,7 @@ export default function CultivationCanvas({
         enemy.stunnedTimer = Math.max(enemy.stunnedTimer || 0, 90);
         enemy.vulnerableTimer = Math.max(enemy.vulnerableTimer || 0, 240);
         soundEffects.playShieldBreak();
-        screenShakeRef.current = Math.max(screenShakeRef.current, 14);
+        applyScreenShake(7);
         addVisualParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, "#38bdf8", "spark", 18, 4.5);
         addFloatingText(enemy.x + enemy.width / 2, enemy.y - 38, "💥 PHÁ KHIÊN! (+30% ST)", "#38bdf8", 15, true, "#0ea5e9");
         combatSyncManager.addLog("INFO", "Phá Khiên", `Phá vỡ hộ thuẫn của ${enemy.name} (+30% Sát Thương)!`);
@@ -3438,8 +3665,11 @@ export default function CultivationCanvas({
       });
     }
 
-    // Talent: Hút Máu (Lifesteal) & Equipment Hút Sinh Lực (%)
-    const totalLifestealPct = (talentBonuses.lifestealPercent || 0) + (charSheet.specialOptions.hutSinhLucPct || 0);
+    // Talent: Hút Máu (Lifesteal) & Equipment Hút Sinh Lực (%) + LOW_HP_BERSERK (+8% hút máu dưới 40% HP)
+    const lowHpBerserkSteal =
+      totalMaxHp > 0 && pHPRef.current / totalMaxHp < 0.4 && buildAffixesRef.current.lowHpBerserkAtkPct > 0 ? 8 : 0;
+    const totalLifestealPct =
+      (talentBonuses.lifestealPercent || 0) + (charSheet.specialOptions.hutSinhLucPct || 0) + lowHpBerserkSteal;
     if (totalLifestealPct > 0) {
       const steal = Math.max(1, Math.round(finalDmg * (totalLifestealPct / 100)));
       pHPRef.current = Math.min(totalMaxHp, pHPRef.current + steal);
@@ -3716,7 +3946,8 @@ export default function CultivationCanvas({
     // Trigger Sound
     soundEffects.playHit();
 
-    // Trigger Screen Shake & Hit Impact Animation
+    // Trigger hitstop punch (35-75ms freeze-frame) + Screen Shake & Hit Impact Animation
+    hitstopMsRef.current = Math.max(hitstopMsRef.current, isCrit ? 75 : isSkill ? 50 : 35);
     triggerHitImpact(isCrit, isSkill || comboCountRef.current >= 5 || enemy.isBoss);
 
     // Spawn Sword Slash visual arc effect on the damaged enemy
@@ -4035,63 +4266,65 @@ export default function CultivationCanvas({
       grantQiBarrier(Math.max(10, Math.round(maxQiBarrier * 0.12)), "Hàn Băng");
     }
 
-    // Item roll factoring in May Mắn + Elite drop bonus + Active Map rareDropBonusPct
+    // Item roll via centralized dropTables + Boss Set Pity + Manual Combat Bonus + Auto-Loot Filter
     const itemsDropped: Item[] = [];
-    const luckBonus = ((charSheet.specialOptions.mayMan || 0) * 0.003);
-    const mapRareBonus = (mapBonuses.rareDropBonusPct || 0) / 100;
-    const itemRoll = isBoss
-      ? 1.0
-      : isElite
-      ? Math.min(0.9, 0.45 + luckBonus + mapRareBonus * 0.4)
-      : Math.min(0.58, 0.08 + luckBonus + mapRareBonus * 0.25);
+    const isManualCombat = !isAutoCombatRef.current;
+    const lootRes = rollLootDrop({
+      enemyTier: isBoss ? "boss" : isElite ? "elite" : "normal",
+      mapId: mapCfg.id,
+      bossId: enemy.id,
+      luck: charSheet.specialOptions.mayMan || 0,
+      itemLevel: Math.max(1, playerStats.level || 1),
+      playerElement: currentLinhCan.element,
+      bossPityCount: isBoss ? playerStoryState.getBossPityCount(enemy.id) : 0,
+      isManualCombat,
+    });
 
     if (charSheet.specialOptions.mayMan > 0 && Math.random() < 0.25) {
       addFloatingText(enemy.x, enemy.y - 48, `🍀 May Mắn (+${charSheet.specialOptions.mayMan})!`, "#10b981", 13);
     }
-    if (Math.random() < itemRoll) {
-      const bossSignatureSetMap: Record<string, string> = {
-        boss_id_99: "set_bach_ho",
-        boss_id_100: "set_huyen_vu",
-        boss_id_101: "set_u_minh_huyet",
-        boss_id_102: "set_long_hoang",
-        boss_id_103: "set_van_moc_truong",
-        boss_id_104: "set_cuu_tieu",
-        boss_id_105: "set_cuu_tieu",
-        boss_id_106: "set_huyen_minh",
-        boss_id_107: "set_thai_co_kiem",
-        boss_id_108: "set_hon_don_thien",
-      };
-      const sigSetId = isBoss ? bossSignatureSetMap[enemy.id] : undefined;
 
-      // 15% chance on Boss defeat to roll a Rare High-Level Boss Mount
-      if (isBoss && Math.random() < 0.15) {
-        const rareMount = EquipmentGenerator.generateRareBossMount(playerStats.level || 15);
-        itemsDropped.push(rareMount);
-        addFloatingText(enemy.x, enemy.y - 45, `🦄 RƠI THÚ CƯỠI HIẾM BOSS: ${rareMount.name}!`, "#f43f5e", 16);
-      } else if (isBoss && sigSetId && Math.random() < 0.55) {
-        const setDef = NAMED_SET_DEFINITIONS.find((s) => s.id === sigSetId);
-        const pickedSlot = setDef
-          ? setDef.pieces[Math.floor(Math.random() * setDef.pieces.length)].slot
-          : EquipmentSlotType.VU_KHI;
-        const bossRarity =
-          enemy.id === "boss_id_107" || enemy.id === "boss_id_108" || Math.random() < 0.25
-            ? Rarity.THAN_THOAI
-            : Rarity.HUYEN_THOAI;
-        const sigItem = createSetEquipment(sigSetId, pickedSlot, bossRarity, Math.max(12, playerStats.level || 15));
-        itemsDropped.push(sigItem);
-        addFloatingText(enemy.x, enemy.y - 40, `👑 BẢO TRANG BÁ CHỦ: ${sigItem.name}!`, "#fbbf24", 15);
+    if (isBoss) {
+      if (lootRes.gotSetItem) {
+        playerStoryState.resetBossPity(enemy.id);
       } else {
-        const highTierBonus = Math.min(0.55, (charSheet.specialOptions.mayMan || 0) * 0.004 + mapRareBonus * 0.5);
-        const itemRarity = isBoss
-          ? Math.random() < (0.4 + highTierBonus) ? Rarity.HUYEN_THOAI : Rarity.HIEM
-          : isElite
-          ? Math.random() < (0.18 + highTierBonus) ? Rarity.HUYEN_THOAI : Math.random() < 0.55 ? Rarity.HIEM : Rarity.TOT
-          : Math.random() < (0.1 + highTierBonus) ? Rarity.HIEM : Math.random() < 0.45 ? Rarity.TOT : Rarity.THUONG;
-        const newItem = createRandomItem(itemRarity, undefined, undefined, Math.max(1, playerStats.level || 1));
-        itemsDropped.push(newItem);
-        addFloatingText(enemy.x, enemy.y - 30, `🎁 Nhặt được: ${newItem.name}`, "#fbbf24", 14);
+        playerStoryState.incrementBossPity(enemy.id);
+      }
+      if (lootRes.tokensGranted > 0) {
+        playerStoryState.addBossTokens(lootRes.tokensGranted);
+        addFloatingText(
+          enemy.x,
+          enemy.y - 60,
+          `🏅 +${lootRes.tokensGranted} Ấn Ký Yêu Vương${isManualCombat ? " (Thủ Công x2)" : ""}`,
+          "#fbbf24",
+          13,
+          true
+        );
       }
     }
+
+    const filterCfg = playerStoryState.getState().autoLootFilter;
+    const handleRolledItem = (rolled: Item | null, isMount: boolean = false) => {
+      if (!rolled) return;
+      if (!isBoss && filterCfg.enabled && !matchesLootFilter(rolled, filterCfg)) {
+        if (filterCfg.autoSalvageBelowMin) {
+          onAddRewards(0, 25, 1, 0, []);
+          addFloatingText(enemy.x, enemy.y - 26, "♻️ Tự Phân Giải (+1 Đá, +25 Vàng)", "#94a3b8", 12);
+        }
+        return;
+      }
+      itemsDropped.push(rolled);
+      if (isMount) {
+        addFloatingText(enemy.x, enemy.y - 45, `🦄 RƠI THÚ CƯỠI HIẾM BOSS: ${rolled.name}!`, "#f43f5e", 16);
+      } else if (rolled.setId) {
+        addFloatingText(enemy.x, enemy.y - 40, `👑 BẢO TRANG BÁ CHỦ: ${rolled.name}!`, "#fbbf24", 15);
+      } else {
+        addFloatingText(enemy.x, enemy.y - 30, `🎁 Nhặt được: ${rolled.name}`, "#fbbf24", 14);
+      }
+    };
+
+    handleRolledItem(lootRes.item, false);
+    handleRolledItem(lootRes.mountItem, true);
 
     // Trigger Loot-Drop Animation Sequence: Defeated enemy explodes into floating resource icons
     spawnLootExplosion(enemy, {
@@ -4103,7 +4336,11 @@ export default function CultivationCanvas({
     });
 
     // Notify parent quest/kill progress (resources will be awarded dynamically as floating icons touch player)
-    onAddRewards(0, 0, 0, 0, [], enemy.name);
+    onAddRewards(0, 0, 0, 0, [], enemy.name, {
+      mapId: mapCfg.id,
+      element: enemy.element,
+      isBoss,
+    });
 
     // Record kill in global combat sync manager with actual map name
     combatSyncManager.recordKill(enemy.name, isBoss, mapCfg.name);
@@ -4177,14 +4414,19 @@ export default function CultivationCanvas({
       soundEffects.playQuestComplete();
       onBossDefeated(enemy.id, expReward, goldReward, stonesReward, herbsReward, itemsDropped);
       setBossSpawned(false);
-      setBossLootPopup({
-        bossName: enemy.name,
-        exp: expReward,
-        gold: goldReward,
-        stones: stonesReward,
-        herbs: herbsReward,
-        items: itemsDropped,
-      });
+      const postDialogue = getBossDialogue(enemy.id);
+      if (postDialogue && playerStoryState.markBossDialogueSeen(`${enemy.id}_post`)) {
+        setStoryModalMode({ type: "BOSS_DIALOGUE", dialogue: postDialogue, phase: "POST" });
+      } else {
+        setBossLootPopup({
+          bossName: enemy.name,
+          exp: expReward,
+          gold: goldReward,
+          stones: stonesReward,
+          herbs: herbsReward,
+          items: itemsDropped,
+        });
+      }
     } else {
       soundEffects.playQuestComplete();
     }
@@ -4207,6 +4449,12 @@ export default function CultivationCanvas({
     const enemyElement = monsterDef.element;
     const baseName = monsterDef.name;
 
+    const roles: EnemyCombatRole[] = ["VANGUARD", "CASTER", "ASSASSIN", "WARDEN"];
+    const role = roles[Math.floor(Math.random() * roles.length)];
+    const roleHpMult = role === "WARDEN" ? 1.35 : role === "ASSASSIN" ? 0.78 : role === "CASTER" ? 0.88 : 1.0;
+    const roleAtkMult = role === "ASSASSIN" ? 1.25 : role === "CASTER" ? 1.15 : role === "WARDEN" ? 0.9 : 1.0;
+    const roleSpeedMult = role === "ASSASSIN" ? 1.45 : role === "WARDEN" ? 0.78 : role === "CASTER" ? 0.9 : 1.0;
+
     const waveScale = 1 + Math.min(2.2, (waveNumberRef.current - 1) * 0.12);
     const isElite = forceElite || Math.random() < Math.min(0.45, 0.2 + (waveNumberRef.current - 1) * 0.03);
     const affixes: MonsterAffix[] = ["BERSERK", "SHIELDED", "SWIFT", "LEECH"];
@@ -4217,15 +4465,20 @@ export default function CultivationCanvas({
       affix === "SWIFT" ? "Cuồng Phong" :
       affix === "LEECH" ? "Hấp Huyết" : "";
 
-    const baseHp = Math.round((50 + playerStats.level * 25) * diffCfg.hpMult * waveScale * mapCfg.monsterPowerMult * monsterDef.hpMult);
+    const baseHp = Math.round((50 + playerStats.level * 25) * diffCfg.hpMult * waveScale * mapCfg.monsterPowerMult * monsterDef.hpMult * roleHpMult);
     const hpScale = isElite ? Math.round(baseHp * 1.9) : baseHp;
-    const baseAtk = Math.round((6 + playerStats.level * 2.5) * diffCfg.damageMult * waveScale * mapCfg.monsterPowerMult * monsterDef.atkMult);
+    const baseAtk = Math.round((6 + playerStats.level * 2.5) * diffCfg.damageMult * waveScale * mapCfg.monsterPowerMult * monsterDef.atkMult * roleAtkMult);
     const atkScale = isElite ? Math.round(baseAtk * 1.28) : baseAtk;
-    const shieldVal = affix === "SHIELDED" ? Math.round(hpScale * 0.45) : 0;
+    const shieldVal =
+      affix === "SHIELDED"
+        ? Math.round(hpScale * 0.45)
+        : role === "WARDEN"
+        ? Math.round(hpScale * 0.28)
+        : 0;
 
     // Spawn either far left or far right
     const side = Math.random() < 0.5 ? -80 : 880;
-    const initialSpeed = (0.65 + Math.random() * 0.7) * monsterDef.speedMult * (affix === "SWIFT" ? 1.4 : 1.0);
+    const initialSpeed = (0.65 + Math.random() * 0.7) * monsterDef.speedMult * roleSpeedMult * (affix === "SWIFT" ? 1.4 : 1.0);
     const eWidth = isElite ? 40 : 32;
     const eHeight = isElite ? 50 : 40;
 
@@ -4233,6 +4486,7 @@ export default function CultivationCanvas({
       id: Math.random().toString(),
       name: isElite ? `★ ${baseName} [${affixLabel}]` : baseName,
       element: enemyElement,
+      role,
       x: side,
       y: isElite ? groundY - 22 : groundY - 12,
       width: eWidth,
@@ -4256,7 +4510,7 @@ export default function CultivationCanvas({
         HOA: "#fb7185",
         THO: "#fb923c"
       }[enemyElement],
-      shootTimer: Math.random() * 120,
+      shootTimer: role === "CASTER" ? 95 : Math.random() * 120,
       debuffs: {},
     });
 
@@ -4274,7 +4528,7 @@ export default function CultivationCanvas({
     const bossData = BOSSES_LIST.find(b => b.id === bossId) || BOSSES_LIST[0];
 
     soundEffects.playBreakthrough();
-    screenShakeRef.current = 28;
+    applyScreenShake(9, "set");
 
     const bossHpVal = Math.round(bossData.hp * diffCfg.hpMult);
     const bossAtkVal = Math.round(bossData.atk * diffCfg.damageMult);
@@ -4284,6 +4538,8 @@ export default function CultivationCanvas({
       id: bossData.id,
       name: `${bossData.name} [${diffCfg.name}]`,
       element: bossElement,
+      role: "WARDEN",
+      bossPhase: 1,
       x: 700,
       y: groundY - 32,
       width: 64,
@@ -4312,6 +4568,11 @@ export default function CultivationCanvas({
     setBossMaxHp(bossHpVal);
     setBossSpawned(true);
 
+    const preDialogue = getBossDialogue(bossData.id);
+    if (preDialogue && playerStoryState.markBossDialogueSeen(`${bossData.id}_pre`)) {
+      setStoryModalMode({ type: "BOSS_DIALOGUE", dialogue: preDialogue, phase: "PRE" });
+    }
+
     addFloatingText(400, 100, `${bossData.icon} ${bossData.name.toUpperCase()} LÂM PHÀM!!!`, "#f43f5e", 18);
   };
 
@@ -4323,18 +4584,167 @@ export default function CultivationCanvas({
     handleSummonBoss(bossId);
   };
 
-  // Frame tick Loop
+  // Live render context ref so the RAF game loop and spawn timer NEVER tear down on state/stat changes
+  const loopCtxRef = useRef({
+    playerStats,
+    currentLinhCan,
+    isMeditating,
+    totalAtk,
+    totalDef,
+    totalCrit,
+    totalMaxHp,
+    totalMaxMp,
+    maxQiBarrier,
+    bossSpawned,
+    waveNumber,
+    movementDir,
+    charSheet,
+    petSynergy,
+    talentBonuses,
+    waveAura,
+    effectiveCdrPct,
+    dominantResonance,
+    isAtkBuffActive,
+    buffTalismanCount,
+    isPowerSurgeActive,
+    showFloorDecal,
+    mountName,
+    spawnRegularEnemy,
+    handleEnemyDeath,
+    dealDamageToEnemy,
+    applyDebuffToEnemy,
+    applyPlayerIncomingDamage,
+    grantQiBarrier,
+    handleToggleMount,
+    handleUseBuffTalisman,
+    handleDashAction,
+    onAddRewards,
+    addVisualParticles,
+    addElementalParticles,
+    addFloorRipple,
+    addFloatingText,
+  });
+
+  loopCtxRef.current = {
+    playerStats,
+    currentLinhCan,
+    isMeditating,
+    totalAtk,
+    totalDef,
+    totalCrit,
+    totalMaxHp,
+    totalMaxMp,
+    maxQiBarrier,
+    bossSpawned,
+    waveNumber,
+    movementDir,
+    charSheet,
+    petSynergy,
+    talentBonuses,
+    waveAura,
+    effectiveCdrPct,
+    dominantResonance,
+    isAtkBuffActive,
+    buffTalismanCount,
+    isPowerSurgeActive,
+    showFloorDecal,
+    mountName,
+    spawnRegularEnemy,
+    handleEnemyDeath,
+    dealDamageToEnemy,
+    applyDebuffToEnemy,
+    applyPlayerIncomingDamage,
+    grantQiBarrier,
+    handleToggleMount,
+    handleUseBuffTalisman,
+    handleDashAction,
+    onAddRewards,
+    addVisualParticles,
+    addElementalParticles,
+    addFloorRipple,
+    addFloatingText,
+  };
+
+  // Independent enemy spawn timer (never reset by combat stat/HP updates)
+  useEffect(() => {
+    const spawnTimer = setInterval(() => {
+      loopCtxRef.current.spawnRegularEnemy(false);
+    }, 3000);
+    return () => clearInterval(spawnTimer);
+  }, []);
+
+  // Frame tick Loop (runs once on mount, reads live props via loopCtxRef, uses clamped delta-time)
   useEffect(() => {
     let lastTime = 0;
 
     const updateGame = (time: number) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(LOGICAL_WIDTH * dpr);
+      const targetH = Math.round(LOGICAL_HEIGHT * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      if (canvas.width <= 0 || canvas.height <= 0) {
+        lastTime = time;
+        requestRef.current = requestAnimationFrame(updateGame);
+        return;
+      }
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Clear Screen
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const {
+        playerStats,
+        currentLinhCan,
+        isMeditating,
+        totalAtk,
+        totalDef,
+        totalCrit,
+        totalMaxHp,
+        totalMaxMp,
+        maxQiBarrier,
+        movementDir,
+        charSheet,
+        petSynergy,
+        talentBonuses,
+        waveAura,
+        dominantResonance,
+        isAtkBuffActive,
+        buffTalismanCount,
+        isPowerSurgeActive,
+        showFloorDecal,
+        mountName,
+        handleEnemyDeath,
+        dealDamageToEnemy,
+        applyDebuffToEnemy,
+        applyPlayerIncomingDamage,
+        grantQiBarrier,
+        handleToggleMount,
+        handleUseBuffTalisman,
+        handleDashAction,
+        onAddRewards,
+        addVisualParticles,
+        addElementalParticles,
+        addFloorRipple,
+        addFloatingText,
+      } = loopCtxRef.current;
+
+      const rawDtSec = lastTime > 0 ? (time - lastTime) / 1000 : 1 / 60;
+      lastTime = time;
+      const frameDtSec = Math.min(0.05, Math.max(0.001, rawDtSec));
+      let hitstopFactor = 1.0;
+      if (hitstopMsRef.current > 0) {
+        hitstopMsRef.current = Math.max(0, hitstopMsRef.current - frameDtSec * 1000);
+        hitstopFactor = 0.08;
+      }
+      const dtSec = frameDtSec * hitstopFactor;
+      const dtScale = dtSec * 60;
+
+      // Clear Logical Screen
+      ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
       // Camera parallax drawing or standard relative coordinates
       // We keep a simple background inside 2D side-scrolling map
@@ -4490,39 +4900,150 @@ export default function CultivationCanvas({
         }
       }
 
-      // 1. Draw dynamic background sky gradient
-      const skyGradient = ctx.createLinearGradient(0, 0, 0, groundY);
-      skyGradient.addColorStop(0, skyGradStart);
-      skyGradient.addColorStop(1, skyGradEnd);
-      ctx.fillStyle = skyGradient;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // 1. Offscreen static background cache (sky, stars, mountains, static landmarks, ground, boundary)
+      const bgCacheKey = `${effectiveLoc}|${pElement}|${LOGICAL_WIDTH}|${LOGICAL_HEIGHT}|${dpr}`;
+      if (!bgCacheCanvasRef.current) {
+        bgCacheCanvasRef.current = document.createElement("canvas");
+      }
+      const bgCanvas = bgCacheCanvasRef.current;
+      if (bgCacheKeyRef.current !== bgCacheKey || bgCanvas.width !== targetW || bgCanvas.height !== targetH) {
+        bgCanvas.width = targetW;
+        bgCanvas.height = targetH;
+        const bCtx = bgCanvas.getContext("2d");
+        if (bCtx) {
+          bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const skyGradient = bCtx.createLinearGradient(0, 0, 0, groundY);
+          skyGradient.addColorStop(0, skyGradStart);
+          skyGradient.addColorStop(1, skyGradEnd);
+          bCtx.fillStyle = skyGradient;
+          bCtx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-      // 2. Celestial Energy Aura / Pulsing Nebula
+          if (effectiveLoc === "MEDITATION") {
+            bCtx.fillStyle = "rgba(224, 242, 254, 0.85)";
+            bCtx.beginPath();
+            bCtx.arc(LOGICAL_WIDTH - 120, 60, 22, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.fillStyle = skyGradStart;
+            bCtx.beginPath();
+            bCtx.arc(LOGICAL_WIDTH - 112, 54, 18, 0, Math.PI * 2);
+            bCtx.fill();
+          } else if (effectiveLoc === "ANCIENT_RUINS") {
+            const sunGrad = bCtx.createRadialGradient(LOGICAL_WIDTH * 0.52, 95, 10, LOGICAL_WIDTH * 0.52, 95, 58);
+            sunGrad.addColorStop(0, "rgba(254, 215, 170, 0.9)");
+            sunGrad.addColorStop(0.6, "rgba(249, 115, 22, 0.45)");
+            sunGrad.addColorStop(1, "rgba(194, 65, 12, 0)");
+            bCtx.fillStyle = sunGrad;
+            bCtx.beginPath();
+            bCtx.arc(LOGICAL_WIDTH * 0.52, 95, 58, 0, Math.PI * 2);
+            bCtx.fill();
+          } else if (effectiveLoc === "CELESTIAL_REALM") {
+            bCtx.strokeStyle = "rgba(253, 224, 71, 0.32)";
+            bCtx.lineWidth = 3;
+            bCtx.beginPath();
+            bCtx.arc(LOGICAL_WIDTH / 2, 118, 42, Math.PI, 0);
+            bCtx.stroke();
+          }
+
+          // Static stars
+          bCtx.fillStyle = "rgba(255, 255, 255, 0.35)";
+          for (let i = 0; i < 24; i++) {
+            const sx = (i * 47) % LOGICAL_WIDTH;
+            const sy = (i * 13) % (groundY - 50);
+            bCtx.fillRect(sx, sy, 1.2, 1.2);
+          }
+
+          // Static mountains silhouette
+          bCtx.fillStyle = mountainColor;
+          bCtx.beginPath();
+          bCtx.moveTo(0, groundY + 20);
+          bCtx.lineTo(140, 178);
+          bCtx.lineTo(310, groundY + 20);
+          bCtx.lineTo(500, 148);
+          bCtx.lineTo(690, groundY + 20);
+          bCtx.lineTo(840, 182);
+          bCtx.lineTo(LOGICAL_WIDTH + 40, groundY + 20);
+          bCtx.closePath();
+          bCtx.fill();
+
+          if (effectiveLoc === "GLACIER") {
+            bCtx.fillStyle = "rgba(125, 211, 252, 0.25)";
+            const spires = [75, 220, 440, 620, 745];
+            spires.forEach((sx, sIdx) => {
+              const h = 48 + (sIdx % 3) * 22;
+              bCtx.beginPath();
+              bCtx.moveTo(sx - 16, groundY + 20);
+              bCtx.lineTo(sx, groundY + 20 - h);
+              bCtx.lineTo(sx + 16, groundY + 20);
+              bCtx.closePath();
+              bCtx.fill();
+            });
+          } else if (effectiveLoc === "ANCIENT_RUINS") {
+            const swords = [
+              { x: 115, h: 92, tilt: -0.18 },
+              { x: 315, h: 68, tilt: 0.12 },
+              { x: 560, h: 108, tilt: -0.1 },
+              { x: 715, h: 74, tilt: 0.22 },
+            ];
+            swords.forEach((sw) => {
+              bCtx.save();
+              bCtx.translate(sw.x, groundY + 20);
+              bCtx.rotate(sw.tilt);
+              bCtx.fillStyle = "rgba(120, 53, 15, 0.72)";
+              bCtx.fillRect(-5, -sw.h, 10, sw.h);
+              bCtx.fillStyle = "rgba(251, 146, 60, 0.45)";
+              bCtx.fillRect(-18, -sw.h + 14, 36, 5);
+              bCtx.restore();
+            });
+          } else if (effectiveLoc === "FOREST") {
+            bCtx.fillStyle = "rgba(4, 47, 36, 0.7)";
+            [65, 260, 540, 730].forEach((tx, tIdx) => {
+              const w = 18 + (tIdx % 2) * 8;
+              bCtx.fillRect(tx, 90, w, groundY - 70);
+            });
+          } else if (effectiveLoc === "DUNGEON") {
+            bCtx.strokeStyle = "rgba(249, 115, 22, 0.45)";
+            bCtx.lineWidth = 2;
+            bCtx.beginPath();
+            bCtx.moveTo(40, groundY + 34);
+            bCtx.lineTo(180, groundY + 28);
+            bCtx.lineTo(310, groundY + 42);
+            bCtx.moveTo(470, groundY + 38);
+            bCtx.lineTo(620, groundY + 26);
+            bCtx.stroke();
+          }
+
+          // Static Ground & Boundary Line
+          bCtx.fillStyle = groundColor1;
+          bCtx.fillRect(0, groundY + 20, LOGICAL_WIDTH, LOGICAL_HEIGHT - groundY - 20);
+          bCtx.fillStyle = groundColor2;
+          bCtx.fillRect(0, groundY + 28, LOGICAL_WIDTH, LOGICAL_HEIGHT - groundY - 28);
+          bCtx.strokeStyle = boundaryLineColor;
+          bCtx.lineWidth = 2;
+          bCtx.beginPath();
+          bCtx.moveTo(0, groundY + 20);
+          bCtx.lineTo(LOGICAL_WIDTH, groundY + 20);
+          bCtx.stroke();
+        }
+        bgCacheKeyRef.current = bgCacheKey;
+      }
+      if (bgCanvas.width > 0 && bgCanvas.height > 0) {
+        ctx.drawImage(bgCanvas, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      }
+
+      // 2. Lightweight animated atmosphere overlay (aura pulse, weather/aurora/clouds, motes)
       const pulseRadius = 150 + Math.sin(now / 1500) * 30;
       const auraGradient = ctx.createRadialGradient(
-        canvas.width / 2, 80, 50,
-        canvas.width / 2, 80, pulseRadius
+        LOGICAL_WIDTH / 2, 80, 50,
+        LOGICAL_WIDTH / 2, 80, pulseRadius
       );
       auraGradient.addColorStop(0, auraColor1);
       auraGradient.addColorStop(1, auraColor2);
       ctx.fillStyle = auraGradient;
       ctx.beginPath();
-      ctx.arc(canvas.width / 2, 80, pulseRadius, 0, Math.PI * 2);
+      ctx.arc(LOGICAL_WIDTH / 2, 80, pulseRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Dynamic Location Celestial Features:
-      if (effectiveLoc === "MEDITATION") {
-        // Serene Lunar Crescent
-        ctx.fillStyle = "rgba(224, 242, 254, 0.85)";
-        ctx.beginPath();
-        ctx.arc(canvas.width - 120, 60, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = skyGradStart;
-        ctx.beginPath();
-        ctx.arc(canvas.width - 112, 54, 18, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (effectiveLoc === "THUNDER") {
-        // Dark storm clouds + ambient background lightning flashes
+      if (effectiveLoc === "THUNDER") {
         ctx.fillStyle = "rgba(30, 10, 58, 0.65)";
         for (let cl = 0; cl < 4; cl++) {
           ctx.beginPath();
@@ -4533,15 +5054,14 @@ export default function CultivationCanvas({
           ctx.strokeStyle = "rgba(216, 180, 254, 0.8)";
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(canvas.width * 0.3, 0);
-          ctx.lineTo(canvas.width * 0.33, 45);
-          ctx.lineTo(canvas.width * 0.31, 80);
-          ctx.lineTo(canvas.width * 0.36, 140);
+          ctx.moveTo(LOGICAL_WIDTH * 0.3, 0);
+          ctx.lineTo(LOGICAL_WIDTH * 0.33, 45);
+          ctx.lineTo(LOGICAL_WIDTH * 0.31, 80);
+          ctx.lineTo(LOGICAL_WIDTH * 0.36, 140);
           ctx.stroke();
         }
       } else if (effectiveLoc === "GLACIER") {
-        // Flowing Northern Aurora Ribbon
-        const auroraGrad = ctx.createLinearGradient(0, 20, canvas.width, 130);
+        const auroraGrad = ctx.createLinearGradient(0, 20, LOGICAL_WIDTH, 130);
         auroraGrad.addColorStop(0, "rgba(45, 212, 191, 0)");
         auroraGrad.addColorStop(0.35, "rgba(34, 211, 238, 0.25)");
         auroraGrad.addColorStop(0.65, "rgba(52, 211, 153, 0.22)");
@@ -4551,25 +5071,14 @@ export default function CultivationCanvas({
         ctx.lineWidth = 22;
         ctx.lineCap = "round";
         ctx.beginPath();
-        for (let ax = 0; ax <= canvas.width; ax += 32) {
+        for (let ax = 0; ax <= LOGICAL_WIDTH; ax += 32) {
           const ay = 65 + Math.sin(ax * 0.012 + now / 1700) * 18 + Math.cos(ax * 0.02 - now / 2200) * 10;
           if (ax === 0) ctx.moveTo(ax, ay);
           else ctx.lineTo(ax, ay);
         }
         ctx.stroke();
         ctx.restore();
-      } else if (effectiveLoc === "ANCIENT_RUINS") {
-        // Giant Crimson Sunset Sun behind Sword Graveyard
-        const sunGrad = ctx.createRadialGradient(canvas.width * 0.52, 95, 10, canvas.width * 0.52, 95, 58);
-        sunGrad.addColorStop(0, "rgba(254, 215, 170, 0.9)");
-        sunGrad.addColorStop(0.6, "rgba(249, 115, 22, 0.45)");
-        sunGrad.addColorStop(1, "rgba(194, 65, 12, 0)");
-        ctx.fillStyle = sunGrad;
-        ctx.beginPath();
-        ctx.arc(canvas.width * 0.52, 95, 58, 0, Math.PI * 2);
-        ctx.fill();
       } else if (effectiveLoc === "CELESTIAL_REALM") {
-        // Floating Jade Sky Islands & Celestial Gate Halo
         const floatA = Math.sin(now / 1400) * 6;
         const floatB = Math.cos(now / 1600) * 6;
         ctx.fillStyle = "rgba(30, 58, 138, 0.72)";
@@ -4585,21 +5094,23 @@ export default function CultivationCanvas({
 
         ctx.fillStyle = "rgba(30, 58, 138, 0.72)";
         ctx.beginPath();
-        ctx.moveTo(canvas.width - 210, 84 + floatB);
-        ctx.lineTo(canvas.width - 105, 84 + floatB);
-        ctx.lineTo(canvas.width - 140, 126 + floatB);
-        ctx.lineTo(canvas.width - 180, 122 + floatB);
+        ctx.moveTo(LOGICAL_WIDTH - 210, 84 + floatB);
+        ctx.lineTo(LOGICAL_WIDTH - 105, 84 + floatB);
+        ctx.lineTo(LOGICAL_WIDTH - 140, 126 + floatB);
+        ctx.lineTo(LOGICAL_WIDTH - 180, 122 + floatB);
         ctx.closePath();
         ctx.fill();
-        // Distant Jade Gate arch in sky center
-        ctx.strokeStyle = "rgba(253, 224, 71, 0.32)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(canvas.width / 2, 118, 42, Math.PI, 0);
-        ctx.stroke();
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.14)";
+        for (let cb = 0; cb < 6; cb++) {
+          const cx = ((cb * 170 + now * 0.018) % (LOGICAL_WIDTH + 120)) - 60;
+          ctx.beginPath();
+          ctx.ellipse(cx, groundY + 14, 72, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // 3. Dynamic Elemental Energy Rays / Waves
+      // Dynamic Elemental Energy Rays
       ctx.strokeStyle = energyRayColor;
       ctx.lineWidth = 1;
       const numRays = 8;
@@ -4607,44 +5118,36 @@ export default function CultivationCanvas({
         const angle = (r * (Math.PI * 2) / numRays) + (now / 12000);
         const rayLength = 300 + Math.sin(now / 1000 + r) * 40;
         ctx.beginPath();
-        ctx.moveTo(canvas.width / 2, 80);
+        ctx.moveTo(LOGICAL_WIDTH / 2, 80);
         ctx.lineTo(
-          canvas.width / 2 + Math.cos(angle) * rayLength,
+          LOGICAL_WIDTH / 2 + Math.cos(angle) * rayLength,
           80 + Math.sin(angle) * rayLength
         );
         ctx.stroke();
       }
 
-      // 4. Stars & Floating Elemental Ambient Particles
-      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-      for (let i = 0; i < 24; i++) {
-        const sx = (i * 47) % canvas.width;
-        const sy = (i * 13) % (groundY - 50);
-        ctx.fillRect(sx, sy, 1.2, 1.2);
-      }
-
+      // Floating Elemental Ambient Particles (scaled by VFX quality)
       ctx.fillStyle = ambientParticleColor;
-      for (let p = 0; p < 24; p++) {
+      const ambientCount = Math.max(6, Math.round(24 * getEffectiveVfxScale(uiSettingsRef.current)));
+      for (let p = 0; p < ambientCount; p++) {
         const pId = p * 12345;
         const speedY = 0.4 + (p % 3) * 0.2;
-        const startX = (p * 55) % canvas.width;
+        const startX = (p * 55) % LOGICAL_WIDTH;
         const curY =
           effectiveLoc === "GLACIER"
-            ? ((now * speedY * 0.75 + pId) % (canvas.height - 30))
-            : (canvas.height - 40 - (now * speedY + pId) % (canvas.height - 40));
+            ? ((now * speedY * 0.75 + pId) % (LOGICAL_HEIGHT - 30))
+            : (LOGICAL_HEIGHT - 40 - (now * speedY + pId) % (LOGICAL_HEIGHT - 40));
         const curX = startX + Math.sin(now / 1000 + p) * 16;
 
         const size = 1.5 + (p % 3) * 0.8;
         ctx.beginPath();
         if (effectiveLoc === "DUNGEON" || effectiveLoc === "ANCIENT_RUINS" || pElement === ElementType.HOA) {
-          // Fiery Ember / Spark (diamond)
           ctx.moveTo(curX, curY - size * 1.3);
           ctx.lineTo(curX + size, curY);
           ctx.lineTo(curX, curY + size * 1.3);
           ctx.lineTo(curX - size, curY);
           ctx.closePath();
         } else if (effectiveLoc === "FOREST" || pElement === ElementType.MOC) {
-          // Forest Leaf / Firefly
           ctx.ellipse(curX, curY, size * 1.5, size, Math.PI / 4, 0, Math.PI * 2);
         } else {
           ctx.arc(curX, curY, size, 0, Math.PI * 2);
@@ -4652,105 +5155,19 @@ export default function CultivationCanvas({
         ctx.fill();
       }
 
-      // 5. Parallax mountains & Location Architectural Landmarks
-      ctx.fillStyle = mountainColor;
-      ctx.beginPath();
-      ctx.moveTo(0, groundY + 20);
-      ctx.lineTo(140, 148 + Math.sin(now / 6000) * 8);
-      ctx.lineTo(310, groundY + 20);
-      ctx.lineTo(500, 122 - Math.cos(now / 5000) * 7);
-      ctx.lineTo(690, groundY + 20);
-      ctx.lineTo(840, 152 + Math.sin(now / 5200) * 6);
-      ctx.lineTo(canvas.width + 40, groundY + 20);
-      ctx.closePath();
-      ctx.fill();
-
-      if (effectiveLoc === "GLACIER") {
-        // Crystalline Ice Spires rising from horizon
-        ctx.fillStyle = "rgba(125, 211, 252, 0.25)";
-        const spires = [75, 220, 440, 620, 745];
-        spires.forEach((sx, idx) => {
-          const h = 48 + (idx % 3) * 22;
-          ctx.beginPath();
-          ctx.moveTo(sx - 16, groundY + 20);
-          ctx.lineTo(sx, groundY + 20 - h);
-          ctx.lineTo(sx + 16, groundY + 20);
-          ctx.closePath();
-          ctx.fill();
-        });
-      } else if (effectiveLoc === "ANCIENT_RUINS") {
-        // Giant Fallen Ancient Swords impaled in the battlefield earth
-        ctx.save();
-        const swords = [
-          { x: 115, h: 92, tilt: -0.18 },
-          { x: 315, h: 68, tilt: 0.12 },
-          { x: 560, h: 108, tilt: -0.1 },
-          { x: 715, h: 74, tilt: 0.22 },
-        ];
-        swords.forEach((sw) => {
-          ctx.save();
-          ctx.translate(sw.x, groundY + 20);
-          ctx.rotate(sw.tilt);
-          ctx.fillStyle = "rgba(120, 53, 15, 0.72)";
-          ctx.fillRect(-5, -sw.h, 10, sw.h);
-          ctx.fillStyle = "rgba(251, 146, 60, 0.45)";
-          ctx.fillRect(-18, -sw.h + 14, 36, 5);
-          ctx.restore();
-        });
-        ctx.restore();
-      } else if (effectiveLoc === "FOREST") {
-        // Ancient Giant Tree Trunks in mist
-        ctx.fillStyle = "rgba(4, 47, 36, 0.7)";
-        [65, 260, 540, 730].forEach((tx, idx) => {
-          const w = 18 + (idx % 2) * 8;
-          ctx.fillRect(tx, 90, w, groundY - 70);
-        });
-      } else if (effectiveLoc === "DUNGEON") {
-        // Glowing Magma Veins on ground horizon
-        ctx.strokeStyle = "rgba(249, 115, 22, 0.45)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(40, groundY + 34);
-        ctx.lineTo(180, groundY + 28);
-        ctx.lineTo(310, groundY + 42);
-        ctx.moveTo(470, groundY + 38);
-        ctx.lineTo(620, groundY + 26);
-        ctx.stroke();
-      } else if (effectiveLoc === "CELESTIAL_REALM") {
-        // Drifting White Cloud Banks along bottom horizon
-        ctx.fillStyle = "rgba(226, 232, 240, 0.14)";
-        for (let cb = 0; cb < 6; cb++) {
-          const cx = ((cb * 170 + now * 0.018) % (canvas.width + 120)) - 60;
-          ctx.beginPath();
-          ctx.ellipse(cx, groundY + 14, 72, 14, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Render Ground
-      ctx.fillStyle = groundColor1;
-      ctx.fillRect(0, groundY + 20, canvas.width, canvas.height - groundY - 20);
-
-      ctx.fillStyle = groundColor2;
-      ctx.fillRect(0, groundY + 28, canvas.width, canvas.height - groundY - 28);
-
-      // Boundary line
-      ctx.strokeStyle = boundaryLineColor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, groundY + 20);
-      ctx.lineTo(canvas.width, groundY + 20);
-      ctx.stroke();
-
-      // Update hardware-accelerated 60fps CSS positioning for Elemental Resonance Aura & Combat Particles
+      // Update percentage CSS positioning for Elemental Resonance Aura & Combat Particles inside responsive 16:9 container
+      const pPctX = `${((playerXRef.current + playerWidth / 2) / LOGICAL_WIDTH) * 100}%`;
       if (playerAuraRef.current) {
-        playerAuraRef.current.style.transform = `translate3d(${playerXRef.current + playerWidth / 2}px, ${playerYRef.current + playerHeight / 2 + 4}px, 0)`;
+        playerAuraRef.current.style.left = pPctX;
+        playerAuraRef.current.style.top = `${((playerYRef.current + playerHeight / 2 + 4) / LOGICAL_HEIGHT) * 100}%`;
       }
       if (playerCombatParticlesRef.current) {
-        playerCombatParticlesRef.current.style.transform = `translate3d(${playerXRef.current + playerWidth / 2}px, ${playerYRef.current + playerHeight / 2}px, 0)`;
+        playerCombatParticlesRef.current.style.left = pPctX;
+        playerCombatParticlesRef.current.style.top = `${((playerYRef.current + playerHeight / 2) / LOGICAL_HEIGHT) * 100}%`;
       }
       if (playerFloorDecalRef.current) {
-        playerFloorDecalRef.current.style.transform = `translate3d(${playerXRef.current + playerWidth / 2}px, ${groundY + 18}px, 0)`;
+        playerFloorDecalRef.current.style.left = pPctX;
+        playerFloorDecalRef.current.style.top = `${((groundY + 18) / LOGICAL_HEIGHT) * 100}%`;
       }
 
       // Check combat state periodically for Linh Can elemental particle aura & floor decal
@@ -4778,7 +5195,7 @@ export default function CultivationCanvas({
         groundGlowGrad.addColorStop(0.5, `${elemColor}22`);
         groundGlowGrad.addColorStop(1, "transparent");
         ctx.fillStyle = groundGlowGrad;
-        ctx.fillRect(0, groundY + 20, canvas.width, 16);
+        ctx.fillRect(0, groundY + 20, LOGICAL_WIDTH, 16);
 
         // 2. Animated Elemental Leylines / Runic Cracks across the ground
         const runePhase = (now / 400) % (Math.PI * 2);
@@ -4787,7 +5204,7 @@ export default function CultivationCanvas({
         ctx.lineWidth = 1.5;
         ctx.globalAlpha = 0.45 + Math.sin(runePhase) * 0.25;
         ctx.beginPath();
-        for (let rx = 20; rx < canvas.width; rx += 60) {
+        for (let rx = 20; rx < LOGICAL_WIDTH; rx += 60) {
           const waveY = groundY + 20 + Math.sin(rx * 0.05 + runePhase) * 2;
           ctx.moveTo(rx, waveY);
           ctx.lineTo(rx + 25, waveY);
@@ -4799,16 +5216,14 @@ export default function CultivationCanvas({
         // 3. Render and update Floor Ripples on the ground plane
         if (floorRipplesRef.current.length > 0) {
           floorRipplesRef.current = floorRipplesRef.current.filter((ripple) => {
-            ripple.radius += (ripple.maxRadius - ripple.radius) * 0.12 + 1.2;
-            ripple.alpha *= 0.92;
+            ripple.radius += ((ripple.maxRadius - ripple.radius) * 0.12 + 1.2) * dtScale;
+            ripple.alpha *= Math.pow(0.92, dtScale);
             if (ripple.alpha <= 0.04 || ripple.radius >= ripple.maxRadius) {
               return false;
             }
             ctx.save();
             ctx.globalAlpha = ripple.alpha;
             ctx.strokeStyle = ripple.color;
-            ctx.shadowColor = ripple.color;
-            ctx.shadowBlur = 10;
             ctx.lineWidth = 2.5;
             ctx.beginPath();
             ctx.ellipse(ripple.x, groundY + 20, ripple.radius, ripple.radius * 0.32, 0, 0, Math.PI * 2);
@@ -4819,13 +5234,19 @@ export default function CultivationCanvas({
         }
       }
 
-      // Screen shake offset calculation
+      // Screen shake offset calculation (capped at 10px & scaled by user/OS preferences)
       let shakeX = 0;
       let shakeY = 0;
       if (screenShakeRef.current > 0) {
-        shakeX = (Math.random() - 0.5) * screenShakeRef.current;
-        shakeY = (Math.random() - 0.5) * screenShakeRef.current;
-        screenShakeRef.current = Math.max(0, screenShakeRef.current - 1);
+        const shakeMult = getEffectiveShakeMultiplier(uiSettingsRef.current);
+        if (shakeMult <= 0) {
+          screenShakeRef.current = 0;
+        } else {
+          const mag = Math.min(10, screenShakeRef.current);
+          shakeX = (Math.random() - 0.5) * mag;
+          shakeY = (Math.random() - 0.5) * mag;
+          screenShakeRef.current = Math.max(0, screenShakeRef.current - dtScale * 0.65);
+        }
       }
 
       // Translate context for screen shake
@@ -4836,64 +5257,96 @@ export default function CultivationCanvas({
       if (pHPRef.current > 0) {
         // Immortal Soul cooldown & invul timers
         if (immortalInvulRef.current > 0) {
-          immortalInvulRef.current = Math.max(0, immortalInvulRef.current - 1);
+          immortalInvulRef.current = Math.max(0, immortalInvulRef.current - dtScale);
         }
         if (immortalSoulCdRef.current > 0) {
-          immortalSoulCdRef.current = Math.max(0, immortalSoulCdRef.current - 1);
+          immortalSoulCdRef.current = Math.max(0, immortalSoulCdRef.current - dtScale);
           const nextImmSec = Math.ceil(immortalSoulCdRef.current / 60);
           setImmortalCdSec((prev) => (prev !== nextImmSec ? nextImmSec : prev));
         }
 
         // Overdrive countdown (speeds up cooldowns by 1.45x while active)
         if (overdriveTimerRef.current > 0) {
-          overdriveTimerRef.current = Math.max(0, overdriveTimerRef.current - 1);
+          overdriveTimerRef.current = Math.max(0, overdriveTimerRef.current - dtScale);
           const nextSec = Math.ceil(overdriveTimerRef.current / 60);
           setOverdriveSec((prev) => (prev !== nextSec ? nextSec : prev));
         }
         if (shrineCritTimerRef.current > 0) {
-          shrineCritTimerRef.current = Math.max(0, shrineCritTimerRef.current - 1);
+          shrineCritTimerRef.current = Math.max(0, shrineCritTimerRef.current - dtScale);
           const nextShrineSec = Math.ceil(shrineCritTimerRef.current / 60);
           setShrineCritSec((prev) => (prev !== nextShrineSec ? nextShrineSec : prev));
         }
-        const cdTick = (1 / 60) * (overdriveTimerRef.current > 0 ? 1.45 : 1.0);
+        const cdTick = dtSec * (overdriveTimerRef.current > 0 ? 1.45 : 1.0);
 
-        // Cooldown ticks decrement
+        // Cooldown ticks decrement (HUD React state synced below at 10Hz)
         if (skill1CDRef.current > 0) {
           skill1CDRef.current = Math.max(0, skill1CDRef.current - cdTick);
-          setSkill1CD(skill1CDRef.current);
         }
         if (skill2CDRef.current > 0) {
           skill2CDRef.current = Math.max(0, skill2CDRef.current - cdTick);
-          setSkill2CD(skill2CDRef.current);
         }
         if (skill3CDRef.current > 0) {
           skill3CDRef.current = Math.max(0, skill3CDRef.current - cdTick);
-          setSkill3CD(skill3CDRef.current);
         }
         if (dashCDRef.current > 0) {
           dashCDRef.current = Math.max(0, dashCDRef.current - cdTick);
-          setDashCD(dashCDRef.current);
         }
         if (parryCDRef.current > 0) {
           parryCDRef.current = Math.max(0, parryCDRef.current - cdTick);
-          setParryCD(parryCDRef.current);
         }
-        if (parryWindowRef.current > 0) {
-          parryWindowRef.current = Math.max(0, parryWindowRef.current - 1);
-          if (parryWindowRef.current === 0 && guardWindowRef.current > 0) {
+
+        // Consume buffered ARPG input once hitstop clears and cooldown reaches 0
+        if (bufferedActionRef.current) {
+          const buf = bufferedActionRef.current;
+          if (now > buf.expiresAt) {
+            bufferedActionRef.current = null;
+          } else if (hitstopMsRef.current <= 0 && !isMeditating) {
+            const kActs = keyboardActionsRef.current;
+            let executed = false;
+            if (buf.type === "ATTACK") {
+              kActs.attack();
+              executed = true;
+            } else if (buf.type === "SKILL1" && skill1CDRef.current <= 0) {
+              kActs.skill1();
+              executed = true;
+            } else if (buf.type === "SKILL2" && skill2CDRef.current <= 0) {
+              kActs.skill2();
+              executed = true;
+            } else if (buf.type === "SKILL3" && skill3CDRef.current <= 0) {
+              kActs.skill3();
+              executed = true;
+            } else if (buf.type === "PARRY" && parryCDRef.current <= 0) {
+              kActs.parry();
+              executed = true;
+            } else if (buf.type === "DASH" && dashCDRef.current <= 0) {
+              kActs.dash();
+              executed = true;
+            }
+            if (executed) {
+              bufferedActionRef.current = null;
+            }
+          }
+        }
+
+        if (parryCritSurgeSecRef.current > 0) {
+          parryCritSurgeSecRef.current = Math.max(0, parryCritSurgeSecRef.current - dtSec);
+        }
+        if (parryWindowSecRef.current > 0) {
+          parryWindowSecRef.current = Math.max(0, parryWindowSecRef.current - dtSec);
+          if (parryWindowSecRef.current === 0 && guardWindowSecRef.current > 0) {
             setParryVisualState("GUARD");
           }
         }
-        if (guardWindowRef.current > 0) {
-          guardWindowRef.current = Math.max(0, guardWindowRef.current - 1);
-          if (guardWindowRef.current === 0) {
+        if (guardWindowSecRef.current > 0) {
+          guardWindowSecRef.current = Math.max(0, guardWindowSecRef.current - dtSec);
+          if (guardWindowSecRef.current === 0) {
             setParryVisualState("NONE");
           }
         }
 
         // Đạo Vận Ngũ Hành stack timer decay
         if (daoStacksRef.current > 0) {
-          daoTimerRef.current = Math.max(0, daoTimerRef.current - 1);
+          daoTimerRef.current = Math.max(0, daoTimerRef.current - dtScale);
           if (daoTimerRef.current <= 0) {
             daoStacksRef.current = 0;
             setDaoStacks(0);
@@ -4901,10 +5354,10 @@ export default function CultivationCanvas({
         }
 
         // 6/6 Set Keystone cooldown ticks & ETERNAL_BLOOM periodic heal
-        if (keystoneFrostCdRef.current > 0) keystoneFrostCdRef.current = Math.max(0, keystoneFrostCdRef.current - 1);
-        if (keystoneThunderCdRef.current > 0) keystoneThunderCdRef.current = Math.max(0, keystoneThunderCdRef.current - 1);
+        if (keystoneFrostCdRef.current > 0) keystoneFrostCdRef.current = Math.max(0, keystoneFrostCdRef.current - dtScale);
+        if (keystoneThunderCdRef.current > 0) keystoneThunderCdRef.current = Math.max(0, keystoneThunderCdRef.current - dtScale);
         if (!isMeditating && (namedSetSummaryRef.current.activeKeystones || []).some((k) => k.id === "ETERNAL_BLOOM")) {
-          eternalBloomTickRef.current += 1;
+          eternalBloomTickRef.current += dtScale;
           if (eternalBloomTickRef.current >= 180) {
             eternalBloomTickRef.current = 0;
             if (pHPRef.current > 0 && pHPRef.current < totalMaxHp) {
@@ -4918,7 +5371,7 @@ export default function CultivationCanvas({
 
         // Hộ Thể Chân Khí passive regen when in Huyền Vũ Stance
         if (!isMeditating && combatStanceRef.current === "HUYEN_VU" && qiBarrierRef.current < maxQiBarrier) {
-          qiBarrierRegenTickRef.current += 1;
+          qiBarrierRegenTickRef.current += dtScale;
           if (qiBarrierRegenTickRef.current >= 60) {
             qiBarrierRegenTickRef.current = 0;
             grantQiBarrier(Math.max(4, Math.round(maxQiBarrier * 0.04)));
@@ -4927,14 +5380,18 @@ export default function CultivationCanvas({
 
         // Active Cultivation Map Environmental Field Mechanics (Địa Lợi)
         if (!isMeditating) {
-          mapFieldTimerRef.current += 1;
+          mapFieldTimerRef.current += dtScale;
           const mapIdNow = activeMapRef.current.id;
-          if (mapIdNow === "FOREST" && mapFieldTimerRef.current % 120 === 0 && pHPRef.current < totalMaxHp) {
-            const forestHeal = Math.max(4, Math.round(totalMaxHp * 0.015));
-            pHPRef.current = Math.min(totalMaxHp, pHPRef.current + forestHeal);
-            setPhp(pHPRef.current);
-            addFloatingText(playerXRef.current + playerWidth / 2, playerYRef.current - 26, `🌿 +${forestHeal} HP (Sinh Cơ)`, "#34d399", 10);
-          } else if (mapIdNow === "MEDITATION" && mapFieldTimerRef.current % 120 === 0) {
+          if (mapIdNow === "FOREST" && mapFieldTimerRef.current >= 120) {
+            mapFieldTimerRef.current -= 120;
+            if (pHPRef.current < totalMaxHp) {
+              const forestHeal = Math.max(4, Math.round(totalMaxHp * 0.015));
+              pHPRef.current = Math.min(totalMaxHp, pHPRef.current + forestHeal);
+              setPhp(pHPRef.current);
+              addFloatingText(playerXRef.current + playerWidth / 2, playerYRef.current - 26, `🌿 +${forestHeal} HP (Sinh Cơ)`, "#34d399", 10);
+            }
+          } else if (mapIdNow === "MEDITATION" && mapFieldTimerRef.current >= 120) {
+            mapFieldTimerRef.current -= 120;
             if (pMPRef.current < totalMaxMp) {
               const medMp = Math.max(2, Math.round(totalMaxMp * 0.025));
               pMPRef.current = Math.min(totalMaxMp, pMPRef.current + medMp);
@@ -4955,11 +5412,13 @@ export default function CultivationCanvas({
               addFloatingText(strikeTarget.x + strikeTarget.width / 2, strikeTarget.y - 44, `⚡ THIÊN LÔI GIÁNG THẾ! -${thunderDmg}`, "#d8b4fe", 13, true);
               soundEffects.playThunder();
             }
+          } else if (mapIdNow !== "FOREST" && mapIdNow !== "MEDITATION" && mapIdNow !== "THUNDER" && mapFieldTimerRef.current >= 600) {
+            mapFieldTimerRef.current = 0;
           }
         }
 
-        // Throttled Tactical Dock Telemetry Sync (every ~15 frames)
-        telemetrySyncCounterRef.current += 1;
+        // Throttled Tactical Dock Telemetry Sync (every ~0.25s)
+        telemetrySyncCounterRef.current += dtScale;
         if (telemetrySyncCounterRef.current >= 15) {
           telemetrySyncCounterRef.current = 0;
           const snapNow = Date.now();
@@ -5024,11 +5483,11 @@ export default function CultivationCanvas({
 
         // Combo decay tick decrement
         if (comboCountRef.current > 0) {
-          comboTimerRef.current = Math.max(0, comboTimerRef.current - 1);
-          setComboTimer(comboTimerRef.current);
+          comboTimerRef.current = Math.max(0, comboTimerRef.current - dtScale);
           if (comboTimerRef.current <= 0) {
             comboCountRef.current = 0;
             setComboCount(0);
+            setComboTimer(0);
           }
         }
 
@@ -5095,8 +5554,8 @@ export default function CultivationCanvas({
                 handleDashAction();
               }
 
-              // Auto Skill / Attack Execution Tick (throttled every 10 frames ~ 160ms)
-              autoCombatTickRef.current = (autoCombatTickRef.current || 0) + 1;
+              // Auto Skill / Attack Execution Tick (throttled every ~160ms)
+              autoCombatTickRef.current = (autoCombatTickRef.current || 0) + dtScale;
               if (autoCombatTickRef.current >= 10) {
                 autoCombatTickRef.current = 0;
 
@@ -5135,23 +5594,21 @@ export default function CultivationCanvas({
           }
         }
 
-        // Stamina consumption & recovery (Trung Dung stance +20% regen)
+        // Stamina consumption & recovery (HUD React state synced at 10Hz below)
         if (moveX !== 0 && !isMeditating && dashActiveRef.current === 0) {
           if (staminaRef.current > 0) {
-            staminaRef.current = Math.max(0, staminaRef.current - 0.15);
-            setStamina(Math.round(staminaRef.current));
+            staminaRef.current = Math.max(0, staminaRef.current - 0.15 * dtScale);
           }
         } else {
           if (staminaRef.current < maxStamina) {
             const stanceStaminaMult = combatStanceRef.current === "TRUNG_DUNG" ? 1.2 : 1.0;
-            staminaRef.current = Math.min(maxStamina, staminaRef.current + 0.4 * stanceStaminaMult);
-            setStamina(Math.round(staminaRef.current));
+            staminaRef.current = Math.min(maxStamina, staminaRef.current + 0.4 * stanceStaminaMult * dtScale);
           }
         }
 
         // Buff Atk timer update
         if (buffAtkTimerRef.current > 0) {
-          buffAtkTimerRef.current--;
+          buffAtkTimerRef.current = Math.max(0, buffAtkTimerRef.current - dtScale);
           if (buffAtkTimerRef.current <= 0) {
             setIsAtkBuffActive(false);
           }
@@ -5163,7 +5620,7 @@ export default function CultivationCanvas({
         let speed = (staminaRef.current > 0 ? 4.2 : 2.0) * gearSpeedMult * (1 + (talentBonuses.moveSpeedBonusPercent || 0) / 100) * mountSpeedMult;
         if (dashActiveRef.current > 0) {
           speed = 12;
-          dashActiveRef.current--;
+          dashActiveRef.current = Math.max(0, dashActiveRef.current - dtScale);
           
           // Dash Ghost trail particle in Elemental Resonance color
           const dashElemColor = dominantResonance?.color || {
@@ -5174,7 +5631,7 @@ export default function CultivationCanvas({
             THO: "#f97316"
           }[currentLinhCan.element] || "#fbbf24";
 
-          particlesRef.current.push({
+          pushParticle({
             x: playerXRef.current + playerWidth / 2 + (Math.random() - 0.5) * 8,
             y: playerYRef.current + playerHeight / 2 + (Math.random() - 0.5) * 8,
             vx: -playerFacingRef.current * (1 + Math.random() * 2),
@@ -5188,15 +5645,15 @@ export default function CultivationCanvas({
         }
 
         if (!isMeditating) {
-          playerXRef.current += moveX * speed;
+          playerXRef.current += moveX * speed * dtScale;
 
           // Gallop particles when mounted
-          if (isMountedRef.current && moveX !== 0 && Math.random() < 0.35) {
+          if (isMountedRef.current && moveX !== 0 && Math.random() < 0.35 * dtScale) {
             addVisualParticles(playerXRef.current + playerWidth / 2, groundY + 14, "#fef08a", "dust", 2, 1.3);
           }
 
           // Trailing particle effects that follow the character's movement, with colors matching the current Elemental Resonance aura
-          if (moveX !== 0 || dashActiveRef.current > 0) {
+          if ((moveX !== 0 || dashActiveRef.current > 0) && Math.random() < dtScale) {
             // Elemental Resonance Color Palette (dynamic based on active resonance or base linh can)
             const activeResonanceElement = dominantResonance?.element || currentLinhCan.element;
             const resonanceTrailPalettes: Record<ElementType, string[]> = {
@@ -5226,7 +5683,7 @@ export default function CultivationCanvas({
                 : "earth";
 
             // Spawn movement trailing particle
-            particlesRef.current.push({
+            pushParticle({
               x: playerXRef.current + playerWidth / 2 - (moveX || playerFacingRef.current) * 10 + (Math.random() - 0.5) * 14,
               y: playerYRef.current + playerHeight - 4 + (Math.random() - 0.5) * 8,
               vx: -(moveX || playerFacingRef.current) * (0.8 + Math.random() * 1.8) + (Math.random() - 0.5) * 0.6,
@@ -5240,7 +5697,7 @@ export default function CultivationCanvas({
 
             // Extra radiant resonance shimmer motes when an Elemental Resonance tier is active
             if (dominantResonance?.activeTier && Math.random() < 0.5) {
-              particlesRef.current.push({
+              pushParticle({
                 x: playerXRef.current + playerWidth / 2 + (Math.random() - 0.5) * (playerWidth + 12),
                 y: playerYRef.current + playerHeight / 2 + (Math.random() - 0.5) * playerHeight,
                 vx: -(moveX || playerFacingRef.current) * 0.5 + (Math.random() - 0.5) * 0.8,
@@ -5255,24 +5712,28 @@ export default function CultivationCanvas({
           }
         }
 
-        // Constrain player to screens borders
+        // Constrain player to logical arena borders
         if (playerXRef.current < 10) playerXRef.current = 10;
-        if (playerXRef.current > canvas.width - playerWidth - 10) {
-          playerXRef.current = canvas.width - playerWidth - 10;
+        if (playerXRef.current > LOGICAL_WIDTH - playerWidth - 10) {
+          playerXRef.current = LOGICAL_WIDTH - playerWidth - 10;
         }
 
         const currentCenterX = playerXRef.current + playerWidth / 2;
         const currentCenterY = playerYRef.current + playerHeight / 2;
 
-        // Hardware-accelerated 60fps positioning of DOM overlay elements
+        // Percentage positioning of DOM overlay elements inside responsive 16:9 arena
+        const centerPctX = `${(currentCenterX / LOGICAL_WIDTH) * 100}%`;
         if (playerAuraRef.current) {
-          playerAuraRef.current.style.transform = `translate3d(${currentCenterX}px, ${currentCenterY + 4}px, 0)`;
+          playerAuraRef.current.style.left = centerPctX;
+          playerAuraRef.current.style.top = `${((currentCenterY + 4) / LOGICAL_HEIGHT) * 100}%`;
         }
         if (playerCombatParticlesRef.current) {
-          playerCombatParticlesRef.current.style.transform = `translate3d(${currentCenterX}px, ${currentCenterY}px, 0)`;
+          playerCombatParticlesRef.current.style.left = centerPctX;
+          playerCombatParticlesRef.current.style.top = `${(currentCenterY / LOGICAL_HEIGHT) * 100}%`;
         }
         if (playerFloorDecalRef.current) {
-          playerFloorDecalRef.current.style.transform = `translate3d(${currentCenterX}px, ${groundY + 18}px, 0)`;
+          playerFloorDecalRef.current.style.left = centerPctX;
+          playerFloorDecalRef.current.style.top = `${((groundY + 18) / LOGICAL_HEIGHT) * 100}%`;
         }
 
         // Maintain combat status based on presence of active enemies or recent attacks
@@ -5683,9 +6144,9 @@ export default function CultivationCanvas({
           ctx.fillRect(mountX + playerWidth + 8, mountY + 18, 5, 3);
         }
 
-        // Draw Sprite
+          // Draw Sprite
         ctx.fillStyle = playerFlashHurtRef.current > 0 ? "#ef4444" : "#f1f5f9";
-        if (playerFlashHurtRef.current > 0) playerFlashHurtRef.current--;
+        if (playerFlashHurtRef.current > 0) playerFlashHurtRef.current = Math.max(0, playerFlashHurtRef.current - dtScale);
 
         // Player Box
         ctx.beginPath();
@@ -5717,7 +6178,7 @@ export default function CultivationCanvas({
         ctx.stroke();
 
         // Emit subtle ambient elemental particle glint off spiritual weapon tip
-        if (Math.random() < 0.25) {
+        if (Math.random() < 0.25 * dtScale) {
           addElementalParticles(wpnXEnd, wpnYEnd, currentLinhCan.element, 1, false, 0);
         }
 
@@ -5734,16 +6195,14 @@ export default function CultivationCanvas({
         ctx.fillText(subtitle, playerXRef.current + playerWidth / 2, playerYRef.current - 3);
 
         // Draw Golden/Cyan Guard & Perfect Parry Shield Dome when active
-        if (guardWindowRef.current > 0 || parryWindowRef.current > 0) {
-          const isPerfectWindow = parryWindowRef.current > 0;
+        if (guardWindowSecRef.current > 0 || parryWindowSecRef.current > 0) {
+          const isPerfectWindow = parryWindowSecRef.current > 0;
           const shieldCx = playerXRef.current + playerWidth / 2;
           const shieldCy = playerYRef.current + playerHeight / 2;
           const shieldRadius = isPerfectWindow ? 36 : 31;
           ctx.save();
           ctx.strokeStyle = isPerfectWindow ? "#fde047" : "#38bdf8";
           ctx.lineWidth = isPerfectWindow ? 3.5 : 2.2;
-          ctx.shadowColor = isPerfectWindow ? "#fbbf24" : "#0ea5e9";
-          ctx.shadowBlur = isPerfectWindow ? 18 : 10;
           ctx.fillStyle = isPerfectWindow ? "rgba(251, 191, 36, 0.16)" : "rgba(56, 189, 248, 0.12)";
           ctx.beginPath();
           ctx.arc(shieldCx, shieldCy, shieldRadius, 0, Math.PI * 2);
@@ -5756,7 +6215,6 @@ export default function CultivationCanvas({
           ctx.fillText(isPerfectWindow ? "⚡ PHẢN ĐÒN!" : "🛡️ HỘ THỂ", shieldCx, playerYRef.current - 26);
           ctx.restore();
         } else if (qiBarrierRef.current > 0) {
-          // Subtle Hộ Thể Chân Khí passive aura ring
           const barrierCx = playerXRef.current + playerWidth / 2;
           const barrierCy = playerYRef.current + playerHeight / 2;
           ctx.save();
@@ -5780,9 +6238,10 @@ export default function CultivationCanvas({
           const equippedPet = petSynergy.pet;
           const targetPetX = playerXRef.current + (playerFacingRef.current === 1 ? -28 : playerWidth + 16);
           const targetPetY = playerYRef.current - 12 + Math.sin(Date.now() / 220) * 6;
+          const petFollowAlpha = 1 - Math.pow(0.85, dtScale);
 
-          petXRef.current += (targetPetX - petXRef.current) * 0.15;
-          petYRef.current += (targetPetY - petYRef.current) * 0.15;
+          petXRef.current += (targetPetX - petXRef.current) * petFollowAlpha;
+          petYRef.current += (targetPetY - petYRef.current) * petFollowAlpha;
 
           // Pet Glowing Aura Radius
           const petGlow = ctx.createRadialGradient(
@@ -5798,12 +6257,9 @@ export default function CultivationCanvas({
 
           // Pet Core Orb
           ctx.fillStyle = equippedPet.color;
-          ctx.shadowColor = equippedPet.color;
-          ctx.shadowBlur = 12;
           ctx.beginPath();
           ctx.arc(petXRef.current, petYRef.current, 7, 0, Math.PI * 2);
           ctx.fill();
-          ctx.shadowBlur = 0;
 
           // Pet Emoji Companion
           const petEmoji = equippedPet.id === "pet_phoenix" ? "🦩" :
@@ -5814,15 +6270,14 @@ export default function CultivationCanvas({
           ctx.fillText(petEmoji, petXRef.current, petYRef.current + 3);
 
           // Continuous Elemental Particle Trail from pet and player
-          if (Math.random() < 0.65) {
+          if (Math.random() < 0.65 * dtScale) {
             const pType: Particle["type"] =
               equippedPet.element === ElementType.KIM ? "spark" :
               equippedPet.element === ElementType.MOC ? "leaf" :
               equippedPet.element === ElementType.THUY ? "ice" :
               equippedPet.element === ElementType.HOA ? "fire" : "earth";
 
-            // Pet trail particle
-            particlesRef.current.push({
+            pushParticle({
               x: petXRef.current + (Math.random() - 0.5) * 8,
               y: petYRef.current + (Math.random() - 0.5) * 8,
               vx: -playerFacingRef.current * (0.8 + Math.random() * 1.5),
@@ -5834,8 +6289,7 @@ export default function CultivationCanvas({
               type: pType
             });
 
-            // Player aura trail particle from pet synergy
-            particlesRef.current.push({
+            pushParticle({
               x: playerXRef.current + Math.random() * playerWidth,
               y: playerYRef.current + playerHeight - 6 + (Math.random() - 0.5) * 8,
               vx: (Math.random() - 0.5) * 1.2,
@@ -5850,7 +6304,7 @@ export default function CultivationCanvas({
 
           // Linh Thú Hợp Kích (Spirit Pet Active Assist Strike every ~3.5s)
           if (!isMeditating && enemiesRef.current.length > 0) {
-            petAssistTimerRef.current += 1;
+            petAssistTimerRef.current += dtScale;
             if (petAssistTimerRef.current >= 210) {
               let nearestTarget: Enemy | null = null;
               let minDist = Infinity;
@@ -5899,7 +6353,7 @@ export default function CultivationCanvas({
             if (companionCooldownsRef.current[comp.id] === undefined) {
               companionCooldownsRef.current[comp.id] = 90 + cIdx * 100;
             }
-            companionCooldownsRef.current[comp.id] -= 1;
+            companionCooldownsRef.current[comp.id] -= dtScale;
 
             if (companionCooldownsRef.current[comp.id] <= 0) {
               let nearestTarget: Enemy | null = null;
@@ -5990,33 +6444,34 @@ export default function CultivationCanvas({
         ctx.fillStyle = "#ef4444";
         ctx.font = "bold 18px Courier New, monospace";
         ctx.textAlign = "center";
-        ctx.fillText("💀 HỒN PHI PHÁCH TÁN 💀", canvas.width / 2, 120);
+        ctx.fillText("💀 HỒN PHI PHÁCH TÁN 💀", LOGICAL_WIDTH / 2, 120);
 
         ctx.fillStyle = "#94a3b8";
         ctx.font = "12px Inter, sans-serif";
-        ctx.fillText("Nhấn nút Hồi Phục bên dưới để tiếp tục Luyện Công", canvas.width / 2, 145);
+        ctx.fillText("Nhấn nút Hồi Phục bên dưới để tiếp tục Luyện Công", LOGICAL_WIDTH / 2, 145);
       }
 
       // ------------------ PROJECTILES PHYSICS ------------------
-      projectilesRef.current.forEach((proj, idx) => {
-        proj.x += proj.vx;
-        proj.y += proj.vy;
+      for (let idx = projectilesRef.current.length - 1; idx >= 0; idx--) {
+        const proj = projectilesRef.current[idx];
+        proj.x += proj.vx * dtScale;
+        proj.y += proj.vy * dtScale;
 
         // Draw Trail
         ctx.fillStyle = proj.trailColor;
         ctx.beginPath();
-        ctx.arc(proj.x - proj.vx * 1.5, proj.y, proj.radius - 2, 0, Math.PI * 2);
+        ctx.arc(proj.x - proj.vx * 1.5, proj.y, Math.max(1, proj.radius - 2), 0, Math.PI * 2);
         ctx.fill();
 
         // Spawn dynamic, floating elemental trail particles as projectiles travel
-        if (Math.random() < 0.35) {
+        if (Math.random() < 0.35 * dtScale) {
           const projType: Particle["type"] =
             proj.element === ElementType.KIM ? "spark" :
             proj.element === ElementType.MOC ? "leaf" :
             proj.element === ElementType.THUY ? "ice" :
             proj.element === ElementType.HOA ? "fire" : "earth";
 
-          particlesRef.current.push({
+          pushParticle({
             x: proj.x - proj.vx * 0.5,
             y: proj.y + (Math.random() - 0.5) * 6,
             vx: -proj.vx * 0.15 + (Math.random() - 0.5) * 0.5,
@@ -6047,14 +6502,16 @@ export default function CultivationCanvas({
             proj.y >= playerYRef.current &&
             proj.y <= playerYRef.current + playerHeight
           ) {
-            // Remove proj
-            projectilesRef.current.splice(idx, 1);
+            swapPopAt(projectilesRef.current, idx);
 
             // 1. Perfect Parry reflects projectile & grants Guaranteed Crit!
-            if (parryWindowRef.current > 0) {
+            if (parryWindowSecRef.current > 0) {
               soundEffects.playParry();
-              parryWindowRef.current = 0;
-              guardWindowRef.current = 0;
+              parryWindowSecRef.current = 0;
+              guardWindowSecRef.current = 0;
+              if (buildAffixesRef.current.parryCounterCritPct > 0) {
+                parryCritSurgeSecRef.current = 4.0;
+              }
               setParryVisualState("NONE");
               guaranteedCritRef.current = true;
               setIsGuaranteedCritReady(true);
@@ -6085,7 +6542,7 @@ export default function CultivationCanvas({
                 trailColor: "rgba(251, 191, 36, 0.45)",
               });
 
-              screenShakeRef.current = Math.max(screenShakeRef.current, 16);
+              applyScreenShake(7);
               addFloorRipple(playerXRef.current + playerWidth / 2, groundY + 18, "#fbbf24", 95);
               addVisualParticles(proj.x, proj.y, "#fde047", "spark", 18, 5);
               addFloatingText(playerXRef.current + playerWidth / 2, playerYRef.current - 26, "⚡ PHẢN KIẾM TUYỆT ĐỐI!", "#fde047", 15, true, "#f59e0b");
@@ -6135,7 +6592,7 @@ export default function CultivationCanvas({
                 }
 
                 // Iron Guard reduces incoming damage by 65% and preserves combo
-                const isGuarded = guardWindowRef.current > 0;
+                const isGuarded = guardWindowSecRef.current > 0;
                 if (isGuarded) {
                   absorbed = Math.max(1, Math.round(absorbed * 0.35));
                   soundEffects.playGuard();
@@ -6163,7 +6620,7 @@ export default function CultivationCanvas({
                     }
                   }
 
-                  screenShakeRef.current = isGuarded ? 3 : 6;
+                  applyScreenShake(isGuarded ? 2 : 5, "set");
 
                   addFloatingText(
                     playerXRef.current + playerWidth / 2,
@@ -6175,12 +6632,14 @@ export default function CultivationCanvas({
                 }
               }
             }
+            continue;
           }
         } else {
           // Hits Enemies
           let projConsumed = false;
-          enemiesRef.current.forEach((enemy) => {
-            if (projConsumed || enemy.hp <= 0 || enemy.isDead) return;
+          for (let eIdx = 0; eIdx < enemiesRef.current.length; eIdx++) {
+            const enemy = enemiesRef.current[eIdx];
+            if (enemy.hp <= 0 || enemy.isDead) continue;
             if (
               proj.x >= enemy.x &&
               proj.x <= enemy.x + enemy.width &&
@@ -6188,39 +6647,41 @@ export default function CultivationCanvas({
               proj.y <= enemy.y + enemy.height
             ) {
               projConsumed = true;
-              projectilesRef.current.splice(idx, 1);
+              swapPopAt(projectilesRef.current, idx);
 
               dealDamageToEnemy(enemy, proj.damage, true, proj.element);
-              
+
               const projImpactType: Particle["type"] =
                 proj.element === ElementType.KIM ? "spark" :
                 proj.element === ElementType.MOC ? "leaf" :
                 proj.element === ElementType.THUY ? "ice" :
                 proj.element === ElementType.HOA ? "fire" : "earth";
               addVisualParticles(proj.x, proj.y, proj.color, projImpactType, 12, 3.5);
+              break;
             }
-          });
+          }
+          if (projConsumed) continue;
         }
 
         // Out of bounds or expired duration remove
         if (proj.duration !== undefined) {
-          proj.duration--;
+          proj.duration -= dtScale;
         }
         if (
           proj.x < -100 ||
-          proj.x > canvas.width + 100 ||
+          proj.x > LOGICAL_WIDTH + 100 ||
           proj.y < -80 ||
-          proj.y > canvas.height + 80 ||
+          proj.y > LOGICAL_HEIGHT + 80 ||
           (proj.duration !== undefined && proj.duration <= 0)
         ) {
-          projectilesRef.current.splice(idx, 1);
+          swapPopAt(projectilesRef.current, idx);
         }
-      });
+      }
 
       // ------------------ GROUND HAZARD TELEGRAPHS (BOSS / ELITE AOE ZONES) ------------------
       for (let hIdx = groundHazardsRef.current.length - 1; hIdx >= 0; hIdx--) {
         const hz = groundHazardsRef.current[hIdx];
-        hz.chargeFrames--;
+        hz.chargeFrames -= dtScale;
         const progress = Math.max(0, 1 - hz.chargeFrames / (hz.maxChargeFrames || 1));
 
         // Draw telegraph danger circle on ground
@@ -6247,7 +6708,7 @@ export default function CultivationCanvas({
 
         if (hz.chargeFrames <= 0) {
           // Eruption visuals
-          screenShakeRef.current = Math.max(screenShakeRef.current, 14);
+          applyScreenShake(7);
           addVisualParticles(hz.x, hz.y - 12, "#f43f5e", "fire", 22, 5.2);
           addFloorRipple(hz.x, hz.y, "#f43f5e", hz.radius * 1.2);
           soundEffects.playFire();
@@ -6260,10 +6721,13 @@ export default function CultivationCanvas({
             immortalInvulRef.current === 0 &&
             Math.abs(playerCx - hz.x) <= hz.radius + playerWidth * 0.3
           ) {
-            if (parryWindowRef.current > 0) {
+            if (parryWindowSecRef.current > 0) {
               soundEffects.playParry();
-              parryWindowRef.current = 0;
-              guardWindowRef.current = 0;
+              parryWindowSecRef.current = 0;
+              guardWindowSecRef.current = 0;
+              if (buildAffixesRef.current.parryCounterCritPct > 0) {
+                parryCritSurgeSecRef.current = 4.0;
+              }
               setParryVisualState("NONE");
               guaranteedCritRef.current = true;
               setIsGuaranteedCritReady(true);
@@ -6278,7 +6742,7 @@ export default function CultivationCanvas({
                 setPhp(pHPRef.current);
                 addFloatingText(playerCx, playerYRef.current - 48, `🛡️ Huyền Vũ +${parryHeal} HP`, "#38bdf8", 12);
               }
-              addFloatingText(playerCx, playerYRef.current - 30, "⚡ PHẢN THIÊN KIẾP!", "#fde047", 15, true);
+              addFloatingText(playerCx, playerYRef.current - 30, "⚡ PHẢN THIÊN KIẾM!", "#fde047", 15, true);
             } else {
               let absorbed = Math.max(1, hz.damage - Math.round(totalDef * 0.35));
               if (combatStanceRef.current === "HUYEN_VU") {
@@ -6286,7 +6750,7 @@ export default function CultivationCanvas({
               }
               const mienStPct = Math.min(60, Math.max(0, charSheet.specialOptions.mienSatThuongPct || 0));
               if (mienStPct > 0) absorbed = Math.max(1, Math.round(absorbed * (1 - mienStPct / 100)));
-              const isGuarded = guardWindowRef.current > 0;
+              const isGuarded = guardWindowSecRef.current > 0;
               if (isGuarded) {
                 absorbed = Math.max(1, Math.round(absorbed * 0.35));
                 soundEffects.playGuard();
@@ -6306,13 +6770,13 @@ export default function CultivationCanvas({
               }
             }
           }
-          groundHazardsRef.current.splice(hIdx, 1);
+          swapPopAt(groundHazardsRef.current, hIdx);
         }
       }
 
       // ------------------ BATTLEFIELD SHRINES (LINH ĐÀN CHIẾN TRƯỜNG) ------------------
       if (!isMeditating && pHPRef.current > 0) {
-        shrineSpawnTimerRef.current = Math.max(0, shrineSpawnTimerRef.current - 1);
+        shrineSpawnTimerRef.current = Math.max(0, shrineSpawnTimerRef.current - dtScale);
         if (shrineSpawnTimerRef.current <= 0 && shrinesRef.current.length === 0) {
           shrineSpawnTimerRef.current = 1400;
           const kinds: Array<{ kind: BattlefieldShrine["kind"]; label: string; color: string; icon: string }> = [
@@ -6336,9 +6800,9 @@ export default function CultivationCanvas({
 
       for (let sIdx = shrinesRef.current.length - 1; sIdx >= 0; sIdx--) {
         const sh = shrinesRef.current[sIdx];
-        sh.ttlFrames--;
+        sh.ttlFrames -= dtScale;
         if (sh.ttlFrames <= 0) {
-          shrinesRef.current.splice(sIdx, 1);
+          swapPopAt(shrinesRef.current, sIdx);
           continue;
         }
 
@@ -6384,7 +6848,7 @@ export default function CultivationCanvas({
             addFloatingText(sh.x, sh.y - 36, `💧 LINH TUYỀN: +${healHp} HP & +${healMp} MP!`, "#34d399", 15, true);
           } else {
             addFloatingText(sh.x, sh.y - 36, "⚡ LÔI CỔ CHẤN THIÊN!", "#38bdf8", 16, true);
-            screenShakeRef.current = 12;
+            applyScreenShake(6, "set");
             enemiesRef.current.forEach((en) => {
               if (en.hp > 0) {
                 dealDamageToEnemy(en, Math.round(totalAtk * 2.4), true, ElementType.KIM);
@@ -6394,17 +6858,18 @@ export default function CultivationCanvas({
           }
 
           combatSyncManager.addLog("INFO", "Linh Đàn", `Kích hoạt ${sh.label}!`);
-          shrinesRef.current.splice(sIdx, 1);
+          swapPopAt(shrinesRef.current, sIdx);
         }
       }
 
       // ------------------ ENEMIES PHYSICS & RENDER ------------------
+      let frameBossHp: number | null = null;
       for (let idx = enemiesRef.current.length - 1; idx >= 0; idx--) {
         const enemy = enemiesRef.current[idx];
 
         if (enemy.hp <= 0) {
           handleEnemyDeath(enemy);
-          enemiesRef.current.splice(idx, 1);
+          swapPopAt(enemiesRef.current, idx);
           continue;
         }
 
@@ -6416,28 +6881,53 @@ export default function CultivationCanvas({
           enemy.baseSpeed = enemy.speed || 0.8;
         }
 
-        // Boss Phase 2 Enrage (<50% HP)
-        if (enemy.isBoss && !enemy.enraged && enemy.hp <= enemy.maxHp * 0.5) {
-          enemy.enraged = true;
-          enemy.baseSpeed = (enemy.baseSpeed || 0.8) * 1.3;
-          enemy.atk = Math.round(enemy.atk * 1.25);
-          screenShakeRef.current = 24;
-          soundEffects.playBreakthrough();
-          addVisualParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, "#f43f5e", "fire", 30, 5.5);
-          addFloatingText(enemy.x + enemy.width / 2, enemy.y - 44, "🔥 YÊU VƯƠNG CUỒNG NỘ (GIAI ĐOẠN 2)!", "#f43f5e", 16, true, "#e11d48");
+        // Boss 3-Phase Transitions: Phase 2 (<= 65% HP) & Phase 3 Enrage (<= 30% HP)
+        if (enemy.isBoss) {
+          const currentPhase = enemy.bossPhase || 1;
+          if (currentPhase < 2 && enemy.hp <= enemy.maxHp * 0.65) {
+            enemy.bossPhase = 2;
+            enemy.baseSpeed = (enemy.baseSpeed || 0.8) * 1.15;
+            applyScreenShake(7, "set");
+            soundEffects.playBreakthrough();
+            addFloatingText(enemy.x + enemy.width / 2, enemy.y - 44, "⚡ YÊU VƯƠNG THỨC TỈNH (GIAI ĐOẠN 2)!", "#fbbf24", 15, true);
+            const pxCenter = playerXRef.current + playerWidth / 2;
+            [-65, 65].forEach((offset) => {
+              groundHazardsRef.current.push({
+                id: `hz_p2_${Date.now()}_${offset}_${Math.random()}`,
+                x: Math.max(60, Math.min(LOGICAL_WIDTH - 60, pxCenter + offset)),
+                y: groundY + 14,
+                radius: 56,
+                chargeFrames: 72,
+                maxChargeFrames: 72,
+                damage: Math.round(enemy.atk * 1.4),
+                element: enemy.element,
+                sourceName: enemy.name,
+              });
+            });
+          }
+          if ((!enemy.enraged || currentPhase < 3) && enemy.hp <= enemy.maxHp * 0.3) {
+            enemy.bossPhase = 3;
+            enemy.enraged = true;
+            enemy.baseSpeed = (enemy.baseSpeed || 0.8) * 1.3;
+            enemy.atk = Math.round(enemy.atk * 1.25);
+            applyScreenShake(9, "set");
+            soundEffects.playBreakthrough();
+            addVisualParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, "#f43f5e", "fire", 30, 5.5);
+            addFloatingText(enemy.x + enemy.width / 2, enemy.y - 44, "🔥 YÊU VƯƠNG CUỒNG NỘ (GIAI ĐOẠN 3)!", "#f43f5e", 16, true, "#e11d48");
+          }
         }
 
         // Decrement vulnerable & legacy status timers
         if (enemy.vulnerableTimer && enemy.vulnerableTimer > 0) {
-          enemy.vulnerableTimer--;
+          enemy.vulnerableTimer = Math.max(0, enemy.vulnerableTimer - dtScale);
         }
 
         // Decrement legacy status timers
         if (enemy.frozenTimer && enemy.frozenTimer > 0) {
-          enemy.frozenTimer--;
+          enemy.frozenTimer = Math.max(0, enemy.frozenTimer - dtScale);
         }
         if (enemy.stunnedTimer && enemy.stunnedTimer > 0) {
-          enemy.stunnedTimer--;
+          enemy.stunnedTimer = Math.max(0, enemy.stunnedTimer - dtScale);
         }
 
         // --- STATUS EFFECT TICK PROCESSING (Burn, Freeze, Shock, Root, Bleed) ---
@@ -6451,13 +6941,13 @@ export default function CultivationCanvas({
         // 1. Process Burn (Hỏa DoT, -20% Atk)
         if (enemy.debuffs.burn) {
           const burn = enemy.debuffs.burn;
-          burn.duration--;
-          burn.tickTimer = (burn.tickTimer || 0) + 1;
+          burn.duration -= dtScale;
+          burn.tickTimer = (burn.tickTimer || 0) + dtScale;
           isBurned = true;
 
           // Tick DoT damage every 30 frames (~0.5s)
           if (burn.tickTimer >= 30) {
-            burn.tickTimer = 0;
+            burn.tickTimer -= 30;
             const burnDmg = Math.max(1, Math.round(burn.damagePerTick || 5));
             enemy.hp = Math.max(0, enemy.hp - burnDmg);
             enemy.isHurt = 4;
@@ -6481,11 +6971,11 @@ export default function CultivationCanvas({
         // 2. Process Freeze (Thủy Immobilization)
         if (enemy.debuffs.freeze) {
           const freeze = enemy.debuffs.freeze;
-          freeze.duration--;
+          freeze.duration -= dtScale;
           isFrozenDebuff = true;
           currentEffectiveSpeed = 0; // Frozen solid
 
-          if (Math.random() < 0.22) {
+          if (Math.random() < 0.22 * dtScale) {
             addVisualParticles(
               enemy.x + Math.random() * enemy.width,
               enemy.y + Math.random() * enemy.height,
@@ -6504,13 +6994,13 @@ export default function CultivationCanvas({
         // 3. Process Shock (Lôi / Kim Jolts & Chain Lightning)
         if (enemy.debuffs.shock) {
           const shock = enemy.debuffs.shock;
-          shock.duration--;
-          shock.tickTimer = (shock.tickTimer || 0) + 1;
+          shock.duration -= dtScale;
+          shock.tickTimer = (shock.tickTimer || 0) + dtScale;
           isShocked = true;
 
           // Shock electric jolt tick every 45 frames
           if (shock.tickTimer >= 45) {
-            shock.tickTimer = 0;
+            shock.tickTimer -= 45;
             const shockDmg = Math.max(1, Math.round(shock.damagePerTick || 6));
             enemy.hp = Math.max(0, enemy.hp - shockDmg);
             enemy.isHurt = 6;
@@ -6549,11 +7039,11 @@ export default function CultivationCanvas({
         // 4. Process Root (Mộc / Thổ Entanglement)
         if (enemy.debuffs.root) {
           const root = enemy.debuffs.root;
-          root.duration--;
+          root.duration -= dtScale;
           isRooted = true;
           currentEffectiveSpeed = 0; // Anchored to the ground
 
-          if (Math.random() < 0.2) {
+          if (Math.random() < 0.2 * dtScale) {
             addVisualParticles(
               enemy.x + Math.random() * enemy.width,
               groundY,
@@ -6572,13 +7062,13 @@ export default function CultivationCanvas({
         // 5. Process Bleed (Kim / Physical Hemorrhage)
         if (enemy.debuffs.bleed) {
           const bleed = enemy.debuffs.bleed;
-          bleed.duration--;
-          bleed.tickTimer = (bleed.tickTimer || 0) + 1;
+          bleed.duration -= dtScale;
+          bleed.tickTimer = (bleed.tickTimer || 0) + dtScale;
           isBleeding = true;
 
           // Tick Bleed every 30 frames (~0.5s)
           if (bleed.tickTimer >= 30) {
-            bleed.tickTimer = 0;
+            bleed.tickTimer -= 30;
             const stacks = bleed.stacks || 1;
             const moveAmp = (currentEffectiveSpeed > 0 && !isFrozenDebuff && !isRooted) ? 1.5 : 1.0;
             const bleedDmg = Math.max(1, Math.round((bleed.damagePerTick || 5) * stacks * moveAmp));
@@ -6605,7 +7095,7 @@ export default function CultivationCanvas({
         // Check if enemy died from Status Effect DoT
         if (enemy.hp <= 0) {
           handleEnemyDeath(enemy);
-          enemiesRef.current.splice(idx, 1);
+          swapPopAt(enemiesRef.current, idx);
           continue;
         }
 
@@ -6625,7 +7115,7 @@ export default function CultivationCanvas({
 
         // AI movement towards player
         if (pHPRef.current > 0 && !isMeditating && !isImmobilized) {
-          enemy.x += dir * enemy.speed;
+          enemy.x += dir * enemy.speed * dtScale;
 
           // Melee collision attack
           if (
@@ -6634,12 +7124,15 @@ export default function CultivationCanvas({
             immortalInvulRef.current === 0
           ) {
             // Apply contact damage tick periodically or simple strike
-            if (Math.random() < 0.02) {
+            if (Math.random() < 0.02 * dtScale) {
               // 1. Check Perfect Parry Window first
-              if (parryWindowRef.current > 0) {
+              if (parryWindowSecRef.current > 0) {
                 soundEffects.playParry();
-                parryWindowRef.current = 0;
-                guardWindowRef.current = 0;
+                parryWindowSecRef.current = 0;
+                guardWindowSecRef.current = 0;
+                if (buildAffixesRef.current.parryCounterCritPct > 0) {
+                  parryCritSurgeSecRef.current = 4.0;
+                }
                 setParryVisualState("NONE");
                 guaranteedCritRef.current = true;
                 setIsGuaranteedCritReady(true);
@@ -6719,7 +7212,7 @@ export default function CultivationCanvas({
                   }
 
                   // Normal Guard Window reduces damage by 65%, preserves combo & deals riposte
-                  const isGuarded = guardWindowRef.current > 0;
+                  const isGuarded = guardWindowSecRef.current > 0;
                   if (isGuarded) {
                     absorbed = Math.max(1, Math.round(absorbed * 0.35));
                     soundEffects.playGuard();
@@ -6783,29 +7276,41 @@ export default function CultivationCanvas({
             }
           }
 
-          // Boss AoE Ground Hazard Telegraph Spawner
+          // Boss AoE Ground Hazard Telegraph Spawner (scales across 3 phases)
           if (enemy.isBoss) {
-            enemy.specialAttackTimer = (enemy.specialAttackTimer || 0) + 1;
-            const hazardThreshold = enemy.enraged ? 210 : 300;
+            enemy.specialAttackTimer = (enemy.specialAttackTimer || 0) + dtScale;
+            const bossPhase = enemy.bossPhase || 1;
+            const hazardThreshold = bossPhase === 3 ? 190 : bossPhase === 2 ? 240 : 300;
             if (enemy.specialAttackTimer >= hazardThreshold) {
               enemy.specialAttackTimer = 0;
-              groundHazardsRef.current.push({
-                id: `hz_${Date.now()}_${Math.random()}`,
-                x: Math.max(60, Math.min((canvas?.width || 800) - 60, playerXRef.current + playerWidth / 2)),
-                y: groundY + 14,
-                radius: enemy.enraged ? 68 : 54,
-                chargeFrames: 75,
-                maxChargeFrames: 75,
-                damage: Math.round(enemy.atk * (enemy.enraged ? 1.65 : 1.35)),
-                element: enemy.element,
-                sourceName: enemy.name,
+              const pxCenter = playerXRef.current + playerWidth / 2;
+              const offsets = bossPhase === 3 ? [-85, 0, 85] : bossPhase === 2 ? [-45, 45] : [0];
+              offsets.forEach((offset) => {
+                groundHazardsRef.current.push({
+                  id: `hz_${Date.now()}_${offset}_${Math.random()}`,
+                  x: Math.max(60, Math.min(LOGICAL_WIDTH - 60, pxCenter + offset)),
+                  y: groundY + 14,
+                  radius: bossPhase === 3 ? 68 : 54,
+                  chargeFrames: 75,
+                  maxChargeFrames: 75,
+                  damage: Math.round(enemy.atk * (bossPhase === 3 ? 1.65 : bossPhase === 2 ? 1.48 : 1.35)),
+                  element: enemy.element,
+                  sourceName: enemy.name,
+                });
               });
             }
           }
 
           // Ranged attack shoot timer (paused if frozen/stunned)
-          enemy.shootTimer++;
-          const shootCap = enemy.isBoss && enemy.enraged ? 135 : enemy.affix === "SWIFT" ? 155 : 180;
+          enemy.shootTimer += dtScale;
+          const shootCap =
+            enemy.isBoss && enemy.enraged
+              ? 135
+              : enemy.role === "CASTER"
+              ? 125
+              : enemy.affix === "SWIFT"
+              ? 155
+              : 180;
           if (enemy.shootTimer > shootCap) {
             enemy.shootTimer = 0;
             const shootDir = dx > 0 ? 1 : -1;
@@ -6835,7 +7340,7 @@ export default function CultivationCanvas({
 
         // Draw Enemy box & traits
         ctx.fillStyle = enemy.isHurt > 0 ? "#ffffff" : enemy.isBoss ? (enemy.enraged ? "#4c0519" : "#1e1b4b") : enemy.isElite ? "#1e1b4b" : "#111827";
-        if (enemy.isHurt > 0) enemy.isHurt--;
+        if (enemy.isHurt > 0) enemy.isHurt = Math.max(0, enemy.isHurt - dtScale);
 
         ctx.strokeStyle = enemy.isBoss && enemy.enraged ? "#f43f5e" : enemy.isElite ? "#c084fc" : enemy.color;
         ctx.lineWidth = enemy.isBoss ? 3 : enemy.isElite ? 2.2 : 1.5;
@@ -6997,9 +7502,20 @@ export default function CultivationCanvas({
           labelColor = "#cbd5e1"; // Slate-300
         }
 
+        const roleTag =
+          enemy.role === "ASSASSIN"
+            ? "Sát Thủ"
+            : enemy.role === "CASTER"
+            ? "Pháp Sư"
+            : enemy.role === "WARDEN"
+            ? "Thiết Vệ"
+            : "Tiên Phong";
+
         // Boss overrides label text, but preserves colors
         if (enemy.isBoss) {
-          relationLabel = `👹 BOSS [${relationLabel}]`;
+          relationLabel = `👹 BOSS GĐ${enemy.bossPhase || 1} [${relationLabel}]`;
+        } else {
+          relationLabel = `${roleTag} · ${relationLabel}`;
         }
 
         // Draw Element label badge above monster head
@@ -7046,12 +7562,6 @@ export default function CultivationCanvas({
         const barX = enemy.x - 3;
         const barY = baseOffsetY - 5;
 
-        // Outer glow/shadow if weak (Vulnerable state)
-        if (showGlow) {
-          ctx.shadowColor = "#fbbf24";
-          ctx.shadowBlur = 6;
-        }
-
         // Draw background capsule
         ctx.fillStyle = "#090d16"; // dark slate background
         ctx.beginPath();
@@ -7060,14 +7570,10 @@ export default function CultivationCanvas({
 
         // Draw border
         ctx.strokeStyle = showGlow ? "#f59e0b" : "rgba(255, 255, 255, 0.15)";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = showGlow ? 1.5 : 1;
         ctx.beginPath();
         ctx.roundRect(barX, barY, barWidth, barHeight, 3);
         ctx.stroke();
-
-        if (showGlow) {
-          ctx.shadowBlur = 0; // reset shadow
-        }
 
         // Draw Filled HP portion
         const hpPct = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
@@ -7093,21 +7599,22 @@ export default function CultivationCanvas({
         ctx.font = enemy.isElite || enemy.isBoss ? "bold 9px Inter, sans-serif" : "9px Inter, sans-serif";
         ctx.fillText(enemy.name, enemy.x + enemy.width / 2, baseOffsetY + 6);
 
-        // Sync Boss health state visually to react header
+        // Capture Boss HP for throttled 10Hz HUD sync
         if (enemy.isBoss) {
-          setBossHp(enemy.hp);
+          frameBossHp = enemy.hp;
         }
       }
 
       // ------------------ PARTICLES RENDERING ------------------
-      particlesRef.current.forEach((part, idx) => {
-        part.x += part.vx;
-        part.y += part.vy;
-        part.life -= part.decay;
+      for (let idx = particlesRef.current.length - 1; idx >= 0; idx--) {
+        const part = particlesRef.current[idx];
+        part.x += part.vx * dtScale;
+        part.y += part.vy * dtScale;
+        part.life -= part.decay * dtScale;
 
         if (part.life <= 0) {
-          particlesRef.current.splice(idx, 1);
-          return;
+          swapPopAt(particlesRef.current, idx);
+          continue;
         }
 
         ctx.globalAlpha = part.life;
@@ -7177,8 +7684,6 @@ export default function CultivationCanvas({
           }
 
           ctx.strokeStyle = part.color;
-          ctx.shadowColor = "#38bdf8";
-          ctx.shadowBlur = 8;
           ctx.lineWidth = Math.max(0.8, part.size * 0.28);
           ctx.lineCap = "round";
 
@@ -7203,22 +7708,18 @@ export default function CultivationCanvas({
           ctx.fill();
           ctx.restore();
         } else if (part.type === "ember") {
-          // Floating rising fire ember with glowing hot core & upward motion flicker
+          // Floating rising fire ember with hot core
           ctx.save();
           const swayX = part.phase !== undefined ? Math.sin(part.phase + (1 - part.life) * 8) * 1.2 : 0;
           ctx.translate(part.x + swayX, part.y);
 
-          // Outer warm ember glow
           ctx.fillStyle = part.color;
-          ctx.shadowColor = "#f43f5e";
-          ctx.shadowBlur = 10;
           ctx.beginPath();
           ctx.arc(0, 0, part.size, 0, Math.PI * 2);
           ctx.fill();
 
           // Inner incandescent yellow-white core
           ctx.fillStyle = "#fef08a";
-          ctx.shadowBlur = 0;
           ctx.beginPath();
           ctx.arc(0, 0, part.size * 0.45, 0, Math.PI * 2);
           ctx.fill();
@@ -7232,15 +7733,15 @@ export default function CultivationCanvas({
         }
 
         ctx.globalAlpha = 1.0; // Reset
-      });
+      }
 
       // ------------------ SWORD SLASH ARCS & HIT IMPACT RENDERING ------------------
       for (let i = slashEffectsRef.current.length - 1; i >= 0; i--) {
         const effect = slashEffectsRef.current[i];
-        effect.life -= 1 / effect.maxLife;
+        effect.life -= (1 / effect.maxLife) * dtScale;
 
         if (effect.life <= 0) {
-          slashEffectsRef.current.splice(i, 1);
+          swapPopAt(slashEffectsRef.current, i);
           continue;
         }
 
@@ -7286,14 +7787,13 @@ export default function CultivationCanvas({
 
       // ------------------ SCREEN-WIDE ACTIVE SKILL VISUAL PARTICLE EFFECTS ------------------
       if (screenWideEffectsRef.current.length > 0) {
-        const now = Date.now();
         for (let eIdx = screenWideEffectsRef.current.length - 1; eIdx >= 0; eIdx--) {
           const effect = screenWideEffectsRef.current[eIdx];
-          effect.remainingFrames--;
+          effect.remainingFrames -= dtScale;
 
           const effectProgress = effect.remainingFrames / effect.totalDuration;
           if (effect.remainingFrames <= 0 || effect.particles.length === 0) {
-            screenWideEffectsRef.current.splice(eIdx, 1);
+            swapPopAt(screenWideEffectsRef.current, eIdx);
             continue;
           }
 
@@ -7303,20 +7803,20 @@ export default function CultivationCanvas({
             ctx.save();
             ctx.fillStyle = effect.tintColor;
             ctx.globalAlpha = tintAlpha;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
             ctx.restore();
           }
 
           // 2. Render and update each screen-wide particle
           for (let pIdx = effect.particles.length - 1; pIdx >= 0; pIdx--) {
             const p = effect.particles[pIdx];
-            p.x += p.vx;
-            p.y += p.vy;
-            p.rotation += p.rotSpeed;
-            p.life -= p.decay;
+            p.x += p.vx * dtScale;
+            p.y += p.vy * dtScale;
+            p.rotation += p.rotSpeed * dtScale;
+            p.life -= p.decay * dtScale;
 
             if (p.life <= 0) {
-              effect.particles.splice(pIdx, 1);
+              swapPopAt(effect.particles, pIdx);
               continue;
             }
 
@@ -7334,8 +7834,6 @@ export default function CultivationCanvas({
 
               // Petal shape using curves
               ctx.fillStyle = p.color;
-              ctx.shadowColor = p.glowColor || p.color;
-              ctx.shadowBlur = 6;
               ctx.beginPath();
               ctx.moveTo(0, -p.size);
               ctx.bezierCurveTo(p.size * 0.8, -p.size * 0.6, p.size * 0.8, p.size * 0.6, 0, p.size);
@@ -7532,16 +8030,18 @@ export default function CultivationCanvas({
       }
 
       // ------------------ FLOATING TEXTS RENDERING ------------------
-      floatingTextsRef.current.forEach((ft, idx) => {
-        ft.x += ft.vx;
-        ft.y += ft.vy;
-        ft.vy *= 0.93; // Smooth upward deceleration
-        ft.vx *= 0.93; // Sideways dampening
-        ft.life -= 0.022; // ~45 frames duration (~0.75s)
+      for (let idx = floatingTextsRef.current.length - 1; idx >= 0; idx--) {
+        const ft = floatingTextsRef.current[idx];
+        ft.x += ft.vx * dtScale;
+        ft.y += ft.vy * dtScale;
+        const ftDamp = Math.pow(0.93, dtScale);
+        ft.vy *= ftDamp; // Smooth upward deceleration
+        ft.vx *= ftDamp; // Sideways dampening
+        ft.life -= 0.022 * dtScale; // ~45 frames duration (~0.75s)
 
         if (ft.life <= 0) {
-          floatingTextsRef.current.splice(idx, 1);
-          return;
+          swapPopAt(floatingTextsRef.current, idx);
+          continue;
         }
 
         ctx.save();
@@ -7581,7 +8081,7 @@ export default function CultivationCanvas({
         ctx.fillText(ft.text, 0, 0);
 
         ctx.restore();
-      });
+      }
 
       // ------------------ GROUND ITEMS RENDERING & PICKUP ------------------
       const pCenterX = playerXRef.current + playerWidth / 2;
@@ -7589,7 +8089,7 @@ export default function CultivationCanvas({
 
       for (let i = groundItemsRef.current.length - 1; i >= 0; i--) {
         const item = groundItemsRef.current[i];
-        item.life--;
+        item.life -= dtScale;
 
         // Bounce animation
         const bounceY = Math.sin((now / 180) + item.bounceOffset) * 5;
@@ -7602,9 +8102,9 @@ export default function CultivationCanvas({
         const dist = Math.hypot(dx, dy);
 
         // Magnetic pull when close
-        if (dist < 85) {
-          item.x += (dx / dist) * 4;
-          item.y += (dy / dist) * 4;
+        if (dist < 85 && dist > 0.001) {
+          item.x += (dx / dist) * 4 * dtScale;
+          item.y += (dy / dist) * 4 * dtScale;
         }
 
         // Touch Pickup trigger
@@ -7617,7 +8117,7 @@ export default function CultivationCanvas({
               addVisualParticles(drawX, drawY, item.color, "gold", 8, 3);
             }
           }
-          groundItemsRef.current.splice(i, 1);
+          swapPopAt(groundItemsRef.current, i);
           continue;
         }
 
@@ -7636,24 +8136,25 @@ export default function CultivationCanvas({
       // ------------------ FLOATING LOOT EXPLOSION & HOMING TO PLAYER ------------------
       for (let i = floatingLootsRef.current.length - 1; i >= 0; i--) {
         const loot = floatingLootsRef.current[i];
-        loot.age += 1;
+        loot.age += dtScale;
 
         // Record motion trail
         loot.trail.push({ x: loot.x, y: loot.y, alpha: 0.75 });
         if (loot.trail.length > 6) {
           loot.trail.shift();
         }
+        const trailDecay = Math.pow(0.82, dtScale);
         for (const t of loot.trail) {
-          t.alpha *= 0.82;
+          t.alpha *= trailDecay;
         }
 
         if (loot.state === "EXPLODING") {
           // Outward ballistic arc with gravity
-          loot.x += loot.vx;
-          loot.y += loot.vy;
-          loot.vy += loot.gravity;
-          loot.vx *= 0.94;
-          loot.rotation += loot.rotationSpeed;
+          loot.x += loot.vx * dtScale;
+          loot.y += loot.vy * dtScale;
+          loot.vy += loot.gravity * dtScale;
+          loot.vx *= Math.pow(0.94, dtScale);
+          loot.rotation += loot.rotationSpeed * dtScale;
 
           // Transition to homing after ~18 frames (~0.3s) or when downward velocity peaks
           if (loot.age >= 18 || (loot.age > 10 && loot.vy > 1.5)) {
@@ -7666,14 +8167,14 @@ export default function CultivationCanvas({
           const dist = Math.hypot(dx, dy);
 
           // Accelerate homing velocity smoothly
-          loot.homingSpeed = Math.min(24, loot.homingSpeed + 0.9);
+          loot.homingSpeed = Math.min(24, loot.homingSpeed + 0.9 * dtScale);
           const angle = Math.atan2(dy, dx);
           loot.vx = Math.cos(angle) * loot.homingSpeed;
           loot.vy = Math.sin(angle) * loot.homingSpeed;
 
-          loot.x += loot.vx;
-          loot.y += loot.vy;
-          loot.rotation += loot.rotationSpeed * 1.5;
+          loot.x += loot.vx * dtScale;
+          loot.y += loot.vy * dtScale;
+          loot.rotation += loot.rotationSpeed * 1.5 * dtScale;
 
           // Check collection by player
           if (dist < 28 || loot.age > 200) {
@@ -7701,7 +8202,7 @@ export default function CultivationCanvas({
             // Burst of golden/resource sparks upon suction absorption
             addVisualParticles(pCenterX, pCenterY, loot.color, "gold", 8, 3.2);
 
-            floatingLootsRef.current.splice(i, 1);
+            swapPopAt(floatingLootsRef.current, i);
             continue;
           }
         }
@@ -7750,34 +8251,73 @@ export default function CultivationCanvas({
       // Restore translate context
       ctx.restore();
 
+      // Throttled 10Hz HUD sync (or immediate when an active cooldown finishes)
+      const qS1 = Math.ceil(skill1CDRef.current * 10) / 10;
+      const qS2 = Math.ceil(skill2CDRef.current * 10) / 10;
+      const qS3 = Math.ceil(skill3CDRef.current * 10) / 10;
+      const qDash = Math.ceil(dashCDRef.current * 10) / 10;
+      const qParry = Math.ceil(parryCDRef.current * 10) / 10;
+      const qStam = Math.round(staminaRef.current);
+      const qComboT = Math.round(comboTimerRef.current);
+      const qBossHp = frameBossHp !== null ? frameBossHp : 0;
+      const snap = lastHudSnapshotRef.current;
+
+      const cdJustFinished =
+        (snap.s1 > 0 && qS1 === 0) ||
+        (snap.s2 > 0 && qS2 === 0) ||
+        (snap.s3 > 0 && qS3 === 0) ||
+        (snap.dash > 0 && qDash === 0) ||
+        (snap.parry > 0 && qParry === 0);
+
+      if (cdJustFinished || now - lastHudSyncTimeRef.current >= 100) {
+        lastHudSyncTimeRef.current = now;
+        if (snap.s1 !== qS1) { snap.s1 = qS1; setSkill1CD(qS1); }
+        if (snap.s2 !== qS2) { snap.s2 = qS2; setSkill2CD(qS2); }
+        if (snap.s3 !== qS3) { snap.s3 = qS3; setSkill3CD(qS3); }
+        if (snap.dash !== qDash) { snap.dash = qDash; setDashCD(qDash); }
+        if (snap.parry !== qParry) { snap.parry = qParry; setParryCD(qParry); }
+        if (snap.stam !== qStam) { snap.stam = qStam; setStamina(qStam); }
+        if (snap.comboT !== qComboT) { snap.comboT = qComboT; setComboTimer(qComboT); }
+        if (frameBossHp !== null && snap.bossHp !== qBossHp) {
+          snap.bossHp = qBossHp;
+          setBossHp(qBossHp);
+        }
+      }
+
       // Loop frame request
       requestRef.current = requestAnimationFrame(updateGame);
     };
 
-    // Auto resize canvas to fit parent responsive container bounds
+    // Keep fixed logical 800x450 coordinates with clamped DPR backing buffer
     const resizeCanvas = () => {
       const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (canvas && container) {
-        canvas.width = container.clientWidth;
-        canvas.height = 360; // stable standard height
+      if (canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(LOGICAL_WIDTH * dpr);
+        const targetH = Math.round(LOGICAL_HEIGHT * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
       }
     };
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      resizeObserver = new ResizeObserver(() => resizeCanvas());
+      resizeObserver.observe(containerRef.current);
+    }
 
     requestRef.current = requestAnimationFrame(updateGame);
-
-    // Spawn quái periodically
-    const spawnTimer = setInterval(() => spawnRegularEnemy(false), 3000);
 
     return () => {
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
       window.removeEventListener("resize", resizeCanvas);
-      clearInterval(spawnTimer);
+      if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [playerStats, currentLinhCan, isMeditating, totalAtk, totalDef, totalCrit, bossSpawned, waveNumber]);
+  }, []);
 
   // Trigger Elemental Particle Burst when a same-element Pet is equipped
   const prevEquippedPetIdRef = useRef<string | undefined>(playerStats.equippedPetId);
@@ -7797,35 +8337,109 @@ export default function CultivationCanvas({
     }
     prevEquippedPetIdRef.current = playerStats.equippedPetId;
   }, [playerStats.equippedPetId, currentLinhCan.element, petSynergy.synergyType]);
-  const handleJoystickStart = (e: React.TouchEvent | React.MouseEvent) => {
-    if (pHPRef.current <= 0 || isMeditating) return;
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
 
-    setJoystickActive(true);
-    setJoystickStart({ x: clientX, y: clientY });
-    setJoystickPos({ x: clientX, y: clientY });
+  const beginLayoutDrag = (key: "joystick" | "actions", e: React.PointerEvent<HTMLElement>) => {
+    if (!touchLayoutEditMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const currentOffset = uiSettings.touchOffsets[key] || { x: 0, y: 0 };
+    dragLayoutRef.current = {
+      key,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      baseX: currentOffset.x,
+      baseY: currentOffset.y,
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events without active pointer
+    }
   };
 
-  const handleJoystickMove = (e: React.TouchEvent | React.MouseEvent) => {
-    if (!joystickActive) return;
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+  const moveLayoutDrag = (key: "joystick" | "actions", e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragLayoutRef.current;
+    if (!drag || drag.key !== key || drag.pointerId !== e.pointerId) return;
+    const nextX = Math.max(-180, Math.min(180, Math.round(drag.baseX + (e.clientX - drag.startX))));
+    const nextY = Math.max(-180, Math.min(180, Math.round(drag.baseY + (e.clientY - drag.startY))));
+    updateUiSettings({
+      touchOffsets: {
+        ...uiSettings.touchOffsets,
+        [key]: { x: nextX, y: nextY },
+      },
+    });
+  };
 
-    setJoystickPos({ x: clientX, y: clientY });
+  const endLayoutDrag = (key: "joystick" | "actions", e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragLayoutRef.current;
+    if (!drag || drag.key !== key || drag.pointerId !== e.pointerId) return;
+    dragLayoutRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+  };
 
-    const dx = clientX - joystickStart.x;
-    if (Math.abs(dx) > 15) {
-      setMovementDir(dx > 0 ? 1 : -1);
+  const handleJoystickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (touchLayoutEditMode) {
+      beginLayoutDrag("joystick", e);
+      return;
+    }
+    if (pHPRef.current <= 0 || isMeditating) return;
+    if (joystickPointerIdRef.current !== null) return;
+    e.preventDefault();
+    joystickPointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore
+    }
+    setJoystickActive(true);
+    setJoystickStart({ x: e.clientX, y: e.clientY });
+    setJoystickDelta({ x: 0, y: 0 });
+  };
+
+  const handleJoystickPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (touchLayoutEditMode) {
+      moveLayoutDrag("joystick", e);
+      return;
+    }
+    if (!joystickActive || joystickPointerIdRef.current !== e.pointerId) return;
+    const rawDx = e.clientX - joystickStart.x;
+    const rawDy = e.clientY - joystickStart.y;
+    const maxRadius = 26;
+    const dist = Math.hypot(rawDx, rawDy);
+    const scale = dist > maxRadius && dist > 0 ? maxRadius / dist : 1;
+    setJoystickDelta({ x: Math.round(rawDx * scale), y: Math.round(rawDy * scale) });
+
+    if (Math.abs(rawDx) > 12) {
+      setMovementDir(rawDx > 0 ? 1 : -1);
     } else {
       setMovementDir(0);
     }
   };
 
-  const handleJoystickEnd = () => {
+  const handleJoystickPointerUpOrCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (touchLayoutEditMode) {
+      endLayoutDrag("joystick", e);
+      return;
+    }
+    if (joystickPointerIdRef.current !== e.pointerId) return;
+    joystickPointerIdRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
     setJoystickActive(false);
     setMovementDir(0);
-    setJoystickPos({ x: 0, y: 0 });
+    setJoystickDelta({ x: 0, y: 0 });
     setJoystickStart({ x: 0, y: 0 });
   };
 
@@ -7861,13 +8475,29 @@ export default function CultivationCanvas({
     <div className="w-full bg-transparent border border-amber-500/20 rounded-xl overflow-hidden flex flex-col relative shadow-2xl select-none">
 
 
-      {/* Main Interacting Canvas Area */}
+      {/* Main Interacting Canvas Area (16:9 logical 800x450 arena) */}
       <div
         ref={containerRef}
-        className={`w-full bg-transparent relative h-[380px] overflow-hidden transition-transform duration-75 ${
+        className={`w-full max-w-[800px] mx-auto aspect-[16/9] bg-slate-950 relative overflow-hidden transition-transform duration-75 ${
           hitShakeType === "HEAVY" ? "animate-heavy-shake" : hitShakeType === "NORMAL" ? "animate-hit-shake" : ""
         }`}
       >
+        {/* Touch Layout Edit Mode Banner */}
+        {touchLayoutEditMode && (
+          <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/95 border border-amber-400/70 shadow-xl max-w-[calc(100%-1rem)]">
+            <span className="text-caption text-amber-200 font-semibold truncate">
+              Kéo thả Cần Di Chuyển hoặc Thanh Chiêu Thức để đổi vị trí
+            </span>
+            <button
+              type="button"
+              onClick={() => onExitTouchLayoutEdit?.()}
+              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-caption font-bold shrink-0 cursor-pointer"
+            >
+              Lưu & Thoát
+            </button>
+          </div>
+        )}
+
         {/* Flash screen overlay on heavy impact / critical slash */}
         {screenFlash && (
           <div className="absolute inset-0 bg-amber-400/20 mix-blend-screen pointer-events-none z-15 animate-slash-flash" />
@@ -7886,9 +8516,8 @@ export default function CultivationCanvas({
             ref={playerFloorDecalRef}
             className="floor-decal-container"
             style={{
-              left: 0,
-              top: 0,
-              transform: `translate3d(${playerXRef.current + playerWidth / 2}px, ${groundY + 18}px, 0)`,
+              left: `${((playerXRef.current + playerWidth / 2) / LOGICAL_WIDTH) * 100}%`,
+              top: `${((groundY + 18) / LOGICAL_HEIGHT) * 100}%`,
             }}
           >
             <ElementalFloorDecal
@@ -7904,11 +8533,10 @@ export default function CultivationCanvas({
         {pHP > 0 && (
           <div
             ref={playerAuraRef}
-            className={`elemental-resonance-aura aura-${currentLinhCan.element.toLowerCase()} pointer-events-none select-none transition-all duration-300`}
+            className={`elemental-resonance-aura aura-${currentLinhCan.element.toLowerCase()} pointer-events-none select-none transition-all duration-300 w-0 h-0`}
             style={{
-              left: 0,
-              top: 0,
-              transform: `translate3d(${playerXRef.current + playerWidth / 2}px, ${playerYRef.current + playerHeight / 2 + 4}px, 0)`,
+              left: `${((playerXRef.current + playerWidth / 2) / LOGICAL_WIDTH) * 100}%`,
+              top: `${((playerYRef.current + playerHeight / 2 + 4) / LOGICAL_HEIGHT) * 100}%`,
             }}
           >
             {/* 1. Outer Expanding Energy Ripple Waves */}
@@ -7950,12 +8578,12 @@ export default function CultivationCanvas({
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 {/* Floating Golden Particles */}
                 <span className="absolute -left-3 animate-aura-gold-1 text-amber-300 text-xs">✨</span>
-                <span className="absolute left-4 animate-aura-gold-2 text-yellow-200 text-[10px]">✦</span>
+                <span className="absolute left-4 animate-aura-gold-2 text-yellow-200 text-caption">✦</span>
                 <span className="absolute -right-3 animate-aura-gold-3 text-amber-400 text-xs">✧</span>
-                <span className="absolute right-2 animate-aura-gold-4 text-yellow-100 text-[10px]">⋆</span>
+                <span className="absolute right-2 animate-aura-gold-4 text-yellow-100 text-caption">⋆</span>
                 {/* Orbiting Golden Blade Shards */}
                 <div className="absolute animate-kim-dagger-1 text-xs select-none">🗡️</div>
-                <div className="absolute animate-kim-dagger-2 text-[10px] select-none">⚔️</div>
+                <div className="absolute animate-kim-dagger-2 text-caption select-none">⚔️</div>
                 <div className="absolute animate-kim-dagger-3 text-xs select-none">⚡</div>
                 {/* Golden Blade Ring */}
                 <div className="absolute w-18 h-18 rounded-full border border-dashed border-amber-400/60 animate-kim-blade-circle" />
@@ -7970,8 +8598,8 @@ export default function CultivationCanvas({
                 <span className="absolute animate-aura-leaf-orbit-2 text-xs select-none">🌿</span>
                 {/* Drifting Floating Leaves & Vitality Spores */}
                 <span className="absolute -left-3 animate-aura-leaf-float-1 text-emerald-300 text-xs">🍃</span>
-                <span className="absolute left-3 animate-aura-leaf-float-2 text-green-200 text-[11px]">🌸</span>
-                <span className="absolute -right-2 animate-aura-leaf-float-3 text-emerald-400 text-[10px]">🌱</span>
+                <span className="absolute left-3 animate-aura-leaf-float-2 text-green-200 text-caption">🌸</span>
+                <span className="absolute -right-2 animate-aura-leaf-float-3 text-emerald-400 text-caption">🌱</span>
                 {/* Verdant Life Wave */}
                 <div className="absolute w-18 h-18 rounded-full border border-dashed border-emerald-400/60 animate-moc-life-wave" />
               </div>
@@ -7985,8 +8613,8 @@ export default function CultivationCanvas({
                 <span className="absolute animate-aura-frost-2 text-xs select-none">💠</span>
                 {/* Swirling Dewdrops in Spiral Motion */}
                 <span className="absolute animate-thuy-dewdrop-1 text-cyan-300 text-xs select-none">💧</span>
-                <span className="absolute animate-thuy-dewdrop-2 text-sky-200 text-[10px] select-none">🫧</span>
-                <span className="absolute animate-thuy-crystal-1 text-cyan-200 text-[10px] select-none">💎</span>
+                <span className="absolute animate-thuy-dewdrop-2 text-sky-200 text-caption select-none">🫧</span>
+                <span className="absolute animate-thuy-crystal-1 text-cyan-200 text-caption select-none">💎</span>
                 {/* Glacial Ring */}
                 <div className="absolute w-18 h-18 rounded-full border border-dotted border-cyan-400/60 animate-thuy-glacial-wave" />
               </div>
@@ -7997,12 +8625,12 @@ export default function CultivationCanvas({
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 {/* Rising Fiery Embers & Sparks */}
                 <span className="absolute -left-3 animate-aura-ember-1 text-rose-400 text-xs">🔥</span>
-                <span className="absolute left-3 animate-aura-ember-2 text-amber-300 text-[10px]">▲</span>
+                <span className="absolute left-3 animate-aura-ember-2 text-amber-300 text-caption">▲</span>
                 <span className="absolute -right-2 animate-aura-ember-3 text-orange-400 text-xs">☄️</span>
-                <span className="absolute right-4 animate-aura-ember-4 text-yellow-300 text-[10px]">💥</span>
+                <span className="absolute right-4 animate-aura-ember-4 text-yellow-300 text-caption">💥</span>
                 {/* Orbiting Flame Tongues */}
                 <span className="absolute animate-hoa-flame-1 text-xs select-none">🔥</span>
-                <span className="absolute animate-hoa-flame-2 text-[10px] select-none">💥</span>
+                <span className="absolute animate-hoa-flame-2 text-caption select-none">💥</span>
                 {/* Fiery Solar Blast Wave */}
                 <div className="absolute w-18 h-18 rounded-full border border-dashed border-rose-500/60 animate-hoa-plasma-blast" />
               </div>
@@ -8015,9 +8643,9 @@ export default function CultivationCanvas({
                 <span className="absolute animate-aura-pebble-1 text-xs select-none">🪨</span>
                 <span className="absolute animate-aura-pebble-2 text-xs select-none">⛰️</span>
                 {/* Levitating Anti-Gravity Amber Dust */}
-                <span className="absolute -left-3 animate-tho-dust-1 text-orange-300 text-[10px]">✦</span>
+                <span className="absolute -left-3 animate-tho-dust-1 text-orange-300 text-caption">✦</span>
                 <span className="absolute left-3 animate-tho-dust-2 text-amber-200 text-xs">🛡️</span>
-                <span className="absolute -right-2 animate-tho-dust-3 text-yellow-400 text-[10px]">⬡</span>
+                <span className="absolute -right-2 animate-tho-dust-3 text-yellow-400 text-caption">⬡</span>
                 {/* Bastion Trigram Shield Ring */}
                 <div className="absolute w-18 h-18 rotate-45 border border-dashed border-orange-400/60 animate-spin" style={{ animationDuration: "14s" }} />
               </div>
@@ -8026,14 +8654,13 @@ export default function CultivationCanvas({
         )}
 
         {/* ================= LINH CĂN COMBAT CSS PARTICLE EFFECTS AROUND PLAYER ================= */}
-        {pHP > 0 && !isMeditating && isInCombat && (
+        {pHP > 0 && !isMeditating && isInCombat && uiSettings.vfxQuality !== "LOW" && (
           <div
             ref={playerCombatParticlesRef}
             className={`combat-particle-container combat-element-${currentLinhCan.element.toLowerCase()}`}
             style={{
-              left: 0,
-              top: 0,
-              transform: `translate3d(${playerXRef.current + playerWidth / 2}px, ${playerYRef.current + playerHeight / 2}px, 0)`,
+              left: `${((playerXRef.current + playerWidth / 2) / LOGICAL_WIDTH) * 100}%`,
+              top: `${((playerYRef.current + playerHeight / 2) / LOGICAL_HEIGHT) * 100}%`,
             }}
           >
             {/* 1. KIM (Golden Blades, Sacred Shockwaves, Sparkles) */}
@@ -8042,21 +8669,21 @@ export default function CultivationCanvas({
                 <div className="absolute w-24 h-24 rounded-full border-2 border-amber-400/90 animate-kim-sacred-wave" />
                 <div className="absolute w-24 h-24 rounded-full border border-yellow-300/70 animate-kim-sacred-wave-delayed" />
                 <div className="absolute w-20 h-20 rounded-full border border-dashed border-amber-300/80 animate-kim-blade-circle flex items-center justify-center">
-                  <div className="absolute top-0 text-[11px] text-amber-300 font-bold -translate-y-1/2">🗡️</div>
-                  <div className="absolute bottom-0 text-[11px] text-amber-300 font-bold translate-y-1/2">🗡️</div>
-                  <div className="absolute left-0 text-[11px] text-amber-300 font-bold -translate-x-1/2">✦</div>
-                  <div className="absolute right-0 text-[11px] text-amber-300 font-bold translate-x-1/2">✦</div>
+                  <div className="absolute top-0 text-caption text-amber-300 font-bold -translate-y-1/2">🗡️</div>
+                  <div className="absolute bottom-0 text-caption text-amber-300 font-bold translate-y-1/2">🗡️</div>
+                  <div className="absolute left-0 text-caption text-amber-300 font-bold -translate-x-1/2">✦</div>
+                  <div className="absolute right-0 text-caption text-amber-300 font-bold translate-x-1/2">✦</div>
                 </div>
                 <div className="absolute animate-kim-dagger-1 text-xs select-none">🗡️</div>
                 <div className="absolute animate-kim-dagger-2 text-xs select-none">⚡</div>
                 <div className="absolute animate-kim-dagger-3 text-xs select-none">🗡️</div>
                 <div className="absolute animate-kim-dagger-4 text-xs select-none">✨</div>
-                <div className="absolute animate-kim-inner-dagger-1 text-[10px] select-none text-yellow-200">⚔️</div>
-                <div className="absolute animate-kim-inner-dagger-2 text-[10px] select-none text-amber-300">✦</div>
+                <div className="absolute animate-kim-inner-dagger-1 text-caption select-none text-yellow-200">⚔️</div>
+                <div className="absolute animate-kim-inner-dagger-2 text-caption select-none text-amber-300">✦</div>
                 <div className="absolute -top-6 -left-4 animate-kim-shard-sparkle-1 text-amber-300 text-xs">✧</div>
                 <div className="absolute -bottom-6 -right-4 animate-kim-shard-sparkle-2 text-yellow-200 text-xs">✦</div>
                 <div className="absolute top-5 -right-6 animate-kim-shard-sparkle-3 text-amber-400 text-xs">⋆</div>
-                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/80 text-[8.5px] font-serif font-black text-amber-300 whitespace-nowrap shadow-lg shadow-amber-500/30 flex items-center gap-1 animate-pulse">
+                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/80 text-caption font-serif font-black text-amber-300 whitespace-nowrap shadow-lg shadow-amber-500/30 flex items-center gap-1 animate-pulse">
                   <span>⚔️</span>
                   <span>KIM QUANG CHIẾN Ý</span>
                 </div>
@@ -8072,16 +8699,16 @@ export default function CultivationCanvas({
                 <div className="absolute animate-moc-leaf-2 text-xs select-none">🌿</div>
                 <div className="absolute animate-moc-leaf-3 text-xs select-none">🍃</div>
                 <div className="absolute animate-moc-leaf-4 text-xs select-none">🌸</div>
-                <div className="absolute animate-moc-inner-leaf-1 text-[10px] select-none">🌱</div>
-                <div className="absolute animate-moc-inner-leaf-2 text-[10px] select-none">☘️</div>
-                <div className="absolute -left-3 animate-moc-spore-1 text-emerald-300 text-[10px]">❊</div>
-                <div className="absolute left-4 animate-moc-spore-2 text-green-200 text-[10px]">✨</div>
-                <div className="absolute -right-3 animate-moc-spore-3 text-teal-300 text-[10px]">✦</div>
-                <div className="absolute right-2 animate-moc-spore-4 text-emerald-400 text-[10px]">✧</div>
+                <div className="absolute animate-moc-inner-leaf-1 text-caption select-none">🌱</div>
+                <div className="absolute animate-moc-inner-leaf-2 text-caption select-none">☘️</div>
+                <div className="absolute -left-3 animate-moc-spore-1 text-emerald-300 text-caption">❊</div>
+                <div className="absolute left-4 animate-moc-spore-2 text-green-200 text-caption">✨</div>
+                <div className="absolute -right-3 animate-moc-spore-3 text-teal-300 text-caption">✦</div>
+                <div className="absolute right-2 animate-moc-spore-4 text-emerald-400 text-caption">✧</div>
                 <div className="absolute w-8 h-8 rounded-full border border-dashed border-emerald-400/70 animate-spin flex items-center justify-center">
                   <div className="w-4 h-4 rounded-full bg-emerald-400/20 blur-xs" />
                 </div>
-                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/80 text-[8.5px] font-serif font-black text-emerald-300 whitespace-nowrap shadow-lg shadow-emerald-500/30 flex items-center gap-1 animate-pulse">
+                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/80 text-caption font-serif font-black text-emerald-300 whitespace-nowrap shadow-lg shadow-emerald-500/30 flex items-center gap-1 animate-pulse">
                   <span>🍃</span>
                   <span>MỘC VỰC CHIẾN Ý</span>
                 </div>
@@ -8097,13 +8724,13 @@ export default function CultivationCanvas({
                 <div className="absolute animate-thuy-crystal-2 text-xs select-none">💠</div>
                 <div className="absolute animate-thuy-crystal-3 text-xs select-none">❄️</div>
                 <div className="absolute animate-thuy-crystal-4 text-xs select-none">❅</div>
-                <div className="absolute animate-thuy-inner-crystal-1 text-[10px] select-none text-cyan-200">💎</div>
-                <div className="absolute animate-thuy-inner-crystal-2 text-[10px] select-none text-sky-300">❄️</div>
+                <div className="absolute animate-thuy-inner-crystal-1 text-caption select-none text-cyan-200">💎</div>
+                <div className="absolute animate-thuy-inner-crystal-2 text-caption select-none text-sky-300">❄️</div>
                 <div className="absolute animate-thuy-dewdrop-1 text-cyan-300 text-xs select-none">💧</div>
-                <div className="absolute animate-thuy-dewdrop-2 text-sky-200 text-[10px] select-none">🫧</div>
+                <div className="absolute animate-thuy-dewdrop-2 text-sky-200 text-caption select-none">🫧</div>
                 <div className="absolute animate-thuy-dewdrop-3 text-blue-300 text-xs select-none">💧</div>
                 <div className="absolute w-10 h-10 rounded-full border border-dotted border-cyan-300/80 animate-spin" />
-                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400/80 text-[8.5px] font-serif font-black text-cyan-300 whitespace-nowrap shadow-lg shadow-cyan-500/30 flex items-center gap-1 animate-pulse">
+                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400/80 text-caption font-serif font-black text-cyan-300 whitespace-nowrap shadow-lg shadow-cyan-500/30 flex items-center gap-1 animate-pulse">
                   <span>❄️</span>
                   <span>BĂNG HÀ CHIẾN Ý</span>
                 </div>
@@ -8118,15 +8745,15 @@ export default function CultivationCanvas({
                 <div className="absolute animate-hoa-flame-1 text-xs select-none">🔥</div>
                 <div className="absolute animate-hoa-flame-2 text-xs select-none">☄️</div>
                 <div className="absolute animate-hoa-flame-3 text-xs select-none">🔥</div>
-                <div className="absolute animate-hoa-inner-flame-1 text-[10px] select-none text-amber-300">💥</div>
-                <div className="absolute animate-hoa-inner-flame-2 text-[10px] select-none text-rose-400">🔥</div>
+                <div className="absolute animate-hoa-inner-flame-1 text-caption select-none text-amber-300">💥</div>
+                <div className="absolute animate-hoa-inner-flame-2 text-caption select-none text-rose-400">🔥</div>
                 <div className="absolute -left-4 animate-hoa-ember-1 text-rose-400 text-xs">▲</div>
-                <div className="absolute -left-1 animate-hoa-ember-2 text-amber-300 text-[10px]">✦</div>
+                <div className="absolute -left-1 animate-hoa-ember-2 text-amber-300 text-caption">✦</div>
                 <div className="absolute left-2 animate-hoa-ember-3 text-orange-400 text-xs">🔥</div>
-                <div className="absolute left-5 animate-hoa-ember-4 text-yellow-300 text-[10px]">✧</div>
+                <div className="absolute left-5 animate-hoa-ember-4 text-yellow-300 text-caption">✧</div>
                 <div className="absolute -right-3 animate-hoa-ember-5 text-rose-300 text-xs">💥</div>
                 <div className="absolute w-10 h-10 rounded-full bg-gradient-to-t from-rose-600/30 to-amber-500/30 blur-xs animate-pulse" />
-                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/80 text-[8.5px] font-serif font-black text-rose-300 whitespace-nowrap shadow-lg shadow-rose-500/30 flex items-center gap-1 animate-pulse">
+                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/80 text-caption font-serif font-black text-rose-300 whitespace-nowrap shadow-lg shadow-rose-500/30 flex items-center gap-1 animate-pulse">
                   <span>🔥</span>
                   <span>LIỆT DIỄM CHIẾN Ý</span>
                 </div>
@@ -8142,16 +8769,16 @@ export default function CultivationCanvas({
                 <div className="absolute animate-tho-stone-2 text-xs select-none">⛰️</div>
                 <div className="absolute animate-tho-stone-3 text-xs select-none">🛡️</div>
                 <div className="absolute animate-tho-stone-4 text-xs select-none">🪨</div>
-                <div className="absolute animate-tho-inner-stone-1 text-[10px] select-none text-amber-300">⬡</div>
-                <div className="absolute animate-tho-inner-stone-2 text-[10px] select-none text-orange-200">🪨</div>
-                <div className="absolute -left-3 animate-tho-dust-1 text-orange-300 text-[10px]">✦</div>
-                <div className="absolute left-3 animate-tho-dust-2 text-amber-200 text-[10px]">✧</div>
-                <div className="absolute -right-2 animate-tho-dust-3 text-yellow-400 text-[10px]">⋆</div>
-                <div className="absolute right-4 animate-tho-dust-4 text-orange-400 text-[10px]">✦</div>
+                <div className="absolute animate-tho-inner-stone-1 text-caption select-none text-amber-300">⬡</div>
+                <div className="absolute animate-tho-inner-stone-2 text-caption select-none text-orange-200">🪨</div>
+                <div className="absolute -left-3 animate-tho-dust-1 text-orange-300 text-caption">✦</div>
+                <div className="absolute left-3 animate-tho-dust-2 text-amber-200 text-caption">✧</div>
+                <div className="absolute -right-2 animate-tho-dust-3 text-yellow-400 text-caption">⋆</div>
+                <div className="absolute right-4 animate-tho-dust-4 text-orange-400 text-caption">✦</div>
                 <div className="absolute w-12 h-12 rotate-45 border-2 border-dashed border-orange-400/70 animate-spin flex items-center justify-center" style={{ animationDuration: "9s" }}>
                   <div className="w-8 h-8 rotate-45 border border-amber-300/50" />
                 </div>
-                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-orange-950/90 border border-orange-500/80 text-[8.5px] font-serif font-black text-orange-300 whitespace-nowrap shadow-lg shadow-orange-500/30 flex items-center gap-1 animate-pulse">
+                <div className="absolute -top-11 px-2 py-0.5 rounded-full bg-orange-950/90 border border-orange-500/80 text-caption font-serif font-black text-orange-300 whitespace-nowrap shadow-lg shadow-orange-500/30 flex items-center gap-1 animate-pulse">
                   <span>🛡️</span>
                   <span>BÀN THẠCH CHIẾN Ý</span>
                 </div>
@@ -8367,7 +8994,7 @@ export default function CultivationCanvas({
         {isAutoCombat && !isMeditating && pHP > 0 && (
           <div className="absolute top-2.5 left-1/2 -translate-x-1/2 bg-slate-950/90 backdrop-blur-md border border-amber-400/80 px-3 py-1 rounded-full flex items-center gap-2 z-20 shadow-lg shadow-amber-500/20 animate-pulse pointer-events-none">
             <Bot className="w-3.5 h-3.5 text-amber-300 animate-spin" />
-            <span className="text-[10px] font-serif font-black text-amber-300 uppercase tracking-wider">
+            <span className="text-caption font-serif font-black text-amber-300 uppercase tracking-wider">
               🤖 TỰ ĐỘNG CHIẾN ĐẤU ĐANG BẬT...
             </span>
           </div>
@@ -8396,11 +9023,11 @@ export default function CultivationCanvas({
             <div>
               <div className="text-xs font-serif font-extrabold text-amber-300 flex items-center gap-1.5">
                 <span>✨ CỘNG HƯỞNG ĐỒNG HỆ NGŨ HÀNH!</span>
-                <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-500/25 border border-amber-400 text-amber-300 font-mono font-bold">
+                <span className="px-1.5 py-0.2 rounded text-caption bg-amber-500/25 border border-amber-400 text-amber-300 font-mono font-bold">
                   +50% CHỈ SỐ
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 font-mono mt-0.5 leading-snug">
+              <p className="text-caption text-slate-300 font-mono mt-0.5 leading-snug">
                 Linh thú <strong className="text-amber-200">[{petSynergy.pet.name}]</strong> cùng hệ <strong className="text-emerald-400">{currentLinhCan.element}</strong> với Linh Căn! Kích hoạt bùng nổ năng lượng!
               </p>
             </div>
@@ -8419,6 +9046,8 @@ export default function CultivationCanvas({
             isActiveCombat={!isMeditating}
             isHighIntensityResonance={Boolean(elementalResonanceState && elementalResonanceState.expiresAt > Date.now())}
             resonanceReason={elementalResonanceState?.triggerReason}
+            logicalWidth={LOGICAL_WIDTH}
+            logicalHeight={LOGICAL_HEIGHT}
           />
         )}
 
@@ -8427,8 +9056,8 @@ export default function CultivationCanvas({
           <div
             className="absolute pointer-events-none -translate-x-1/2 -translate-y-1/2 transition-all duration-75 z-12"
             style={{
-              left: `${playerXRef.current + playerWidth / 2}px`,
-              top: `${playerYRef.current + playerHeight / 2 + 4}px`,
+              left: `${((playerXRef.current + playerWidth / 2) / LOGICAL_WIDTH) * 100}%`,
+              top: `${((playerYRef.current + playerHeight / 2 + 4) / LOGICAL_HEIGHT) * 100}%`,
             }}
           >
             <div
@@ -8456,21 +9085,21 @@ export default function CultivationCanvas({
           <div className="bg-slate-950/60 backdrop-blur-sm border border-slate-800/60 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1 sm:gap-1.5 shadow-xl">
             {/* Level & Linh Căn Badge + Wave Progress */}
             <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-1 mb-0.5">
-              <span className="text-[10.5px] sm:text-[11px] font-serif font-black text-amber-300 tracking-wide truncate">
+              <span className="text-caption sm:text-caption font-serif font-black text-amber-300 tracking-wide truncate">
                 {playerStats.name}
               </span>
-              <span className="text-[8.5px] sm:text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold shrink-0 tabular-nums">
+              <span className="text-caption sm:text-caption font-mono px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold shrink-0 tabular-nums">
                 Cấp {playerStats.level} · Đợt {waveNumber} ({waveKills}/{WAVE_TARGET})
               </span>
             </div>
 
             {/* HP Bar (Màu Đỏ) */}
             <div className="flex flex-col gap-0.5">
-              <div className="flex justify-between text-[8.5px] sm:text-[9px] font-serif text-slate-300 font-bold leading-none tabular-nums">
+              <div className="flex justify-between text-caption sm:text-caption font-serif text-slate-300 font-bold leading-none tabular-nums">
                 <span className={`flex items-center gap-1 transition-colors ${isHpLow ? "text-rose-400 font-black animate-pulse" : "text-rose-400"}`}>
                   <Heart className="w-2.5 h-2.5" /> HP
                   {isHpLow && (
-                    <span className="text-[7px] px-1 py-0.2 rounded bg-rose-950/80 text-rose-300 border border-rose-500/60 font-mono font-bold uppercase">
+                    <span className="text-caption px-1 py-0.2 rounded bg-rose-950/80 text-rose-300 border border-rose-500/60 font-mono font-bold uppercase">
                       Nguy
                     </span>
                   )}
@@ -8498,7 +9127,7 @@ export default function CultivationCanvas({
             {/* Hộ Thể Chân Khí (Qi Barrier Bar) */}
             {(qiBarrier > 0 || combatStance === "HUYEN_VU") && (
               <div className="flex flex-col gap-0.5">
-                <div className="flex justify-between text-[8px] sm:text-[8.5px] font-serif text-teal-300 font-bold leading-none tabular-nums">
+                <div className="flex justify-between text-caption sm:text-caption font-serif text-teal-300 font-bold leading-none tabular-nums">
                   <span className="flex items-center gap-1">
                     <Shield className="w-2.5 h-2.5 text-teal-400" /> Chân Khí Hộ Thể
                   </span>
@@ -8515,11 +9144,11 @@ export default function CultivationCanvas({
 
             {/* MP Bar (Màu Xanh Dương) */}
             <div className="flex flex-col gap-0.5">
-              <div className="flex justify-between text-[8.5px] sm:text-[9px] font-serif text-slate-300 font-bold leading-none tabular-nums">
+              <div className="flex justify-between text-caption sm:text-caption font-serif text-slate-300 font-bold leading-none tabular-nums">
                 <span className={`flex items-center gap-1 transition-colors ${isMpLow ? "text-cyan-400 font-black animate-pulse" : "text-cyan-400"}`}>
                   <Zap className="w-2.5 h-2.5" /> MP
                   {isMpLow && (
-                    <span className="text-[7px] px-1 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-500/60 font-mono font-bold uppercase">
+                    <span className="text-caption px-1 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-500/60 font-mono font-bold uppercase">
                       Cạn
                     </span>
                   )}
@@ -8546,7 +9175,7 @@ export default function CultivationCanvas({
 
             {/* Stamina Bar (Màu Vàng) */}
             <div className="flex flex-col gap-0.5">
-              <div className="flex justify-between text-[8.5px] sm:text-[9px] font-serif text-slate-300 font-bold leading-none tabular-nums">
+              <div className="flex justify-between text-caption sm:text-caption font-serif text-slate-300 font-bold leading-none tabular-nums">
                 <span className="text-amber-400 flex items-center gap-1"><Sparkles className="w-2.5 h-2.5" /> Thể Lực</span>
                 <span className="font-mono text-amber-300">{stamina}/{maxStamina}</span>
               </div>
@@ -8560,7 +9189,7 @@ export default function CultivationCanvas({
 
             {/* EXP Bar (Màu Xanh Lá) */}
             <div className="flex flex-col gap-0.5">
-              <div className="flex justify-between text-[8.5px] sm:text-[9px] font-serif text-slate-300 font-bold leading-none tabular-nums">
+              <div className="flex justify-between text-caption sm:text-caption font-serif text-slate-300 font-bold leading-none tabular-nums">
                 <span className="text-emerald-400 flex items-center gap-1"><Award className="w-2.5 h-2.5" /> Kinh Nghiệm</span>
                 <span className="font-mono text-emerald-300">{playerStats.exp}/{playerStats.maxExp}</span>
               </div>
@@ -8574,7 +9203,7 @@ export default function CultivationCanvas({
 
             {/* Pet Synergy Compatibility Aura Badge */}
             {petSynergy.synergyType !== "NONE" && (
-              <div className="hidden sm:flex items-center justify-between gap-1 text-[8px] font-mono pt-1 border-t border-slate-800/80">
+              <div className="hidden sm:flex items-center justify-between gap-1 text-caption font-mono pt-1 border-t border-slate-800/80">
                 <span className="text-slate-400 flex items-center gap-1">
                   <Sparkles className="w-2.5 h-2.5 text-amber-400" /> Linh Thú:
                 </span>
@@ -8590,7 +9219,7 @@ export default function CultivationCanvas({
             {/* Active Free Talents Badges */}
             {playerStats.selectedTalents && Object.keys(playerStats.selectedTalents).length > 0 && (
               <div className="hidden sm:flex items-center gap-1 pt-1 border-t border-slate-800/80 flex-wrap">
-                <span className="text-[8px] font-mono text-amber-400 flex items-center gap-0.5">
+                <span className="text-caption font-mono text-amber-400 flex items-center gap-0.5">
                   <Sparkles className="w-2.5 h-2.5 text-amber-400" /> Thiên Phú:
                 </span>
                 {Object.entries(playerStats.selectedTalents).map(([lvl, tId]) => {
@@ -8599,7 +9228,7 @@ export default function CultivationCanvas({
                   return (
                     <span
                       key={lvl}
-                      className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center gap-0.5 cursor-default hover:bg-amber-500/25 transition-colors"
+                      className="text-caption font-mono font-bold px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center gap-0.5 cursor-default hover:bg-amber-500/25 transition-colors"
                       title={`Lv${lvl} - ${tObj.name}: ${tObj.description}`}
                     >
                       <span>{tObj.icon}</span>
@@ -8616,17 +9245,46 @@ export default function CultivationCanvas({
             <button
               type="button"
               onClick={() => setShowMapSelectorModal(true)}
-              className="px-2 py-0.5 rounded-md border border-sky-500/45 bg-slate-950/85 hover:bg-slate-900 text-sky-200 text-[8.5px] font-mono font-bold shadow cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-2 py-0.5 rounded-md border border-sky-500/45 bg-slate-950/85 hover:bg-slate-900 text-sky-200 text-caption font-mono font-bold shadow cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title={`${activeMap.name} (${activeMap.fieldMechanicTitle}): ${activeMap.fieldMechanicDesc}`}
             >
               {activeMap.icon} {activeMap.name} · {activeMap.auraSummary}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                const npc = getMapNpc(activeMap.id, playerStats.level || 1);
+                if (npc) {
+                  setStoryModalMode({ type: "MAP_NPC", npc, mapName: activeMap.name });
+                }
+              }}
+              className="px-2 py-0.5 rounded-md border border-amber-500/45 bg-slate-950/85 hover:bg-slate-900 text-amber-200 text-caption font-mono font-bold shadow cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              title="Trò chuyện với NPC trấn giữ địa danh"
+            >
+              🗣️ NPC Bản Đồ
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowElementalCodex(true)}
+              className="px-2 py-0.5 rounded-md border border-cyan-500/45 bg-slate-950/85 hover:bg-slate-900 text-cyan-200 text-caption font-mono font-bold shadow cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              title="Mở Từ Điển Ngũ Hành & 5 Phản Ứng Nguyên Tố"
+            >
+              📖 Ngũ Hành
+            </button>
+            {!isAutoCombat && !isMeditating && (
+              <span
+                className="px-2 py-0.5 rounded-md border border-emerald-400/50 bg-emerald-950/85 text-emerald-200 text-caption font-mono font-bold shadow whitespace-nowrap shrink-0"
+                title="Đánh Thủ Công nhận +25% tỷ lệ & phẩm chất Boss, gấp đôi Ấn Ký Yêu Vương"
+              >
+                ⚔️ Thủ Công (+25% Boss)
+              </span>
+            )}
             {!isMeditating && (
               <button
                 type="button"
                 disabled={bossSpawned}
                 onClick={() => handleSummonBoss(activeMap.guardianBossId)}
-                className={`px-2 py-0.5 rounded-md border text-[8.5px] font-mono font-bold shadow transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2 py-0.5 rounded-md border text-caption font-mono font-bold shadow transition-colors whitespace-nowrap shrink-0 ${
                   bossSpawned
                     ? "border-slate-700 bg-slate-900/80 text-slate-500 cursor-not-allowed"
                     : "border-rose-500/50 bg-rose-950/85 hover:bg-rose-900 text-rose-200 cursor-pointer"
@@ -8636,15 +9294,15 @@ export default function CultivationCanvas({
                 {bossSpawned ? "⚔️ Đang Đánh Boss" : "👹 Khiêu Chiến Bá Chủ"}
               </button>
             )}
-            <span className={`px-2 py-0.5 rounded-md border text-[8.5px] font-mono font-bold shadow ${waveAura.badgeClass}`} title={`Thiên Thời Đợt ${waveNumber}: ${waveAura.shortDesc}`}>
+            <span className={`px-2 py-0.5 rounded-md border text-caption font-mono font-bold shadow ${waveAura.badgeClass}`} title={`Thiên Thời Đợt ${waveNumber}: ${waveAura.shortDesc}`}>
               {waveAura.icon} {waveAura.name}: {waveAura.shortDesc}
             </span>
-            <span className={`px-2 py-0.5 rounded-md border text-[8.5px] font-mono font-bold shadow ${STANCE_CONFIGS[combatStance].bg} ${STANCE_CONFIGS[combatStance].border} ${STANCE_CONFIGS[combatStance].text}`}>
+            <span className={`px-2 py-0.5 rounded-md border text-caption font-mono font-bold shadow ${STANCE_CONFIGS[combatStance].bg} ${STANCE_CONFIGS[combatStance].border} ${STANCE_CONFIGS[combatStance].text}`}>
               {STANCE_CONFIGS[combatStance].icon} {STANCE_CONFIGS[combatStance].name} (Q)
             </span>
             {daoStacks > 0 && (
               <span
-                className={`px-2 py-0.5 rounded-md border text-[8.5px] font-mono font-bold shadow tabular-nums ${
+                className={`px-2 py-0.5 rounded-md border text-caption font-mono font-bold shadow tabular-nums ${
                   daoStacks >= 5
                     ? "border-teal-300 bg-teal-950/90 text-teal-200 animate-pulse"
                     : "border-teal-500/40 bg-slate-950/85 text-teal-300"
@@ -8655,17 +9313,17 @@ export default function CultivationCanvas({
               </span>
             )}
             {shrineCritSec > 0 && (
-              <span className="px-2 py-0.5 rounded-md border border-amber-400 bg-amber-950/90 text-amber-200 text-[8.5px] font-mono font-bold shadow tabular-nums">
+              <span className="px-2 py-0.5 rounded-md border border-amber-400 bg-amber-950/90 text-amber-200 text-caption font-mono font-bold shadow tabular-nums">
                 ⚔️ Kiếm Đàn +30% Bạo ({shrineCritSec}s)
               </span>
             )}
             {overdriveSec > 0 && (
-              <span className="px-2 py-0.5 rounded-md border border-amber-300 bg-amber-950/90 text-amber-200 text-[8.5px] font-mono font-bold shadow tabular-nums">
+              <span className="px-2 py-0.5 rounded-md border border-amber-300 bg-amber-950/90 text-amber-200 text-caption font-mono font-bold shadow tabular-nums">
                 ⚡ BẠO PHÁT ({overdriveSec}s) +25% Công
               </span>
             )}
             {parryVisualState !== "NONE" && (
-              <span className={`px-2 py-0.5 rounded-md border text-[8.5px] font-mono font-bold shadow ${
+              <span className={`px-2 py-0.5 rounded-md border text-caption font-mono font-bold shadow ${
                 parryVisualState === "PARRY"
                   ? "bg-amber-950/90 border-amber-400 text-amber-200"
                   : "bg-cyan-950/90 border-cyan-400 text-cyan-200"
@@ -8674,17 +9332,17 @@ export default function CultivationCanvas({
               </span>
             )}
               {isGuaranteedCritReady && (
-                <span className="px-2 py-0.5 rounded-md border border-rose-400 bg-rose-950/90 text-rose-200 text-[8.5px] font-mono font-bold shadow">
+                <span className="px-2 py-0.5 rounded-md border border-rose-400 bg-rose-950/90 text-rose-200 text-caption font-mono font-bold shadow">
                   🎯 ĐÒN KẾ CHẮC BẠO
                 </span>
               )}
               {isAtkBuffActive && (
-                <span className="px-2 py-0.5 rounded-md border border-amber-500/60 bg-amber-950/85 text-amber-300 text-[8.5px] font-mono font-bold tabular-nums">
+                <span className="px-2 py-0.5 rounded-md border border-amber-500/60 bg-amber-950/85 text-amber-300 text-caption font-mono font-bold tabular-nums">
                   📜 +30% CÔNG
                 </span>
               )}
               {talentBonuses.immortalSoul && (
-                <span className={`px-2 py-0.5 rounded-md border text-[8px] font-mono font-bold tabular-nums ${
+                <span className={`px-2 py-0.5 rounded-md border text-caption font-mono font-bold tabular-nums ${
                   immortalCdSec > 0
                     ? "border-slate-700 bg-slate-900/80 text-slate-400"
                     : "border-emerald-500/50 bg-emerald-950/80 text-emerald-300"
@@ -8693,19 +9351,19 @@ export default function CultivationCanvas({
                 </span>
               )}
               {achMultipliers.atkMultiplier > 1 && (
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md border border-emerald-500/40 bg-slate-950/80 text-emerald-300 text-[8px] font-mono font-bold tabular-nums">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md border border-emerald-500/40 bg-slate-950/80 text-emerald-300 text-caption font-mono font-bold tabular-nums">
                   👑 +{((achMultipliers.atkMultiplier - 1) * 100).toFixed(0)}% Công Thành Tựu
                 </span>
               )}
               {effectiveCdrPct > 0 && (
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md border border-cyan-500/40 bg-slate-950/80 text-cyan-300 text-[8px] font-mono font-bold tabular-nums">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md border border-cyan-500/40 bg-slate-950/80 text-cyan-300 text-caption font-mono font-bold tabular-nums">
                   ⏱️ -{effectiveCdrPct}% Hồi Chiêu
                 </span>
               )}
               {namedSetSummary.activeKeystones.map((ks) => (
                 <span
                   key={ks.id}
-                  className="px-2 py-0.5 rounded-md border border-amber-400/60 bg-amber-950/85 text-amber-200 text-[8.5px] font-mono font-bold shadow whitespace-nowrap shrink-0"
+                  className="px-2 py-0.5 rounded-md border border-amber-400/60 bg-amber-950/85 text-amber-200 text-caption font-mono font-bold shadow whitespace-nowrap shrink-0"
                   title={`${ks.setName} (6/6) — ${ks.desc}`}
                 >
                   {ks.icon} {ks.name}
@@ -8720,11 +9378,11 @@ export default function CultivationCanvas({
                 <div className="bg-slate-900/90 backdrop-blur-md border border-amber-500/30 px-2.5 py-1 rounded-lg flex items-center justify-between gap-2 font-sans select-none shadow-lg">
                   <div className="flex items-center gap-1">
                     <Sparkles className="w-3 h-3 text-amber-400" />
-                    <span className="text-[9.5px] font-serif text-amber-300 font-bold uppercase tracking-wider">Liên Kích</span>
+                    <span className="text-caption font-serif text-amber-300 font-bold uppercase tracking-wider">Liên Kích</span>
                   </div>
                   <div className="flex items-baseline gap-1 tabular-nums">
                     <span className="text-base font-black text-amber-400 font-mono leading-none">{comboCount}</span>
-                    <span className="text-[8.5px] text-emerald-400 font-mono font-bold">+{Math.round(comboCount * 5)}%</span>
+                    <span className="text-caption text-emerald-400 font-mono font-bold">+{Math.round(comboCount * 5)}%</span>
                   </div>
                 </div>
               )}
@@ -8735,10 +9393,10 @@ export default function CultivationCanvas({
                     ? "bg-amber-950/80 border-amber-400 text-amber-300"
                     : "bg-slate-950/75 border-slate-700/60 text-slate-300"
                 }`}>
-                  <span className="text-[8.5px] font-serif font-bold">
+                  <span className="text-caption font-serif font-bold">
                     {untouchedHitStreak >= 5 ? "⚡ BẠO PHÁ:" : "🎯 BẤT BẠI:"}
                   </span>
-                  <span className="font-mono text-[10.5px] font-black text-amber-400 tabular-nums">
+                  <span className="font-mono text-caption font-black text-amber-400 tabular-nums">
                     {untouchedHitStreak} TRẢM
                   </span>
                 </div>
@@ -8767,7 +9425,7 @@ export default function CultivationCanvas({
                 );
               }}
               title="Nhấn để Bật/Tắt hiệu ứng Trận Đồ Sàn Chiến Đấu"
-              className={`w-full px-2 py-1 rounded-md text-[9px] font-serif font-bold tracking-wide flex items-center justify-center gap-1 backdrop-blur-md transition-all border shadow-md cursor-pointer active:scale-95 ${
+              className={`w-full px-2 py-1 rounded-md text-caption font-serif font-bold tracking-wide flex items-center justify-center gap-1 backdrop-blur-md transition-all border shadow-md cursor-pointer active:scale-95 ${
                 showFloorDecal && isInCombat
                   ? "bg-amber-950/85 border-amber-400/80 text-amber-300"
                   : "bg-slate-900/85 border-slate-700/80 text-slate-300 hover:text-white"
@@ -8787,7 +9445,7 @@ export default function CultivationCanvas({
 
           {/* Mini-Map Canvas Box (Bán trong suốt) */}
           <div className="bg-slate-950/60 backdrop-blur-md border border-slate-800/60 rounded-lg p-1.5 shadow-xl w-full flex flex-col gap-1">
-            <div className="flex items-center justify-between text-[8px] font-mono text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-0.5">
+            <div className="flex items-center justify-between text-caption font-mono text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-0.5">
               <span>Bản Đồ Nhỏ</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             </div>
@@ -8800,7 +9458,7 @@ export default function CultivationCanvas({
               <div
                 className="absolute w-2 h-2 bg-cyan-400 rounded-full border border-white shadow shadow-cyan-400"
                 style={{
-                  left: `${Math.max(5, Math.min(90, (playerXRef.current / (canvasRef.current?.width || 800)) * 100))}%`,
+                  left: `${Math.max(5, Math.min(90, (playerXRef.current / LOGICAL_WIDTH) * 100))}%`,
                   bottom: "10px"
                 }}
               />
@@ -8811,7 +9469,7 @@ export default function CultivationCanvas({
                   key={en.id || idx}
                   className={`absolute rounded-full ${en.isBoss ? "w-2.5 h-2.5 bg-rose-500 border border-amber-300" : "w-1.5 h-1.5 bg-rose-400"}`}
                   style={{
-                    left: `${Math.max(5, Math.min(92, (en.x / (canvasRef.current?.width || 800)) * 100))}%`,
+                    left: `${Math.max(5, Math.min(92, (en.x / LOGICAL_WIDTH) * 100))}%`,
                     bottom: en.isBoss ? "11px" : "10px"
                   }}
                 />
@@ -8823,7 +9481,7 @@ export default function CultivationCanvas({
                   key={`${drop.id || "drop"}_${idx}`}
                   className="absolute w-1 h-1 bg-amber-400 rounded-full shadow shadow-amber-400"
                   style={{
-                    left: `${Math.max(5, Math.min(92, (drop.x / (canvasRef.current?.width || 800)) * 100))}%`,
+                    left: `${Math.max(5, Math.min(92, (drop.x / LOGICAL_WIDTH) * 100))}%`,
                     bottom: "8px"
                   }}
                 />
@@ -8839,7 +9497,7 @@ export default function CultivationCanvas({
                     <button
                       key={loc.id}
                       onClick={() => handleSelectLocation(loc.id)}
-                      className={`text-[9px] px-1 py-0.5 rounded transition cursor-pointer shrink-0 flex items-center gap-0.5 ${
+                      className={`text-caption px-1 py-0.5 rounded transition cursor-pointer shrink-0 flex items-center gap-0.5 ${
                         isActive
                           ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold"
                           : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
@@ -8854,7 +9512,7 @@ export default function CultivationCanvas({
               <button
                 type="button"
                 onClick={() => setShowMapSelectorModal(true)}
-                className="w-full py-1 px-1.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-amber-500/35 text-[8.5px] font-mono font-bold text-amber-300 transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+                className="w-full py-1 px-1.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-amber-500/35 text-caption font-mono font-bold text-amber-300 transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
               >
                 <span>🗺️</span>
                 <span>Bản Đồ ({CULTIVATION_MAPS.length} Vùng)</span>
@@ -8866,10 +9524,10 @@ export default function CultivationCanvas({
           {!isMeditating && pHP > 0 && (
             <div className="hidden sm:flex bg-slate-950/60 backdrop-blur-md border border-slate-800/60 rounded-xl p-1.5 flex-col gap-0.5 shadow-xl w-full select-none">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-0.5">
-                <span className="text-[8px] font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1">
+                <span className="text-caption font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1">
                   <Sparkles className="w-2.5 h-2.5 text-amber-400" /> Ngũ Hành Khí
                 </span>
-                <span className="text-[7px] font-mono text-slate-400 font-bold">NẠP</span>
+                <span className="text-caption font-mono text-slate-400 font-bold">NẠP</span>
               </div>
 
               <div className="flex flex-col gap-0.5 mt-0.5">
@@ -8886,9 +9544,9 @@ export default function CultivationCanvas({
 
                   return (
                     <div key={el} className="flex flex-col gap-0.5">
-                      <div className="flex justify-between items-center text-[7px] font-mono leading-none tabular-nums">
+                      <div className="flex justify-between items-center text-caption font-mono leading-none tabular-nums">
                         <span className={`flex items-center gap-0.5 font-bold ${textClass}`}>
-                          <span>{icon}</span> {name} {isPlayerElement && <span className="text-[6px] px-0.5 rounded bg-white/10 text-white">MỆNH</span>}
+                          <span>{icon}</span> {name} {isPlayerElement && <span className="text-caption px-0.5 rounded bg-white/10 text-white">MỆNH</span>}
                         </span>
                         <span className={`font-bold ${isMax ? "text-amber-300" : "text-slate-400"}`}>
                           {charge}%
@@ -8911,13 +9569,13 @@ export default function CultivationCanvas({
         {/* Boss HP Bar Overlay */}
         {bossSpawned && (
           <div className="absolute top-12 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md border border-rose-500/40 px-3 py-1.5 rounded-lg flex items-center gap-2 select-none shadow-xl shadow-rose-500/10 min-w-[200px] sm:min-w-[240px] max-w-[calc(100%-2rem)] z-20">
-            <span className="text-xxs font-serif text-rose-400 uppercase tracking-widest font-bold shrink-0">👹 Yêu Vương:</span>
+            <span className="text-caption font-serif text-rose-400 uppercase tracking-widest font-bold shrink-0">👹 Yêu Vương:</span>
             <div className="flex-1 h-3 bg-slate-950 rounded-full border border-rose-500/30 overflow-hidden relative">
               <div
                 className="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-100"
                 style={{ width: `${Math.max(0, Math.min(100, (bossHp / bossMaxHp) * 100))}%` }}
               />
-              <span className="absolute inset-0 text-center text-xxs font-mono text-white leading-normal font-bold tabular-nums">
+              <span className="absolute inset-0 text-center text-caption font-mono text-white leading-normal font-bold tabular-nums">
                 {bossHp}/{bossMaxHp}
               </span>
             </div>
@@ -8962,7 +9620,7 @@ export default function CultivationCanvas({
               className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-amber-500/50 rounded-xl p-4 max-w-sm w-full shadow-2xl shadow-amber-500/20 relative animate-scale-up"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500/20 border border-amber-400 text-amber-300 text-[10px] font-serif font-black px-3 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1.5 shadow-lg shadow-amber-500/30 whitespace-nowrap">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500/20 border border-amber-400 text-amber-300 text-caption font-serif font-black px-3 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1.5 shadow-lg shadow-amber-500/30 whitespace-nowrap">
                 <Sparkles className="w-3 h-3 text-amber-400 animate-spin" />
                 Trảm Diệt Yêu Vương!
               </div>
@@ -8979,7 +9637,7 @@ export default function CultivationCanvas({
                 <h3 className="text-sm font-serif font-black text-amber-300 uppercase tracking-wide flex items-center justify-center gap-1.5">
                   <span>🏆</span> {bossLootPopup.bossName}
                 </h3>
-                <p className="text-[10px] text-slate-400 font-serif mt-0.5">
+                <p className="text-caption text-slate-400 font-serif mt-0.5">
                   Chiến lợi phẩm đã được tự động cất vào túi đồ!
                 </p>
               </div>
@@ -8987,25 +9645,25 @@ export default function CultivationCanvas({
               <div className="grid grid-cols-4 gap-1.5 mb-2.5">
                 <div className="bg-slate-950/80 border border-amber-500/30 rounded p-1.5 text-center flex flex-col items-center justify-center">
                   <Coins className="w-3.5 h-3.5 text-amber-400 mb-0.5" />
-                  <span className="text-[9px] text-slate-400 font-serif leading-none">Vàng</span>
+                  <span className="text-caption text-slate-400 font-serif leading-none">Vàng</span>
                   <span className="text-xs font-mono font-bold text-amber-300">+{bossLootPopup.gold}</span>
                 </div>
 
                 <div className="bg-slate-950/80 border border-amber-500/30 rounded p-1.5 text-center flex flex-col items-center justify-center">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400 mb-0.5" />
-                  <span className="text-[9px] text-slate-400 font-serif leading-none">Linh Khí</span>
+                  <span className="text-caption text-slate-400 font-serif leading-none">Linh Khí</span>
                   <span className="text-xs font-mono font-bold text-amber-300">+{bossLootPopup.exp}</span>
                 </div>
 
                 <div className="bg-slate-950/80 border border-cyan-500/30 rounded p-1.5 text-center flex flex-col items-center justify-center">
                   <span className="text-xs leading-none mb-0.5">💎</span>
-                  <span className="text-[9px] text-slate-400 font-serif leading-none">Đá Cường Hóa</span>
+                  <span className="text-caption text-slate-400 font-serif leading-none">Đá Cường Hóa</span>
                   <span className="text-xs font-mono font-bold text-cyan-300">+{bossLootPopup.stones}</span>
                 </div>
 
                 <div className="bg-slate-950/80 border border-emerald-500/30 rounded p-1.5 text-center flex flex-col items-center justify-center">
                   <span className="text-xs leading-none mb-0.5">🌿</span>
-                  <span className="text-[9px] text-slate-400 font-serif leading-none">Linh Dược</span>
+                  <span className="text-caption text-slate-400 font-serif leading-none">Linh Dược</span>
                   <span className="text-xs font-mono font-bold text-emerald-300">+{bossLootPopup.herbs}</span>
                 </div>
               </div>
@@ -9021,21 +9679,25 @@ export default function CultivationCanvas({
         )}
 
         {/* Shortcut Modals Dialog (Túi đồ, Kỹ năng, Nhiệm vụ, Cài đặt...) */}
-        {activePopupModal && (
-          <div
-            className="absolute inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-3 animate-fade-in select-none"
-            onClick={() => setActivePopupModal(null)}
-          >
-            <div
-              className="bg-slate-900 border-2 border-amber-500/40 rounded-xl p-4 max-w-md w-full shadow-2xl relative animate-scale-up text-slate-200"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                onClick={() => setActivePopupModal(null)}
-                className="absolute top-3 right-3 text-slate-400 hover:text-white p-1 rounded-full bg-slate-800 hover:bg-slate-700 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <Modal
+          isOpen={Boolean(activePopupModal)}
+          onClose={() => setActivePopupModal(null)}
+          title={
+            activePopupModal === "INVENTORY"
+              ? `Túi Đồ Trang Bị (${inventory.length}/36)`
+              : activePopupModal === "SKILLS"
+              ? "Kỹ Năng & Thần Thông"
+              : activePopupModal === "QUESTS"
+              ? "Nhiệm Vụ Tu Tiên"
+              : activePopupModal === "MAP"
+              ? "Bản Đồ & Phó Bản"
+              : activePopupModal === "SETTINGS"
+              ? "Cài Đặt Âm Thanh & Hệ Thống"
+              : "Rời Khỏi Trận Pháp"
+          }
+          maxWidthClass="max-w-md"
+        >
+          <div className="text-slate-200">
 
               {activePopupModal === "INVENTORY" && (
                 <div className="space-y-3">
@@ -9051,7 +9713,7 @@ export default function CultivationCanvas({
                           <span className="text-xl">{item.icon}</span>
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-bold text-slate-200 truncate">{item.name}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">{getSlotLabel(item.slot)} • Công +{item.atk} Thủ +{item.def}</div>
+                            <div className="text-caption text-slate-400 font-mono">{getSlotLabel(item.slot)} • Công +{item.atk} Thủ +{item.def}</div>
                           </div>
                         </div>
                       ))
@@ -9095,9 +9757,9 @@ export default function CultivationCanvas({
                       <div className="p-2 rounded bg-slate-900 border border-cyan-500/30 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-cyan-300 truncate">Chiêu 1 (K): {currentLinhCan.startingSkill.name}</div>
-                          <div className="text-[10px] text-slate-400 truncate">{currentLinhCan.startingSkill.description}</div>
+                          <div className="text-caption text-slate-400 truncate">{currentLinhCan.startingSkill.description}</div>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-300 shrink-0 tabular-nums">
+                        <span className="text-caption font-mono text-slate-300 shrink-0 tabular-nums">
                           MP: {currentLinhCan.startingSkill.mpCost} • CD: {currentLinhCan.startingSkill.cooldown}s
                         </span>
                       </div>
@@ -9106,9 +9768,9 @@ export default function CultivationCanvas({
                           <div className="text-xs font-bold text-rose-300 truncate">
                             Tuyệt Kỹ (L): {currentLinhCan.ultimateSkill.name} {playerStats.level < 10 && "(Mở Lv.10)"}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate">{currentLinhCan.ultimateSkill.description}</div>
+                          <div className="text-caption text-slate-400 truncate">{currentLinhCan.ultimateSkill.description}</div>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-300 shrink-0 tabular-nums">
+                        <span className="text-caption font-mono text-slate-300 shrink-0 tabular-nums">
                           MP: {currentLinhCan.ultimateSkill.mpCost} • CD: {currentLinhCan.ultimateSkill.cooldown}s
                         </span>
                       </div>
@@ -9117,12 +9779,12 @@ export default function CultivationCanvas({
                           <div className="text-xs font-bold text-amber-300 truncate">
                             Thần Thông (I): {equippedThong ? `${equippedThong.icon} ${equippedThong.name}` : "Chưa trang bị"}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate">
+                          <div className="text-caption text-slate-400 truncate">
                             {equippedThong ? equippedThong.description : "Lĩnh ngộ thêm Thần Thông trong Thiền Định / Tàng Kinh Các"}
                           </div>
                         </div>
                         {equippedThong && (
-                          <span className="text-[10px] font-mono text-slate-300 shrink-0 tabular-nums">
+                          <span className="text-caption font-mono text-slate-300 shrink-0 tabular-nums">
                             MP: {equippedThong.mpCost} • CD: {equippedThong.cooldown}s
                           </span>
                         )}
@@ -9164,12 +9826,12 @@ export default function CultivationCanvas({
                       <div key={q.id} className="p-2 rounded bg-slate-900 border border-emerald-500/30 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-emerald-300 truncate">{q.title}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">
+                          <div className="text-caption text-slate-400 font-mono">
                             Tiến độ: {q.currentCount}/{q.targetCount} • +{q.rewardGold} Vàng
                           </div>
                         </div>
                         <span
-                          className={`text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                          className={`text-caption font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
                             q.status === "COMPLETED"
                               ? "bg-emerald-500 text-slate-950"
                               : q.status === "CLAIMED"
@@ -9184,7 +9846,7 @@ export default function CultivationCanvas({
                     {(!quests || quests.length === 0) && (
                       <div className="p-2 rounded bg-slate-900 border border-emerald-500/30">
                         <div className="text-xs font-bold text-emerald-300">Trảm diệt Yêu Thú Vân Nam</div>
-                        <div className="text-[10px] text-slate-400 mt-1">Tiêu diệt quái để tích lũy EXP & Vàng</div>
+                        <div className="text-caption text-slate-400 mt-1">Tiêu diệt quái để tích lũy EXP & Vàng</div>
                       </div>
                     )}
                   </div>
@@ -9316,26 +9978,46 @@ export default function CultivationCanvas({
                   </div>
                 </div>
               )}
+          </div>
+        </Modal>
+
+        {/* ================= GÓC DƯỚI BÊN TRÁI: Pointer-Event Virtual Joystick ================= */}
+        {showTouchControls && (
+          <div
+            data-tutorial-target="combat-move"
+            onPointerDown={handleJoystickPointerDown}
+            onPointerMove={handleJoystickPointerMove}
+            onPointerUp={handleJoystickPointerUpOrCancel}
+            onPointerCancel={handleJoystickPointerUpOrCancel}
+            role="slider"
+            aria-label="Cần điều khiển di chuyển"
+            aria-valuemin={-1}
+            aria-valuemax={1}
+            aria-valuenow={movementDir}
+            style={{
+              transform: `translate3d(${uiSettings.touchOffsets.joystick?.x || 0}px, ${uiSettings.touchOffsets.joystick?.y || 0}px, 0) scale(${uiSettings.touchControlScale})`,
+            }}
+            className={`absolute bottom-5 left-3 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/50 backdrop-blur-sm border-2 ${
+              touchLayoutEditMode
+                ? "border-amber-300 ring-2 ring-amber-400/50 cursor-grab active:cursor-grabbing"
+                : joystickActive
+                ? "border-amber-400 cursor-pointer"
+                : "border-amber-500/30 cursor-pointer"
+            } flex items-center justify-center touch-none z-20 shadow-2xl`}
+          >
+            <div
+              style={{
+                transform: `translate3d(${joystickDelta.x}px, ${joystickDelta.y}px, 0)`,
+              }}
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-amber-400/90 to-amber-600/90 shadow-md flex items-center justify-center pointer-events-none transition-transform duration-75"
+            >
+              <Compass className="w-5 h-5 text-slate-950" />
             </div>
+            <span className="absolute -bottom-5 text-caption font-mono text-slate-300 font-bold tracking-wide pointer-events-none whitespace-nowrap">
+              {touchLayoutEditMode ? "KÉO VỊ TRÍ" : "DI CHUYỂN"}
+            </span>
           </div>
         )}
-
-        {/* ================= GÓC DƯỚI BÊN TRÁI: Virtual Joystick ================= */}
-        <div
-          onMouseDown={handleJoystickStart}
-          onMouseMove={handleJoystickMove}
-          onMouseUp={handleJoystickEnd}
-          onMouseLeave={handleJoystickEnd}
-          onTouchStart={handleJoystickStart}
-          onTouchMove={handleJoystickMove}
-          onTouchEnd={handleJoystickEnd}
-          className="absolute bottom-6 left-3 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/40 backdrop-blur-sm border-2 border-amber-500/25 flex items-center justify-center cursor-pointer touch-none z-20 shadow-2xl active:border-amber-400"
-        >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-amber-400/80 to-amber-600/80 shadow-md flex items-center justify-center">
-            <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950" />
-          </div>
-          <span className="absolute -bottom-4 text-[8px] font-mono text-slate-400 uppercase tracking-widest pointer-events-none">DI CHUYỂN</span>
-        </div>
 
         {/* Breakthrough Particle Burst Overlay */}
         {breakthroughBurst && (
@@ -9373,6 +10055,34 @@ export default function CultivationCanvas({
           sessionGoldGained={sessionGoldRef.current}
         />
 
+        {/* First-Time Elemental Reaction Discovery Banner */}
+        {reactionToast && (
+          <div className="absolute bottom-20 right-3 z-30 max-w-xs bg-slate-950/95 border border-cyan-400/60 rounded-xl p-3 shadow-2xl space-y-1.5 animate-fade-in">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-caption font-serif font-bold text-cyan-300">✨ {reactionToast.title}</span>
+              <button
+                type="button"
+                onClick={() => setReactionToast(null)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Đóng thông báo phản ứng"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="text-caption text-slate-300 leading-snug">{reactionToast.desc}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setReactionToast(null);
+                setShowElementalCodex(true);
+              }}
+              className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-caption font-bold cursor-pointer"
+            >
+              Mở Từ Điển Ngũ Hành
+            </button>
+          </div>
+        )}
+
         {/* Cultivation Map Selector Modal */}
         <CultivationMapSelectorModal
           isOpen={showMapSelectorModal}
@@ -9383,6 +10093,37 @@ export default function CultivationCanvas({
           onSelectLocation={handleSelectLocation}
           onSummonMapBoss={handleSummonMapBoss}
         />
+
+        {/* Story / Map NPC / Boss Dialogue Modal */}
+        <StoryDialogueModal
+          isOpen={Boolean(storyModalMode)}
+          onClose={() => setStoryModalMode(null)}
+          mode={storyModalMode}
+          daoTam={storyDaoTam}
+          onSelectChoice={(choice: StoryChoice, currentNodeId?: string) => {
+            if (choice.daoTamDelta) playerStoryState.addDaoTam(choice.daoTamDelta);
+            if (choice.setFlags?.length) playerStoryState.setFlags(choice.setFlags);
+            if (choice.rewards) {
+              onAddRewards(
+                choice.rewards.exp || 0,
+                choice.rewards.gold || 0,
+                choice.rewards.stones || 0,
+                choice.rewards.herbs || 0,
+                []
+              );
+            }
+            if (currentNodeId && choice.nextNodeId !== undefined) {
+              playerStoryState.completeStoryNode(currentNodeId, choice.nextNodeId);
+            }
+            setStoryModalMode(null);
+          }}
+        />
+
+        {/* Elemental Codex Modal */}
+        <ElementalCodexModal
+          isOpen={showElementalCodex}
+          onClose={() => setShowElementalCodex(false)}
+        />
       </div>
 
       {/* ================= DOCKED COMBAT CONTROL BAR (Zero Overlap on Mobile & Desktop) ================= */}
@@ -9391,82 +10132,96 @@ export default function CultivationCanvas({
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Slot 1: HP Pill */}
           <button
+            type="button"
+            data-tutorial-target="combat-hp-pill"
             onClick={handleUseHpPill}
-            className={`h-10 px-2 rounded-lg bg-slate-900/90 border ${
+            aria-label={`Dùng đan hồi máu HP (còn ${hpPillCount})`}
+            className={`min-h-[44px] min-w-[48px] px-2 rounded-lg bg-slate-900/90 border ${
               isHpLow && hpPillCount > 0
                 ? "border-rose-400 bg-rose-950/50 shadow-lg shadow-rose-500/20"
                 : "border-rose-500/40 hover:border-rose-400"
-            } flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer min-w-[44px]`}
+            } flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer`}
             title="Đan Dược HP (Hồi 35% Máu) - Phím 1"
           >
             <span className="text-sm leading-none">💊</span>
-            <span className="text-[8px] font-mono text-rose-300 font-bold mt-0.5 tabular-nums">HP x{hpPillCount}</span>
-            <span className="absolute -top-1.5 -right-1.5 bg-rose-600 text-[8px] font-mono text-white font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center">1</span>
+            <span className="text-caption font-mono text-rose-300 font-bold mt-0.5 tabular-nums">HP x{hpPillCount}</span>
+            <span className="absolute -top-1.5 -right-1.5 bg-rose-600 text-caption font-mono text-white font-bold w-4 h-4 rounded-full flex items-center justify-center">1</span>
           </button>
 
           {/* Slot 2: MP Pill */}
           <button
+            type="button"
             onClick={handleUseMpPill}
-            className={`h-10 px-2 rounded-lg bg-slate-900/90 border ${
+            aria-label={`Dùng đan hồi mana MP (còn ${mpPillCount})`}
+            className={`min-h-[44px] min-w-[48px] px-2 rounded-lg bg-slate-900/90 border ${
               isMpLow && mpPillCount > 0
                 ? "border-cyan-400 bg-cyan-950/50 shadow-lg shadow-cyan-500/20"
                 : "border-cyan-500/40 hover:border-cyan-400"
-            } flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer min-w-[44px]`}
+            } flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer`}
             title="Đan Dược MP (Hồi 50% Mana) - Phím 2"
           >
             <span className="text-sm leading-none">🧪</span>
-            <span className="text-[8px] font-mono text-cyan-300 font-bold mt-0.5 tabular-nums">MP x{mpPillCount}</span>
-            <span className="absolute -top-1.5 -right-1.5 bg-cyan-600 text-[8px] font-mono text-white font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center">2</span>
+            <span className="text-caption font-mono text-cyan-300 font-bold mt-0.5 tabular-nums">MP x{mpPillCount}</span>
+            <span className="absolute -top-1.5 -right-1.5 bg-cyan-600 text-caption font-mono text-white font-bold w-4 h-4 rounded-full flex items-center justify-center">2</span>
           </button>
 
           {/* Slot 3: Buff Talisman */}
           <button
+            type="button"
             onClick={handleUseBuffTalisman}
-            className={`h-10 px-2 rounded-lg bg-slate-900/90 border ${isAtkBuffActive ? "border-amber-400 bg-amber-950/40" : "border-amber-500/40"} hover:border-amber-400 flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer min-w-[48px]`}
+            aria-label={`Dùng phù tăng công (còn ${buffTalismanCount})`}
+            className={`min-h-[44px] min-w-[52px] px-2 rounded-lg bg-slate-900/90 border ${isAtkBuffActive ? "border-amber-400 bg-amber-950/40" : "border-amber-500/40"} hover:border-amber-400 flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer`}
             title="Phù Lục Tăng Công (+30% Sát Thương 10s) - Phím 3"
           >
             <span className="text-sm leading-none">📜</span>
-            <span className="text-[8px] font-mono text-amber-300 font-bold mt-0.5 tabular-nums">{isAtkBuffActive ? `${Math.ceil(buffAtkTimerRef.current / 60)}s` : `BUFF x${buffTalismanCount}`}</span>
-            <span className="absolute -top-1.5 -right-1.5 bg-amber-600 text-[8px] font-mono text-white font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center">3</span>
+            <span className="text-caption font-mono text-amber-300 font-bold mt-0.5 tabular-nums">{isAtkBuffActive ? `${Math.ceil(buffAtkTimerRef.current / 60)}s` : `BUFF x${buffTalismanCount}`}</span>
+            <span className="absolute -top-1.5 -right-1.5 bg-amber-600 text-caption font-mono text-white font-bold w-4 h-4 rounded-full flex items-center justify-center">3</span>
           </button>
 
           {/* Slot 4: Mount / Dismount */}
           <button
+            type="button"
             onClick={handleToggleMount}
-            className={`h-10 px-2 rounded-lg bg-slate-900/90 border ${
+            aria-label={isMounted ? "Xuống ngựa" : "Lên ngựa"}
+            className={`min-h-[44px] min-w-[44px] px-2 rounded-lg bg-slate-900/90 border ${
               isMounted
                 ? "border-amber-400 bg-amber-950/50 shadow-lg shadow-amber-500/20 text-amber-300"
                 : "border-slate-700 hover:border-amber-400/60 text-slate-300"
-            } flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer min-w-[42px]`}
+            } flex flex-col items-center justify-center relative active:scale-95 transition cursor-pointer`}
             title={`Cưỡi Ngựa / Xuống Ngựa (${mountName}) - Phím M (+60% Tốc Độ)`}
           >
             <span className="text-sm leading-none">🐎</span>
-            <span className="text-[8px] font-mono font-bold mt-0.5">{isMounted ? "CƯỠI" : "LÊN"}</span>
-            <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-[8px] font-mono text-slate-950 font-black w-3.5 h-3.5 rounded-full flex items-center justify-center">M</span>
+            <span className="text-caption font-mono font-bold mt-0.5">{isMounted ? "CƯỠI" : "LÊN"}</span>
+            <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-caption font-mono text-slate-950 font-black w-4 h-4 rounded-full flex items-center justify-center">M</span>
           </button>
 
           {/* Slot 5: Auto Combat Toggle, Config & Seclusion */}
           <button
+            type="button"
             onClick={toggleAutoCombat}
-            className={`h-10 px-2.5 rounded-lg border flex items-center gap-1.5 transition cursor-pointer select-none active:scale-95 ${
+            aria-label={isAutoCombat ? "Tắt tự động đánh" : "Bật tự động đánh"}
+            className={`min-h-[44px] px-2.5 rounded-lg border flex items-center gap-1.5 transition cursor-pointer select-none active:scale-95 ${
               isAutoCombat
                 ? "bg-amber-950/75 border-amber-400 text-amber-300 shadow-lg shadow-amber-500/20 font-black"
                 : "bg-slate-900/90 border-slate-700 hover:border-amber-500/50 text-slate-300 font-bold"
             }`}
             title="Bật/Tắt Tự Động Chiến Đấu (Phím T)"
           >
-            <Bot className={`w-3.5 h-3.5 ${isAutoCombat ? "animate-spin text-amber-300" : ""}`} />
-            <span className="text-[9px] font-mono uppercase tracking-wider">{isAutoCombat ? "AUTO ON" : "AUTO"}</span>
-            <span className="hidden sm:inline-block px-1 py-0.2 rounded text-[7px] font-mono bg-slate-950 border border-slate-700 text-slate-300">T</span>
+            <Bot className={`w-4 h-4 ${isAutoCombat ? "animate-spin text-amber-300" : ""}`} />
+            <span className="text-caption font-mono uppercase tracking-wider">{isAutoCombat ? "AUTO ON" : "AUTO"}</span>
+            <span className="hidden sm:inline-block px-1 py-0.2 rounded text-caption font-mono bg-slate-950 border border-slate-700 text-slate-300">T</span>
           </button>
           <button
+            type="button"
             onClick={() => setShowAutoConfigModal(true)}
-            className="w-8 h-10 rounded-lg bg-slate-900/90 border border-slate-700 hover:border-amber-400 text-slate-400 hover:text-amber-300 flex items-center justify-center transition cursor-pointer active:scale-95"
+            aria-label="Cài đặt tự động đánh"
+            className="min-w-[44px] min-h-[44px] rounded-lg bg-slate-900/90 border border-slate-700 hover:border-amber-400 text-slate-300 hover:text-amber-300 flex items-center justify-center transition cursor-pointer active:scale-95"
             title="Cài Đặt Quy Tắc Auto & Treo Máy"
           >
-            <Settings className="w-3.5 h-3.5" />
+            <Settings className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => {
               setShowZenAfk(true);
               if (!isAutoCombatRef.current) {
@@ -9474,16 +10229,29 @@ export default function CultivationCanvas({
               }
               soundEffects.playLevelUp();
             }}
-            className="h-10 px-2.5 rounded-lg border border-purple-500/50 bg-gradient-to-r from-purple-950/80 via-slate-900 to-indigo-950/80 hover:border-purple-400 text-purple-200 transition flex items-center gap-1.5 shadow-md shadow-purple-950/40 active:scale-95 cursor-pointer"
+            aria-label="Bật chế độ bế quan tiết kiệm pin"
+            className="min-h-[44px] min-w-[44px] px-2.5 rounded-lg border border-purple-500/50 bg-gradient-to-r from-purple-950/80 via-slate-900 to-indigo-950/80 hover:border-purple-400 text-purple-200 transition flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/40 active:scale-95 cursor-pointer"
             title="Chế Độ Bế Quan Tiết Kiệm Pin (Phím B)"
           >
             <span>💤</span>
-            <span className="hidden sm:inline text-[9px] uppercase tracking-wider font-mono font-bold">BẾ QUAN</span>
+            <span className="hidden sm:inline text-caption uppercase tracking-wider font-mono font-bold">BẾ QUAN</span>
           </button>
         </div>
 
         {/* Right/Bottom Strip: Quick Action Skill Bar */}
-        <div className="flex items-center justify-end ml-auto">
+        <div
+          onPointerDown={touchLayoutEditMode ? (e) => beginLayoutDrag("actions", e) : undefined}
+          onPointerMove={touchLayoutEditMode ? (e) => moveLayoutDrag("actions", e) : undefined}
+          onPointerUp={touchLayoutEditMode ? (e) => endLayoutDrag("actions", e) : undefined}
+          onPointerCancel={touchLayoutEditMode ? (e) => endLayoutDrag("actions", e) : undefined}
+          style={{
+            transform: `translate3d(${uiSettings.touchOffsets.actions?.x || 0}px, ${uiSettings.touchOffsets.actions?.y || 0}px, 0) scale(${uiSettings.touchControlScale})`,
+            transformOrigin: "right center",
+          }}
+          className={`flex items-center justify-end ml-auto ${
+            touchLayoutEditMode ? "ring-2 ring-amber-400 rounded-2xl p-1 cursor-grab active:cursor-grabbing" : ""
+          }`}
+        >
           <QuickActionSkillBar
             currentLinhCan={currentLinhCan}
             playerStats={playerStats}
@@ -9518,7 +10286,7 @@ export default function CultivationCanvas({
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               onClick={() => setActiveTacticalTab("TARGET")}
-              className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-serif font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-caption sm:text-xs font-serif font-bold border transition cursor-pointer flex items-center gap-1.5 ${
                 activeTacticalTab === "TARGET"
                   ? "bg-amber-500/20 border-amber-400 text-amber-300 shadow-sm"
                   : "bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -9529,7 +10297,7 @@ export default function CultivationCanvas({
             </button>
             <button
               onClick={() => setActiveTacticalTab("REACTIONS")}
-              className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-serif font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-caption sm:text-xs font-serif font-bold border transition cursor-pointer flex items-center gap-1.5 ${
                 activeTacticalTab === "REACTIONS"
                   ? "bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-sm"
                   : "bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -9537,13 +10305,13 @@ export default function CultivationCanvas({
             >
               <Sparkles className="w-3.5 h-3.5" />
               Phản Ứng Ngũ Hành
-              <span className="px-1 py-0.2 rounded bg-slate-950/80 text-[9px] font-mono tabular-nums text-cyan-300">
+              <span className="px-1 py-0.2 rounded bg-slate-950/80 text-caption font-mono tabular-nums text-cyan-300">
                 {(Object.values(reactionCounts) as number[]).reduce((a, b) => a + b, 0)}
               </span>
             </button>
             <button
               onClick={() => setActiveTacticalTab("LOG")}
-              className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-serif font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-caption sm:text-xs font-serif font-bold border transition cursor-pointer flex items-center gap-1.5 ${
                 activeTacticalTab === "LOG"
                   ? "bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-sm"
                   : "bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -9554,7 +10322,7 @@ export default function CultivationCanvas({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 text-[10px] font-mono tabular-nums flex-wrap">
+          <div className="flex items-center gap-2 text-caption font-mono tabular-nums flex-wrap">
             <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-amber-300 font-bold">
               ⚡ DPS: {sessionDps.toLocaleString("vi-VN")}/s
             </span>
@@ -9583,7 +10351,7 @@ export default function CultivationCanvas({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
             {/* Combat Stances Selector (Phím Q) */}
             <div className="lg:col-span-6 bg-slate-900/75 border border-slate-800/90 rounded-xl p-2 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[10px] font-mono">
+              <div className="flex items-center justify-between text-caption font-mono">
                 <span className="text-amber-300 font-bold uppercase tracking-wider flex items-center gap-1">
                   <Sword className="w-3 h-3" /> Tâm Pháp Chiến Đấu
                 </span>
@@ -9603,11 +10371,11 @@ export default function CultivationCanvas({
                           : "bg-slate-950/70 border-slate-800 hover:border-slate-700 text-slate-400"
                       }`}
                     >
-                      <div className={`text-[11px] font-serif font-bold flex items-center gap-1 ${active ? cfg.text : "text-slate-200"}`}>
+                      <div className={`text-caption font-serif font-bold flex items-center gap-1 ${active ? cfg.text : "text-slate-200"}`}>
                         <span>{cfg.icon}</span>
                         <span className="truncate">{cfg.name}</span>
                       </div>
-                      <div className="text-[9px] text-slate-400 leading-tight">{cfg.shortDesc}</div>
+                      <div className="text-caption text-slate-400 leading-tight">{cfg.shortDesc}</div>
                     </button>
                   );
                 })}
@@ -9624,21 +10392,21 @@ export default function CultivationCanvas({
                         {focusTargetSnapshot.isBoss ? "👹 " : focusTargetSnapshot.isElite ? "⚡ " : "👾 "}
                         {focusTargetSnapshot.name}
                       </span>
-                      <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono border ${getElementBadge(focusTargetSnapshot.element).bg}`}>
+                      <span className={`px-1.5 py-0.2 rounded text-caption font-mono border ${getElementBadge(focusTargetSnapshot.element).bg}`}>
                         {getElementBadge(focusTargetSnapshot.element).label}
                       </span>
                       {focusTargetSnapshot.affix && (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-purple-950/80 border border-purple-500/40 text-purple-300 font-bold">
+                        <span className="px-1.5 py-0.2 rounded text-caption font-mono bg-purple-950/80 border border-purple-500/40 text-purple-300 font-bold">
                           🏷️ {AFFIX_LABELS[focusTargetSnapshot.affix]}
                         </span>
                       )}
                       {focusTargetSnapshot.enraged && (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-rose-950/80 border border-rose-500/50 text-rose-300 font-bold">
+                        <span className="px-1.5 py-0.2 rounded text-caption font-mono bg-rose-950/80 border border-rose-500/50 text-rose-300 font-bold">
                           🔥 Cuồng Nộ GĐ2
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-rose-300 tabular-nums">
+                    <span className="text-caption font-mono font-bold text-rose-300 tabular-nums">
                       HP: {focusTargetSnapshot.hp.toLocaleString("vi-VN")} / {focusTargetSnapshot.maxHp.toLocaleString("vi-VN")}
                     </span>
                   </div>
@@ -9663,7 +10431,7 @@ export default function CultivationCanvas({
                             }}
                           />
                         </div>
-                        <span className="text-[9px] font-mono text-cyan-300 tabular-nums font-bold">
+                        <span className="text-caption font-mono text-cyan-300 tabular-nums font-bold">
                           🛡️ {focusTargetSnapshot.shield}/{focusTargetSnapshot.maxShield}
                         </span>
                       </div>
@@ -9676,7 +10444,7 @@ export default function CultivationCanvas({
                       focusTargetSnapshot.debuffs.map((d) => (
                         <span
                           key={d.type}
-                          className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-[9px] font-mono text-slate-200 flex items-center gap-1 tabular-nums"
+                          className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-caption font-mono text-slate-200 flex items-center gap-1 tabular-nums"
                         >
                           <span>{d.icon}</span>
                           <span>{d.label}</span>
@@ -9685,7 +10453,7 @@ export default function CultivationCanvas({
                         </span>
                       ))
                     ) : (
-                      <span className="text-[10px] font-serif italic text-slate-500">
+                      <span className="text-caption font-serif italic text-slate-500">
                         Chưa chịu trạng thái Ngũ Hành — tung chiêu thức hoặc Hợp Kích để kích hoạt Phản Ứng.
                       </span>
                     )}
@@ -9694,7 +10462,7 @@ export default function CultivationCanvas({
               ) : (
                 <div className="h-full flex items-center justify-between text-xs text-slate-400 font-serif py-2">
                   <span>🕊️ Đang tuần tra Linh Giới — Sẵn sàng nghênh chiến Yêu Thú hoặc Triệu Hồi Boss.</span>
-                  <span className="text-[10px] font-mono text-amber-400 tabular-nums">
+                  <span className="text-caption font-mono text-amber-400 tabular-nums">
                     Đợt {waveNumber} ({waveKills}/{WAVE_TARGET})
                   </span>
                 </div>
@@ -9753,15 +10521,15 @@ export default function CultivationCanvas({
                 className={`bg-slate-900/80 border ${rx.border} rounded-lg p-2 flex flex-col justify-between gap-1`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-serif font-bold text-slate-100 truncate">
+                  <span className="text-caption font-serif font-bold text-slate-100 truncate">
                     {rx.icon} {rx.name}
                   </span>
-                  <span className="px-1.5 py-0.2 rounded bg-slate-950 border border-slate-800 text-[9px] font-mono font-bold text-amber-300 tabular-nums">
+                  <span className="px-1.5 py-0.2 rounded bg-slate-950 border border-slate-800 text-caption font-mono font-bold text-amber-300 tabular-nums">
                     x{reactionCounts[rx.key] || 0}
                   </span>
                 </div>
-                <div className="text-[9px] font-mono text-cyan-300 font-bold">{rx.pair}</div>
-                <div className="text-[9px] text-slate-400 leading-tight">{rx.effect}</div>
+                <div className="text-caption font-mono text-cyan-300 font-bold">{rx.pair}</div>
+                <div className="text-caption text-slate-400 leading-tight">{rx.effect}</div>
               </div>
             ))}
           </div>
@@ -9771,18 +10539,18 @@ export default function CultivationCanvas({
         {activeTacticalTab === "LOG" && (
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2 max-h-[104px] overflow-y-auto custom-scrollbar space-y-1">
             {combatLogs.length === 0 ? (
-              <div className="text-[11px] font-serif italic text-slate-500 text-center py-2">
+              <div className="text-caption font-serif italic text-slate-500 text-center py-2">
                 Chưa có diễn biến chiến đấu nào được ghi nhận.
               </div>
             ) : (
               combatLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-start justify-between gap-2 text-[10px] font-mono border-b border-slate-800/50 pb-1 last:border-b-0 last:pb-0"
+                  className="flex items-start justify-between gap-2 text-caption font-mono border-b border-slate-800/50 pb-1 last:border-b-0 last:pb-0"
                 >
                   <div className="flex items-start gap-1.5 min-w-0">
                     <span
-                      className={`px-1 py-0.2 rounded text-[8.5px] font-bold shrink-0 ${
+                      className={`px-1 py-0.2 rounded text-caption font-bold shrink-0 ${
                         log.type === "KILL"
                           ? "bg-rose-500/20 text-rose-300"
                           : log.type === "CLEAR"
@@ -9796,7 +10564,7 @@ export default function CultivationCanvas({
                     </span>
                     <span className="text-slate-300 leading-tight">{log.text}</span>
                   </div>
-                  <span className="text-[9px] text-slate-500 shrink-0 tabular-nums">
+                  <span className="text-caption text-slate-500 shrink-0 tabular-nums">
                     {new Date(log.timestamp).toLocaleTimeString("vi-VN", { hour12: false })}
                   </span>
                 </div>
@@ -9957,7 +10725,7 @@ function BreakthroughParticleBurstOverlay({
         </div>
 
         <div className="space-y-1">
-          <span className="text-xxs font-mono text-amber-400 uppercase tracking-widest px-3 py-1 bg-amber-500/20 rounded-full border border-amber-400/40 font-black">
+          <span className="text-caption font-mono text-amber-400 uppercase tracking-widest px-3 py-1 bg-amber-500/20 rounded-full border border-amber-400/40 font-black">
             CẢNH GIỚI ĐỘT PHÁ THÀNH CÔNG
           </span>
           <h2 className="text-2xl md:text-3xl font-serif font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 drop-shadow-md">
@@ -9967,12 +10735,12 @@ function BreakthroughParticleBurstOverlay({
 
         <div className="bg-slate-900/90 border border-amber-500/40 p-4 rounded-2xl flex items-center justify-around font-mono">
           <div className="text-center">
-            <div className="text-[10px] text-slate-400">CẤP CŨ</div>
+            <div className="text-caption text-slate-400">CẤP CŨ</div>
             <div className="text-lg font-bold text-slate-300">Lv.{oldLevel}</div>
           </div>
           <div className="text-xl text-amber-400 font-bold">➔</div>
           <div className="text-center">
-            <div className="text-[10px] text-amber-300 font-bold">CẤP MỚI</div>
+            <div className="text-caption text-amber-300 font-bold">CẤP MỚI</div>
             <div className="text-2xl font-black text-amber-400 animate-pulse">Lv.{newLevel}</div>
           </div>
         </div>
@@ -9982,8 +10750,9 @@ function BreakthroughParticleBurstOverlay({
         </p>
 
         <button
+          type="button"
           onClick={onClose}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-slate-950 font-serif font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/30 hover:brightness-110 transition cursor-pointer"
+          className="w-full min-h-[44px] py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-slate-950 font-serif font-black text-caption uppercase tracking-wider shadow-lg shadow-amber-500/30 hover:brightness-110 transition cursor-pointer"
         >
           TIẾP TỤC TU LUYỆN
         </button>

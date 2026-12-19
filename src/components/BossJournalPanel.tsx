@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from "react";
 import { bossJournalManager, BossRecord } from "../utils/BossJournalManager";
 import { ElementType } from "../types";
+import { getBossDialogue } from "../utils/storyEngine";
 import {
   BookOpen,
   Trophy,
@@ -121,16 +122,16 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div className="bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800 flex flex-col items-center">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <Skull className="w-3 h-3 text-rose-400" /> Tổng Trảm Diệt
               </span>
               <span className="text-lg font-mono font-black text-rose-400 mt-0.5">
-                {totalKills} <span className="text-[10px] font-serif text-slate-500 font-normal">lần</span>
+                {totalKills} <span className="text-caption font-serif text-slate-500 font-normal">lần</span>
               </span>
             </div>
 
             <div className="bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800 flex flex-col items-center">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <Target className="w-3 h-3 text-amber-400" /> Loại Đã Trảm
               </span>
               <span className="text-lg font-mono font-black text-amber-300 mt-0.5">
@@ -139,7 +140,7 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
             </div>
 
             <div className="bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800 flex flex-col items-center">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <Timer className="w-3 h-3 text-cyan-400" /> Trảm Nhanh Nhất
               </span>
               <span className="text-lg font-mono font-black text-cyan-300 mt-0.5">
@@ -148,7 +149,7 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
             </div>
 
             <div className="bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800 flex flex-col items-center">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3 text-emerald-400" /> Tỷ Lệ Thắng
               </span>
               <span className="text-lg font-mono font-black text-emerald-300 mt-0.5">
@@ -208,7 +209,7 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
               >
                 <span>{badge.icon}</span>
                 <span>Hệ {badge.name}</span>
-                <span className="text-[10px] opacity-70">({count})</span>
+                <span className="text-caption opacity-70">({count})</span>
               </button>
             );
           })}
@@ -268,12 +269,12 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
                         <h4 className="text-sm font-serif font-black text-slate-100 truncate">
                           {boss.bossName}
                         </h4>
-                        <span className={`text-[9px] px-1.5 py-0.2 rounded border font-bold ${elBadge.color}`}>
+                        <span className={`text-caption px-1.5 py-0.2 rounded border font-bold ${elBadge.color}`}>
                           {elBadge.name}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3 text-[10px] font-mono text-slate-400 mt-1">
+                      <div className="flex items-center gap-3 text-caption font-mono text-slate-400 mt-1">
                         <span className="flex items-center gap-0.5 text-rose-300">
                           <Skull className="w-2.5 h-2.5" /> Trảm: {boss.totalKills}
                         </span>
@@ -306,7 +307,7 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
                       <h3 className="text-base sm:text-lg font-serif font-black text-amber-300">
                         {activeRecord.bossName}
                       </h3>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${getElementBadge(activeRecord.element).color}`}>
+                      <span className={`text-caption px-2 py-0.5 rounded-full border font-bold ${getElementBadge(activeRecord.element).color}`}>
                         Hệ {getElementBadge(activeRecord.element).name}
                       </span>
                     </div>
@@ -317,7 +318,7 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] font-serif text-slate-400 block">Độ Khó Đỉnh Cao</span>
+                  <span className="text-caption font-serif text-slate-400 block">Độ Khó Đỉnh Cao</span>
                   <span className={`text-xs px-2 py-0.5 rounded border font-mono font-bold inline-block mt-0.5 ${getDifficultyBadge(activeRecord.highestDifficultyCleared).color}`}>
                     {getDifficultyBadge(activeRecord.highestDifficultyCleared).name}
                   </span>
@@ -328,66 +329,93 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {/* 1. Fastest Kill */}
                 <div className="bg-slate-900/80 p-2.5 rounded-xl border border-cyan-500/30 flex flex-col justify-between">
-                  <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+                  <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                     <Timer className="w-3 h-3 text-cyan-400" /> Trảm Nhanh Nhất
                   </span>
                   <div className="text-base font-mono font-black text-cyan-300 mt-1">
                     {bossJournalManager.formatTime(activeRecord.fastestKillSeconds)}
                   </div>
-                  <span className="text-[9px] font-serif text-slate-500">
+                  <span className="text-caption font-serif text-slate-500">
                     {activeRecord.fastestKillSeconds ? "Kỷ lục hoàn hảo" : "Chưa lập kỷ lục"}
                   </span>
                 </div>
 
                 {/* 2. Total Kills */}
                 <div className="bg-slate-900/80 p-2.5 rounded-xl border border-rose-500/30 flex flex-col justify-between">
-                  <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+                  <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                     <Skull className="w-3 h-3 text-rose-400" /> Số Lần Trảm
                   </span>
                   <div className="text-base font-mono font-black text-rose-300 mt-1">
                     {activeRecord.totalKills} <span className="text-xs font-normal text-slate-400">/ {activeRecord.totalEncountered}</span>
                   </div>
-                  <span className="text-[9px] font-serif text-emerald-400 font-bold">
+                  <span className="text-caption font-serif text-emerald-400 font-bold">
                     Tỷ lệ thắng: {activeRecord.totalEncountered > 0 ? Math.round((activeRecord.totalKills / activeRecord.totalEncountered) * 100) : 0}%
                   </span>
                 </div>
 
                 {/* 3. Max Damage Single Hit */}
                 <div className="bg-slate-900/80 p-2.5 rounded-xl border border-amber-500/30 flex flex-col justify-between">
-                  <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+                  <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                     <Zap className="w-3 h-3 text-amber-400" /> Bạo Kích Đỉnh
                   </span>
                   <div className="text-base font-mono font-black text-amber-300 mt-1">
                     {(activeRecord.highestDamageSingleHit || 0).toLocaleString("vi-VN")}
                   </div>
-                  <span className="text-[9px] font-serif text-slate-500">
+                  <span className="text-caption font-serif text-slate-500">
                     Sát thương 1 đòn
                   </span>
                 </div>
 
                 {/* 4. First Kill Date */}
                 <div className="bg-slate-900/80 p-2.5 rounded-xl border border-emerald-500/30 flex flex-col justify-between">
-                  <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+                  <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                     <Award className="w-3 h-3 text-emerald-400" /> Lần Đầu Trảm
                   </span>
                   <div className="text-xs font-mono font-bold text-emerald-300 mt-1 truncate">
                     {activeRecord.firstKilledAt || "Chưa trảm"}
                   </div>
-                  <span className="text-[9px] font-serif text-slate-500">
+                  <span className="text-caption font-serif text-slate-500">
                     Gần nhất: {activeRecord.lastEncounteredAt || "--"}
                   </span>
                 </div>
               </div>
 
               {/* Lore & Strategy Advice */}
-              <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-serif font-bold text-amber-300 uppercase tracking-wide">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Yêu Ma Ký Sự & Tuyệt Kỹ
+              <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-caption font-serif font-bold text-amber-300 uppercase tracking-wide">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Yêu Ma Ký Sự &amp; Động Cơ Nhân Vật
                 </div>
-                <p className="text-xs font-serif text-slate-300 leading-relaxed italic">
-                  "{activeRecord.description}"
-                </p>
-                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-serif">
+                {(() => {
+                  const bDialogue = getBossDialogue(activeRecord.bossId);
+                  return (
+                    <div className="space-y-2">
+                      {bDialogue && (
+                        <div className="text-body font-serif font-bold text-amber-200">
+                          {bDialogue.personalName}
+                        </div>
+                      )}
+                      <p className="text-body font-serif text-slate-300 leading-relaxed italic">
+                        "{activeRecord.description}"
+                      </p>
+                      {bDialogue && (
+                        <div className="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 space-y-1 text-caption text-slate-300">
+                          <div>
+                            <strong className="text-rose-300">Động cơ:</strong> {bDialogue.motive}
+                          </div>
+                          <div className="italic text-amber-200/90">
+                            "{bDialogue.preBattleLines[0]}"
+                          </div>
+                          {activeRecord.totalKills > 0 && bDialogue.postBattleLines[0] && (
+                            <div className="italic text-emerald-300/90">
+                              "{bDialogue.postBattleLines[0]}"
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-caption font-serif">
                   <span className="text-slate-400 flex items-center gap-1">
                     <Shield className="w-3.5 h-3.5 text-cyan-400" /> Khuyên dùng: Ngũ Hành Tương Khắc ({getElementBadge(activeRecord.weakness).name})
                   </span>
@@ -396,7 +424,7 @@ export const BossJournalPanel: React.FC<BossJournalPanelProps> = ({ onAddMessage
                     onClick={() => {
                       if (onAddMessage) onAddMessage(`Đã đánh dấu chiến thuật đối đầu ${activeRecord.bossName}!`);
                     }}
-                    className="text-amber-400 hover:text-amber-300 text-[11px] font-bold underline cursor-pointer"
+                    className="text-amber-400 hover:text-amber-300 text-caption font-bold underline cursor-pointer"
                   >
                     Ghi nhớ chiến thuật
                   </button>

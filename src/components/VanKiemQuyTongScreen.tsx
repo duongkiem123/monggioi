@@ -866,13 +866,13 @@ export default function VanKiemQuyTongScreen({
                       Tier {t}: {cfg.name.split("·")[0]}
                     </span>
                     {isCurrent && (
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">
+                      <span className="text-caption px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">
                         {forcedTier === t ? "Ép Xem" : "Theo Cấp"}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono">{cfg.title}</div>
-                  <div className="text-[9px] text-slate-500 font-mono mt-1">
+                  <div className="text-caption text-slate-400 font-mono">{cfg.title}</div>
+                  <div className="text-caption text-slate-500 font-mono mt-1">
                     Tốc độ xoay: {TIER_ROT_SPEED[t as Tier]}°/s • Cỡ: {TIER_SIZE_MULT[t as Tier]}x
                   </div>
                 </button>
@@ -894,7 +894,7 @@ export default function VanKiemQuyTongScreen({
               <div className="flex items-center gap-2">
                 <span className="text-slate-400">TRẠNG THÁI:</span>
                 <span
-                  className={`font-black px-2 py-0.5 rounded text-[11px] ${
+                  className={`font-black px-2 py-0.5 rounded text-caption ${
                     skillState === "IDLE"
                       ? "bg-slate-800 text-slate-200"
                       : skillState === "CASTING"
@@ -916,7 +916,7 @@ export default function VanKiemQuyTongScreen({
                   {skillState === "COOLDOWN" && `HỒI CHIÊU (${cooldownRemaining.toFixed(1)}s)`}
                 </span>
               </div>
-              <div className="text-[10px] text-slate-400 flex items-center gap-2">
+              <div className="text-caption text-slate-400 flex items-center gap-2">
                 <span>Số kiếm: <strong className="text-amber-300">{skillStats.swords}</strong></span>
                 <span>•</span>
                 <span>Sát thương: <strong className="text-rose-300">{Math.round(skillStats.dmgPerSword * 100)}%/kiếm</strong></span>
@@ -969,22 +969,22 @@ export default function VanKiemQuyTongScreen({
 
               {/* Fast Mastery Boost for testing in Arena */}
               <div className="flex items-center gap-1.5 text-xs font-mono">
-                <span className="text-slate-400 text-[10px]">Luyện Hit:</span>
+                <span className="text-slate-400 text-caption">Luyện Hit:</span>
                 <button
                   onClick={() => handleAddHits(1)}
-                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[10px]"
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-caption"
                 >
                   +1 Hit
                 </button>
                 <button
                   onClick={() => handleAddHits(masteryCost(mastery.level))}
-                  className="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px]"
+                  className="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-caption"
                 >
                   +1 Cấp
                 </button>
                 <button
                   onClick={() => handleAddHits(2090)}
-                  className="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[10px]"
+                  className="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-caption"
                 >
                   Max Lv 20
                 </button>
@@ -1105,11 +1105,11 @@ export default function VanKiemQuyTongScreen({
                 <div key={idx} className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="font-serif font-bold text-xs text-amber-300">{vfxItem.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800">
+                    <span className="text-caption font-mono px-1.5 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800">
                       {vfxItem.key}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-400 font-mono leading-relaxed">{vfxItem.desc}</p>
+                  <p className="text-caption text-slate-400 font-mono leading-relaxed">{vfxItem.desc}</p>
 
                   {/* Frame strip display */}
                   <div className="flex items-center gap-1.5 overflow-x-auto p-2 bg-slate-950 rounded-xl border border-slate-800/80">
@@ -1123,7 +1123,7 @@ export default function VanKiemQuyTongScreen({
                           alt={`frame ${fIdx}`}
                           className="max-h-12 w-auto object-contain"
                         />
-                        <span className="text-[8px] font-mono text-slate-500 mt-0.5">#{fIdx + 1}</span>
+                        <span className="text-caption font-mono text-slate-500 mt-0.5">#{fIdx + 1}</span>
                       </div>
                     ))}
                   </div>

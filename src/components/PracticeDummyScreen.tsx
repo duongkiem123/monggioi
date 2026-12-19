@@ -171,7 +171,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
             <h1 className="text-xs md:text-sm font-serif font-black text-amber-300 uppercase tracking-wide flex items-center gap-2">
               <Crosshair className="w-4 h-4 text-amber-400" /> MỘC NHÂN THÍ LUYỆN &bull; ĐO LƯỜNG SÁT THƯƠNG (DPS)
             </h1>
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Thử nghiệm đòn đánh, kiểm tra bạo kích và đo sát thương thực tế
             </p>
           </div>
@@ -195,18 +195,18 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
             <h3 className="text-xs font-serif font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-emerald-400" /> ĐO LƯỜNG SÁT THƯƠNG
             </h3>
-            <span className="text-[10px] font-mono text-slate-400">Thời gian thực</span>
+            <span className="text-caption font-mono text-slate-400">Thời gian thực</span>
           </div>
 
           {/* Big DPS Display */}
           <div className="bg-slate-950/90 border border-amber-500/30 rounded-2xl p-4 text-center">
-            <div className="text-[10px] font-mono text-slate-400 uppercase tracking-widest">
+            <div className="text-caption font-mono text-slate-400 uppercase tracking-widest">
               Sát Thương Mỗi Giây (DPS)
             </div>
             <div className="text-3xl font-serif font-black text-amber-400 tracking-wider my-1 drop-shadow">
               {dps.toLocaleString()}
             </div>
-            <div className="text-[10px] font-mono text-emerald-400">
+            <div className="text-caption font-mono text-emerald-400">
               Tổng Sát Thương: {totalDamage.toLocaleString()}
             </div>
           </div>
@@ -214,28 +214,28 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
           {/* Detail metrics */}
           <div className="grid grid-cols-2 gap-2 text-xs font-mono">
             <div className="bg-slate-950/60 border border-slate-800 p-2.5 rounded-xl">
-              <div className="text-[10px] text-slate-500">Bạo Kích Cao Nhất</div>
+              <div className="text-caption text-slate-500">Bạo Kích Cao Nhất</div>
               <div className="text-amber-300 font-bold mt-0.5">
                 {maxCritHit > 0 ? maxCritHit.toLocaleString() : "--"}
               </div>
             </div>
 
             <div className="bg-slate-950/60 border border-slate-800 p-2.5 rounded-xl">
-              <div className="text-[10px] text-slate-500">Tỷ Lệ Bạo Kích Thực</div>
+              <div className="text-caption text-slate-500">Tỷ Lệ Bạo Kích Thực</div>
               <div className="text-cyan-300 font-bold mt-0.5">
                 {actualCritRate}% ({critHitsCount}/{totalHitsCount})
               </div>
             </div>
 
             <div className="bg-slate-950/60 border border-slate-800 p-2.5 rounded-xl">
-              <div className="text-[10px] text-slate-500">Ngoại Công Bảng C</div>
+              <div className="text-caption text-slate-500">Ngoại Công Bảng C</div>
               <div className="text-slate-200 font-bold mt-0.5">
                 {sheet.general.ngoaiCong.min} - {sheet.general.ngoaiCong.max}
               </div>
             </div>
 
             <div className="bg-slate-950/60 border border-slate-800 p-2.5 rounded-xl">
-              <div className="text-[10px] text-slate-500">Nội Công Bảng C</div>
+              <div className="text-caption text-slate-500">Nội Công Bảng C</div>
               <div className="text-slate-200 font-bold mt-0.5">
                 {sheet.general.noiCong.min} - {sheet.general.noiCong.max}
               </div>
@@ -244,15 +244,15 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
 
           {/* Dummy Defense Setup */}
           <div className="border-t border-slate-800 pt-3 space-y-2">
-            <div className="text-[11px] font-serif font-bold text-slate-300 flex items-center justify-between">
+            <div className="text-caption font-serif font-bold text-slate-300 flex items-center justify-between">
               <span>Độ Cứng Cáp Của Mộc Nhân</span>
-              <span className="text-amber-400 font-mono text-[10px]">Giáp: {dummyArmor} | Kháng: {dummyResist}%</span>
+              <span className="text-amber-400 font-mono text-caption">Giáp: {dummyArmor} | Kháng: {dummyResist}%</span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
               <button
                 onClick={() => { setDummyArmor(0); setDummyResist(0); soundEffects.playClick(); }}
-                className={`py-1.5 px-2 rounded-lg text-[10px] font-mono border cursor-pointer transition ${
+                className={`py-1.5 px-2 rounded-lg text-caption font-mono border cursor-pointer transition ${
                   dummyArmor === 0 ? "bg-amber-500/20 border-amber-400 text-amber-200 font-bold" : "bg-slate-950 border-slate-800 text-slate-400"
                 }`}
               >
@@ -260,7 +260,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
               </button>
               <button
                 onClick={() => { setDummyArmor(100); setDummyResist(15); soundEffects.playClick(); }}
-                className={`py-1.5 px-2 rounded-lg text-[10px] font-mono border cursor-pointer transition ${
+                className={`py-1.5 px-2 rounded-lg text-caption font-mono border cursor-pointer transition ${
                   dummyArmor === 100 ? "bg-amber-500/20 border-amber-400 text-amber-200 font-bold" : "bg-slate-950 border-slate-800 text-slate-400"
                 }`}
               >
@@ -268,7 +268,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
               </button>
               <button
                 onClick={() => { setDummyArmor(300); setDummyResist(40); soundEffects.playClick(); }}
-                className={`py-1.5 px-2 rounded-lg text-[10px] font-mono border cursor-pointer transition ${
+                className={`py-1.5 px-2 rounded-lg text-caption font-mono border cursor-pointer transition ${
                   dummyArmor === 300 ? "bg-amber-500/20 border-amber-400 text-amber-200 font-bold" : "bg-slate-950 border-slate-800 text-slate-400"
                 }`}
               >
@@ -310,7 +310,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
             </div>
 
             {/* Dummy crossbar arms */}
-            <div className="w-40 h-6 bg-amber-900 border-2 border-amber-950 rounded-full -mt-2 shadow-lg flex items-center justify-between px-3 text-[10px] font-mono text-amber-300 font-bold">
+            <div className="w-40 h-6 bg-amber-900 border-2 border-amber-950 rounded-full -mt-2 shadow-lg flex items-center justify-between px-3 text-caption font-mono text-amber-300 font-bold">
               <span>⚔️</span>
               <span>MỘC NHÂN</span>
               <span>⚔️</span>
@@ -339,7 +339,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
           <h3 className="text-xs font-serif font-bold text-amber-300 uppercase tracking-wider border-b border-slate-800 pb-2 flex items-center gap-1.5">
             <Swords className="w-4 h-4 text-amber-400" /> THI TRIỂN ĐÒN THẾ
           </h3>
-          <p className="text-[10px] font-mono text-slate-400">
+          <p className="text-caption font-mono text-slate-400">
             Nhấn các đòn thế để thử nghiệm sát thương và ghi nhận dữ liệu:
           </p>
 
@@ -351,7 +351,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
               <span className="flex items-center gap-1.5">
                 <span>🗡️</span> Đòn Đánh Cơ Bản
               </span>
-              <span className="text-[10px] font-mono text-amber-400 font-normal">100% Sát Thương</span>
+              <span className="text-caption font-mono text-amber-400 font-normal">100% Sát Thương</span>
             </button>
 
             <button
@@ -361,7 +361,7 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
               <span className="flex items-center gap-1.5">
                 <span>⚡</span> Tuyệt Kỹ Kích Phát
               </span>
-              <span className="text-[10px] font-mono text-amber-200 font-bold">160% Uy Lực</span>
+              <span className="text-caption font-mono text-amber-200 font-bold">160% Uy Lực</span>
             </button>
 
             <button
@@ -371,12 +371,12 @@ export const PracticeDummyScreen: React.FC<PracticeDummyScreenProps> = ({
               <span className="flex items-center gap-1.5">
                 <span>🔥</span> Thần Thông Trấn Phái
               </span>
-              <span className="text-[10px] font-mono text-yellow-300 font-black">240% Uy Lực</span>
+              <span className="text-caption font-mono text-yellow-300 font-black">240% Uy Lực</span>
             </button>
           </div>
 
           {/* Quick tips */}
-          <div className="bg-slate-950/70 border border-slate-800 p-2.5 rounded-xl text-[10px] font-mono text-slate-400 space-y-1">
+          <div className="bg-slate-950/70 border border-slate-800 p-2.5 rounded-xl text-caption font-mono text-slate-400 space-y-1">
             <div className="text-amber-400 font-bold">💡 Mẹo thử nghiệm:</div>
             <div>&bull; Thân Pháp tăng độ chính xác & tỷ lệ chí mạng.</div>
             <div>&bull; Tăng cấp chiêu thức tại Môn Phái để tăng uy lực.</div>

@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Info
 } from "lucide-react";
+import { Modal } from "./ui/Modal";
 import {
   spiritGardenManager,
   HERB_SEEDS,
@@ -186,7 +187,7 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                 <h1 className="text-lg sm:text-xl font-serif font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-200 via-teal-100 to-emerald-400 uppercase tracking-wide">
                   Dược Điền Thần Nông • Động Phủ
                 </h1>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
+                <span className="text-caption font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
                   Offline Real-Time
                 </span>
               </div>
@@ -293,7 +294,7 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                 <div className="text-xs font-serif font-bold text-slate-300">
                   Dược Điền Số {plot.plotIndex + 1}
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono">
+                <div className="text-caption text-slate-400 font-mono">
                   Mở khóa khi đạt <strong className="text-emerald-400">Cấp {plot.unlockLevel}</strong>
                 </div>
                 <button
@@ -320,7 +321,7 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                   <div className="text-xs font-serif font-bold text-slate-300">
                     Dược Điền Số {plot.plotIndex + 1} • Đất Trống
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-caption text-slate-400 font-mono mt-0.5">
                     Linh thổ màu mỡ sẵn sàng gieo hạt
                   </div>
                 </div>
@@ -346,16 +347,16 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                     <span className="text-2xl">{seed.icon}</span>
                     <div>
                       <div className="text-xs font-serif font-bold text-amber-300">{seed.name}</div>
-                      <div className="text-[10px] font-mono text-amber-400/80">Dược Điền Số {plot.plotIndex + 1}</div>
+                      <div className="text-caption font-mono text-amber-400/80">Dược Điền Số {plot.plotIndex + 1}</div>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-300 text-[10px] font-mono font-black animate-bounce">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-300 text-caption font-mono font-black animate-bounce">
                     ✨ CHÍN MÙI!
                   </span>
                 </div>
 
                 {/* Yield details */}
-                <div className="my-2 bg-slate-950/60 p-2.5 rounded-xl border border-amber-500/20 text-[11px] font-mono space-y-1">
+                <div className="my-2 bg-slate-950/60 p-2.5 rounded-xl border border-amber-500/20 text-caption font-mono space-y-1">
                   <div className="flex justify-between text-slate-300">
                     <span>Thu hoạch:</span>
                     <span className="text-emerald-400 font-bold">+{seed.yieldHerbs} Linh Thảo</span>
@@ -400,10 +401,10 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                     <span className="text-2xl animate-pulse">{seed.icon}</span>
                     <div>
                       <div className="text-xs font-serif font-bold text-emerald-300">{seed.name}</div>
-                      <div className="text-[10px] font-mono text-slate-400">Dược Điền Số {plot.plotIndex + 1}</div>
+                      <div className="text-caption font-mono text-slate-400">Dược Điền Số {plot.plotIndex + 1}</div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] font-mono text-cyan-300 bg-cyan-950/50 px-2 py-0.5 rounded-full border border-cyan-500/30">
+                  <div className="flex items-center gap-1 text-caption font-mono text-cyan-300 bg-cyan-950/50 px-2 py-0.5 rounded-full border border-cyan-500/30">
                     <Clock className="w-3 h-3" />
                     <span>
                       {remainingMinutes > 0 ? `${remainingMinutes}m ` : ""}
@@ -414,7 +415,7 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
 
                 {/* Progress Bar & Growth Stage */}
                 <div className="my-2 space-y-1.5">
-                  <div className="flex justify-between text-[10px] font-mono text-slate-300">
+                  <div className="flex justify-between text-caption font-mono text-slate-300">
                     <span>Tiến độ sinh trưởng:</span>
                     <span className="text-emerald-400 font-bold">{progressPct}%</span>
                   </div>
@@ -425,7 +426,7 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                     />
                   </div>
 
-                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono pt-1">
+                  <div className="flex justify-between items-center text-caption text-slate-400 font-mono pt-1">
                     <span>Tưới Linh Tuyền:</span>
                     <span className="text-cyan-400 font-bold">{plot.waterCount}/3 lần</span>
                   </div>
@@ -453,35 +454,29 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
       </div>
 
       {/* Seed Selection Modal Popup */}
-      {selectedPlotForPlanting !== null && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md animate-fade-in"
-          onClick={() => setSelectedPlotForPlanting(null)}
-        >
-          <div
-            className="w-full max-w-lg bg-slate-900 border-2 border-emerald-500/50 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 relative text-slate-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🌱</span>
-                <div>
-                  <h3 className="text-sm font-serif font-black text-emerald-300 uppercase">
-                    Chọn Linh Chủng Gieo Trồng
-                  </h3>
-                  <p className="text-[10px] text-slate-400 font-mono">
-                    Gieo vào Dược Điền số {selectedPlotForPlanting + 1}
-                  </p>
-                </div>
+      <Modal
+        isOpen={selectedPlotForPlanting !== null}
+        onClose={() => setSelectedPlotForPlanting(null)}
+        size="lg"
+        panelClassName="border-2 border-emerald-500/50 rounded-2xl text-slate-100"
+        title={
+          <div className="flex items-center gap-2">
+            <span className="text-xl" aria-hidden="true">🌱</span>
+            <div>
+              <div className="text-title font-serif font-black text-emerald-300 uppercase">
+                Chọn Linh Chủng Gieo Trồng
               </div>
-              <button
-                onClick={() => setSelectedPlotForPlanting(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800 transition cursor-pointer"
-              >
-                ✕
-              </button>
+              {selectedPlotForPlanting !== null && (
+                <p className="text-caption text-slate-400 font-mono font-normal">
+                  Dược Điền số {selectedPlotForPlanting + 1}
+                </p>
+              )}
             </div>
-
+          </div>
+        }
+      >
+        {selectedPlotForPlanting !== null && (
+          <div className="p-4 sm:p-5">
             {/* List Seeds */}
             <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
               {HERB_SEEDS.map((seed) => {
@@ -505,14 +500,14 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                       <div className="min-w-0">
                         <div className="text-xs font-serif font-bold text-slate-200 flex items-center gap-1.5 flex-wrap">
                           <span>{seed.name}</span>
-                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300">
+                          <span className="text-caption font-mono px-1.5 py-0.2 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300">
                             ⏱️ {seed.durationLabel}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400 font-serif line-clamp-1 mt-0.5">
+                        <p className="text-caption text-slate-400 font-serif line-clamp-1 mt-0.5">
                           {seed.description}
                         </p>
-                        <div className="text-[10px] font-mono text-emerald-400 font-bold mt-0.5">
+                        <div className="text-caption font-mono text-emerald-400 font-bold mt-0.5">
                           Thu hoạch: +{seed.yieldHerbs} Linh Thảo
                           {seed.yieldStones > 0 ? ` • +${seed.yieldStones} Đá` : ""}
                           {seed.yieldBreakthroughPills > 0 ? ` • +${seed.yieldBreakthroughPills} Phá Cảnh` : ""}
@@ -526,7 +521,7 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
                           Gieo
                         </button>
                       ) : (
-                        <span className="text-[10px] font-mono text-slate-500">
+                        <span className="text-caption font-mono text-slate-500">
                           Cần Cấp {seed.minLevel}
                         </span>
                       )}
@@ -536,8 +531,8 @@ export const SpiritGardenScreen: React.FC<SpiritGardenScreenProps> = ({
               })}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

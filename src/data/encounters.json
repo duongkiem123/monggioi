@@ -1,0 +1,552 @@
+{
+  "encounters": [
+    {
+      "id": "enc_cao_nhan",
+      "title": "Kỳ Ngộ: Cao Nhân Truyền Công",
+      "icon": "🧘‍♂️",
+      "description": "Bạn gặp một lão nhân râu tóc bạc phơ đang ngồi xếp bằng trên tảng đá lớn. Lão hé mắt nhìn bạn với ánh mắt đầy thấu hiểu.",
+      "locationName": "Đỉnh Núi Linh Khí",
+      "choices": [
+        {
+          "id": "choice_1",
+          "text": "Kính cẩn bái tạ và thỉnh giáo khẩu quyết tu luyện",
+          "outcomeText": "Cao nhân gật đầu khen ngợi ngộ tính của bạn, truyền thụ 300 EXP và 2 Đá Cường Hóa!",
+          "rewards": { "exp": 300, "stones": 2 },
+          "effects": { "daoTamDelta": 6 }
+        },
+        {
+          "id": "choice_2",
+          "text": "Mời lão nhân thưởng thức Linh Đan Trị Thương",
+          "reqText": "Cần 1 Hồi Huyết Đan",
+          "requires": { "hpPills": 1 },
+          "consume": { "hpPills": 1 },
+          "outcomeText": "Cao nhân cảm động trước tấm lòng hào hiệp, trao bí kíp võ học thượng thừa và 200 EXP!",
+          "rewards": { "librarySecretId": "sec_4", "exp": 200 },
+          "effects": { "daoTamDelta": 10, "setFlags": ["met_elder_grateful"] }
+        },
+        {
+          "id": "choice_3",
+          "text": "Cúi chào rồi xin phép quay đi",
+          "outcomeText": "Bạn lặng lẽ rời đi, không quấy rầy tĩnh tu của tiền bối.",
+          "effects": { "daoTamDelta": 0 }
+        }
+      ]
+    },
+    {
+      "id": "enc_cuu_my_nhan",
+      "title": "Kỳ Ngộ: Tuyết Sơn Tiên Tử Lâm Nạn",
+      "icon": "🧝‍♀️",
+      "description": "Bên ven đường, Phượng Tuyết Băng bị bầy ma thú vây hãm, hơi thở yếu ớt vì hàn độc phản phệ.",
+      "locationName": "Rừng Sương Mù",
+      "choices": [
+        {
+          "id": "choice_1",
+          "text": "Rút binh khí lao vào đánh đuổi ma thú cứu người!",
+          "outcomeText": "Bạn dũng cảm đẩy lùi ma thú. Tiên tử cảm kích trao 500 Vàng, 3 Thảo Dược và 200 EXP!",
+          "rewards": { "gold": 500, "herbs": 3, "exp": 200 },
+          "effects": { "daoTamDelta": 10, "setFlags": ["saved_tuyet_bang"] }
+        },
+        {
+          "id": "choice_2",
+          "text": "Truyền chân khí hộ thể rồi mời nàng gia nhập đội ngũ",
+          "reqText": "Cần Cấp 5+ và Chính Đạo / Tự Tại (Đạo Tâm ≥ 0)",
+          "requires": { "minLevel": 5, "minDaoTam": 0 },
+          "outcomeText": "Phượng Tuyết Băng cảm động đồng ý trở thành đồng đội đồng hành cùng bạn!",
+          "rewards": { "companionId": "comp_phuong_tuyet_bang", "gold": 250 },
+          "effects": { "daoTamDelta": 8, "setFlags": ["saved_tuyet_bang"] }
+        },
+        {
+          "id": "choice_3",
+          "text": "Đứng xa quan sát, chờ ma thú bỏ đi mới nhặt chiến lợi phẩm",
+          "outcomeText": "Bạn tránh được giao tranh và thu nhặt 2 Đá Cường Hóa sót lại.",
+          "rewards": { "stones": 2 },
+          "effects": { "daoTamDelta": -10 }
+        }
+      ]
+    },
+    {
+      "id": "enc_dong_phu",
+      "title": "Kỳ Ngộ: Thượng Cổ Động Phủ",
+      "icon": "🏛️",
+      "description": "Bạn vô tình phát hiện lối vào một động phủ cổ xưa phủ đầy rêu phong và phù ấn linh quang ẩn hiện.",
+      "locationName": "Vạn Sâm Cốc",
+      "choices": [
+        {
+          "id": "choice_1",
+          "text": "Vận công phá giải phù ấn tiến vào tìm kho báu",
+          "outcomeText": "Cạm bẫy linh khí nổ tung khiến bạn mất 15% HP, nhưng bên trong là 800 Vàng và 5 Đá Cường Hóa!",
+          "rewards": { "gold": 800, "stones": 5 },
+          "penalty": { "hpPercentLoss": 15 },
+          "effects": { "daoTamDelta": -4 }
+        },
+        {
+          "id": "choice_2",
+          "text": "Dùng linh cảm cẩn thận dò dẫm từng bước",
+          "outcomeText": "Bạn né tránh thành công mọi bẫy ngầm, thu được 400 Vàng và 2 Hồi Huyết Đan!",
+          "rewards": { "gold": 400, "hpPills": 2 },
+          "effects": { "daoTamDelta": 4 }
+        },
+        {
+          "id": "choice_3",
+          "text": "Đặt một Đá Cường Hóa để phong ấn cửa hang, tránh yêu thú chui vào",
+          "reqText": "Cần 1 Đá Cường Hóa",
+          "requires": { "stones": 1 },
+          "consume": { "stones": 1 },
+          "outcomeText": "Trận pháp cộng hưởng khiến bạn ngộ ra huyền cơ: nhận 450 EXP và +8 Đạo Tâm!",
+          "rewards": { "exp": 450 },
+          "effects": { "daoTamDelta": 8 }
+        }
+      ]
+    },
+    {
+      "id": "enc_suoi_tien",
+      "title": "Kỳ Ngộ: Suối Tiên Tụ Linh",
+      "icon": "🌊",
+      "description": "Một dòng suối linh tuyền bốc hơi nghi ngút, phản chiếu ánh sáng ngũ sắc diệu kỳ.",
+      "locationName": "U Mê Cốc",
+      "choices": [
+        {
+          "id": "choice_1",
+          "text": "Bước xuống suối ngâm mình điều tức 1 canh giờ",
+          "outcomeText": "Linh khí tinh khiết gột rửa kinh mạch! Bạn nhận 400 EXP và hồi phục 100% HP/MP!",
+          "rewards": { "exp": 400 },
+          "effects": { "restoreHpPercent": 100, "restoreMpPercent": 100, "daoTamDelta": 4 }
+        },
+        {
+          "id": "choice_2",
+          "text": "Múc nước suối luyện chế đan dược",
+          "outcomeText": "Nước suối làm ngưng đọng linh khí, chế tạo thành công 3 Hồi Huyết Đan và 3 Linh Thảo!",
+          "rewards": { "hpPills": 3, "herbs": 3 },
+          "effects": { "daoTamDelta": 2 }
+        }
+      ]
+    },
+    {
+      "id": "enc_ma_giao",
+      "title": "Kỳ Ngộ: Phục Kích Ma Giáo",
+      "icon": "🥷",
+      "description": "Một toán đệ tử Ma Giáo xuất hiện chặn đường hẻm núi, hăm dọa đòi cướp bóc linh tài!",
+      "locationName": "Đèo Gió Hú",
+      "choices": [
+        {
+          "id": "choice_1",
+          "text": "Khai đao trảm ma diệt trừ hậu họa!",
+          "outcomeText": "Bạn dũng mãnh đánh tan toán ma giáo! Thu hoạch 600 Vàng, 3 Đá Cường Hóa và 250 EXP!",
+          "rewards": { "gold": 600, "stones": 3, "exp": 250 },
+          "effects": { "daoTamDelta": 8 }
+        },
+        {
+          "id": "choice_2",
+          "text": "Nộp 100 Vàng để tránh giao tranh hao tổn",
+          "reqText": "Cần 100 Vàng",
+          "requires": { "gold": 100 },
+          "outcomeText": "Bạn giao nộp 100 Vàng và rời đi bình an.",
+          "penalty": { "goldLoss": 100 },
+          "effects": { "daoTamDelta": -4 }
+        },
+        {
+          "id": "choice_3",
+          "text": "Dùng sát khí Ma Đạo uy hiếp khiến chúng phải cống nạp ngược lại",
+          "reqText": "Yêu cầu Ma Đạo (Đạo Tâm ≤ -15)",
+          "requires": { "maxDaoTam": -15 },
+          "outcomeText": "Đám đệ tử Ma Giáo run sợ dâng 450 Vàng và 2 Đá Cường Hóa rồi bỏ chạy!",
+          "rewards": { "gold": 450, "stones": 2 },
+          "effects": { "daoTamDelta": -6 }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_merchant_1",
+      "title": "Chuỗi Kỳ Ngộ I: Thương Nhân Lạc Đường",
+      "icon": "🐪",
+      "description": "Giữa khe núi sương mù, một thương nhân thành thị bị gãy trục xe chở thảo dược, xung quanh đầy dấu chân sói yêu.",
+      "locationName": "Cổ Đạo Trung Nguyên",
+      "excludesFlags": ["chain_merchant_1_done"],
+      "choices": [
+        {
+          "id": "cm1_help",
+          "text": "Tặng 1 Hồi Huyết Đan và hộ tống ông ta ra khỏi khe núi",
+          "reqText": "Cần 1 Hồi Huyết Đan",
+          "requires": { "hpPills": 1 },
+          "consume": { "hpPills": 1 },
+          "outcomeText": "Thương nhân ghi khắc ân tình, tặng bạn 300 Vàng và hẹn sẽ hậu tạ nếu gặp lại ở thành thị!",
+          "rewards": { "gold": 300, "exp": 180 },
+          "effects": { "daoTamDelta": 10, "setFlags": ["chain_merchant_1_done", "merchant_ally"] }
+        },
+        {
+          "id": "cm1_extort",
+          "text": "Đòi 300 Vàng tiền công bảo vệ rồi mới dẫn đường",
+          "outcomeText": "Ông ta miễn cưỡng trả 300 Vàng rồi vội vã rời đi, không quên ngoái nhìn đầy cảnh giác.",
+          "rewards": { "gold": 300 },
+          "effects": { "daoTamDelta": -10, "setFlags": ["chain_merchant_1_done", "merchant_wary"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_merchant_2",
+      "title": "Chuỗi Kỳ Ngộ II: Quầy Hàng Tạ Ơn",
+      "icon": "🏮",
+      "description": "Người thương nhân từng được bạn giúp đỡ nhận ra bạn giữa phố chợ, hồ hởi mời bạn xem hòm báu vật riêng.",
+      "locationName": "Phố Chợ Thành Cổ",
+      "requiresFlags": ["merchant_ally"],
+      "excludesFlags": ["chain_merchant_2_done"],
+      "choices": [
+        {
+          "id": "cm2_discount",
+          "text": "Nhận Thẻ Khách Quý giảm giá vĩnh viễn tại Cửa Hàng Thành Thị!",
+          "outcomeText": "Bạn nhận ưu đãi Giảm Giá 10% tại các cửa hàng Thành Thị và thêm 4 Đá Cường Hóa!",
+          "rewards": { "stones": 4, "exp": 320 },
+          "effects": { "daoTamDelta": 6, "shopDiscountPct": 10, "setFlags": ["chain_merchant_2_done"] }
+        },
+        {
+          "id": "cm2_gold",
+          "text": "Nhờ ông ta bán giúp số hàng quý lấy 900 Vàng",
+          "outcomeText": "Thương nhân giao tận tay 900 Vàng kèm lời chúc thượng lộ bình an!",
+          "rewards": { "gold": 900, "exp": 220 },
+          "effects": { "setFlags": ["chain_merchant_2_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_sword_1",
+      "title": "Chuỗi Kỳ Ngộ I: Thanh Kiếm Gỉ Cắm Đá",
+      "icon": "🗡️",
+      "description": "Trên mỏm đá phủ rêu có một thanh kiếm gãy lưỡi đang rung nhẹ theo tần số Lôi Ấn trên trán bạn.",
+      "locationName": "Thung Lũng Cổ Kiếm",
+      "excludesFlags": ["chain_sword_1_done"],
+      "choices": [
+        {
+          "id": "cs1_pull",
+          "text": "Dùng 2 Đá Cường Hóa thanh tẩy rỉ sét trước khi rút kiếm",
+          "reqText": "Cần 2 Đá Cường Hóa",
+          "requires": { "stones": 2 },
+          "consume": { "stones": 2 },
+          "outcomeText": "Kiếm linh tỉnh giấc trong ánh sáng dịu, khắc vào lòng bàn tay bạn cổ tự 'Tâm Kiếm'!",
+          "rewards": { "exp": 350 },
+          "effects": { "daoTamDelta": 8, "setFlags": ["chain_sword_1_done", "sword_spirit_awakened"] }
+        },
+        {
+          "id": "cs1_force",
+          "text": "Cưỡng ép rút thẳng thanh kiếm ra bằng sức mạnh",
+          "outcomeText": "Kiếm khí phản chấn khiến bạn mất 12% HP, nhưng bạn thu được mảnh tinh kim bán lấy 550 Vàng!",
+          "rewards": { "gold": 550, "exp": 150 },
+          "penalty": { "hpPercentLoss": 12 },
+          "effects": { "daoTamDelta": -6, "setFlags": ["chain_sword_1_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_sword_2",
+      "title": "Chuỗi Kỳ Ngộ II: Kiếm Linh Trả Lễ",
+      "icon": "⚔️",
+      "description": "Thanh cổ kiếm bạn thanh tẩy năm nào hóa thành luồng bạch quang bay tới giữa không trung, dẫn bạn đến một bí khố kiếm tu.",
+      "locationName": "Di Tích Kiếm Trủng",
+      "requiresFlags": ["sword_spirit_awakened"],
+      "excludesFlags": ["chain_sword_2_done"],
+      "choices": [
+        {
+          "id": "cs2_learn",
+          "text": "Tiếp nhận kiếm ý truyền thừa và mảnh bảo vật cổ",
+          "outcomeText": "Linh khí kiếm đạo rót vào đan điền: nhận 700 EXP, 5 Đá Cường Hóa và 500 Vàng!",
+          "rewards": { "exp": 700, "stones": 5, "gold": 500 },
+          "effects": { "daoTamDelta": 8, "setFlags": ["chain_sword_2_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_herb_1",
+      "title": "Chuỗi Kỳ Ngộ I: Hạt Giống Huyền Thảo",
+      "icon": "🌱",
+      "description": "Dưới gốc tùng ngàn năm có một mầm linh thảo tím sẫm đang héo úa vì thiếu linh thủy.",
+      "locationName": "Vạn Thú Rừng Già",
+      "excludesFlags": ["chain_herb_1_done"],
+      "choices": [
+        {
+          "id": "ch1_water",
+          "text": "Dùng 2 Linh Thảo giã nhuyễn bón nuôi mầm quý",
+          "reqText": "Cần 2 Linh Thảo",
+          "requires": { "herbs": 2 },
+          "consume": { "herbs": 2 },
+          "outcomeText": "Mầm Huyền Thảo bật dậy xanh mướt, tỏa hương thơm ngát khắp khu rừng!",
+          "rewards": { "exp": 260 },
+          "effects": { "daoTamDelta": 8, "setFlags": ["chain_herb_1_done", "planted_spirit_herb"] }
+        },
+        {
+          "id": "ch1_pluck",
+          "text": "Nhổ luôn mầm non mang đi luyện đan ngay",
+          "outcomeText": "Bạn thu được 4 Linh Thảo nhưng đất rừng quanh gốc tùng khô héo.",
+          "rewards": { "herbs": 4 },
+          "effects": { "daoTamDelta": -6, "setFlags": ["chain_herb_1_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_herb_2",
+      "title": "Chuỗi Kỳ Ngộ II: Huyền Thảo Đơm Hoa",
+      "icon": "🌺",
+      "description": "Cây Huyền Thảo bạn chăm sóc giờ đã nở hoa thất sắc, kết thành linh quả tinh thuần.",
+      "locationName": "Vạn Thú Rừng Già",
+      "requiresFlags": ["planted_spirit_herb"],
+      "excludesFlags": ["chain_herb_2_done"],
+      "choices": [
+        {
+          "id": "ch2_harvest",
+          "text": "Hái linh quả luyện thành Hồi Huyết Đan và Linh Thảo thượng hạng",
+          "outcomeText": "Bạn thu hoạch 5 Hồi Huyết Đan, 8 Linh Thảo và hồi đầy 100% HP/MP!",
+          "rewards": { "hpPills": 5, "herbs": 8, "exp": 400 },
+          "effects": { "restoreHpPercent": 100, "restoreMpPercent": 100, "setFlags": ["chain_herb_2_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_thunder_1",
+      "title": "Chuỗi Kỳ Ngộ I: Tàn Phiến Lôi Đế",
+      "icon": "⚡",
+      "description": "Trong vách đá cháy đen vì thiên lôi, một mảnh ngọc giản phát ra tia chớp màu tím giống ấn ký của bạn.",
+      "locationName": "Thiên Kiếp Lôi Vực",
+      "requires": { "minLevel": 8 },
+      "excludesFlags": ["chain_thunder_1_done"],
+      "choices": [
+        {
+          "id": "ct1_decode",
+          "text": "Chịu đựng lôi điện để đọc trọn mảnh ngọc giản",
+          "outcomeText": "Tia sét giật mất 18% HP nhưng hé lộ manh mối về Cửu Tiêu Lôi Đế và cho 500 EXP!",
+          "rewards": { "exp": 500, "stones": 3 },
+          "penalty": { "hpPercentLoss": 18 },
+          "effects": { "setFlags": ["chain_thunder_1_done", "thunder_tablet_decoded"] }
+        },
+        {
+          "id": "ct1_sell",
+          "text": "Bọc vải cách lôi mang đi đổi lấy 700 Vàng",
+          "outcomeText": "Bạn bán lại mảnh ngọc giản cho sưu tầm gia với giá 700 Vàng.",
+          "rewards": { "gold": 700 },
+          "effects": { "daoTamDelta": -4, "setFlags": ["chain_thunder_1_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_thunder_2",
+      "title": "Chuỗi Kỳ Ngộ II: Di Sản Lôi Đế",
+      "icon": "🌩️",
+      "description": "Nhờ khẩu quyết trong mảnh ngọc giản trước đó, bạn mở được mật thất ẩn chứa ấn ký sấm sét trên đỉnh Lôi Vực.",
+      "locationName": "Thiên Kiếp Lôi Vực",
+      "requiresFlags": ["thunder_tablet_decoded"],
+      "excludesFlags": ["chain_thunder_2_done"],
+      "choices": [
+        {
+          "id": "ct2_claim",
+          "text": "Hấp thụ tinh hoa Lôi Khí cổ đại",
+          "outcomeText": "Kinh mạch cộng hưởng sấm sét: nhận 850 EXP, 6 Đá Cường Hóa và hồi đầy 100% MP!",
+          "rewards": { "exp": 850, "stones": 6 },
+          "effects": { "restoreMpPercent": 100, "setFlags": ["chain_thunder_2_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_sect_1",
+      "title": "Chuỗi Kỳ Ngộ I: Đồng Môn Thất Lạc",
+      "icon": "📜",
+      "description": "Một sư đệ bị thương đang ôm chặt hộp mật thư sư môn giữa vòng vây yêu linh.",
+      "locationName": "Bí Cảnh Ngoại Sơn",
+      "excludesFlags": ["chain_sect_1_done"],
+      "choices": [
+        {
+          "id": "cs_rescue",
+          "text": "Cứu sư đệ và bảo toàn hộp mật thư",
+          "outcomeText": "Sư đệ thoát nạn, nhờ bạn mang mật thư về trình Chưởng Môn. Nhận 300 EXP và +10 Đạo Tâm!",
+          "rewards": { "exp": 300, "gold": 250 },
+          "effects": { "daoTamDelta": 10, "setFlags": ["chain_sect_1_done", "sect_dispatch_saved"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_chain_sect_2",
+      "title": "Chuỗi Kỳ Ngộ II: Trọng Thưởng Sư Môn",
+      "icon": "🏯",
+      "description": "Chưởng Môn nhận được mật thư kịp lúc nhờ công lao của bạn, mở kho báu nội môn ban thưởng.",
+      "locationName": "Sơn Môn Đại Điện",
+      "requiresFlags": ["sect_dispatch_saved"],
+      "excludesFlags": ["chain_sect_2_done"],
+      "choices": [
+        {
+          "id": "cs_reward",
+          "text": "Nhận phần thưởng đệ tử ưu tú",
+          "outcomeText": "Chưởng Môn ban tặng 800 Vàng, 5 Đá Cường Hóa và 400 EXP!",
+          "rewards": { "gold": 800, "stones": 5, "exp": 400 },
+          "effects": { "daoTamDelta": 6, "setFlags": ["chain_sect_2_done"] }
+        }
+      ]
+    },
+    {
+      "id": "enc_alchemy_cauldron",
+      "title": "Kỳ Ngộ: Lò Đan Vô Chủ",
+      "icon": "🏺",
+      "description": "Trong động đá bốc khói xanh có một lò luyện đan cổ vẫn còn tàn hỏa ấm áp.",
+      "locationName": "Địa Tâm Động",
+      "choices": [
+        {
+          "id": "alc_1",
+          "text": "Bỏ 3 Linh Thảo vào lò thử luyện một mẻ đan",
+          "reqText": "Cần 3 Linh Thảo",
+          "requires": { "herbs": 3 },
+          "consume": { "herbs": 3 },
+          "outcomeText": "Hương đan bay tỏa khắp động! Bạn luyện thành 4 Hồi Huyết Đan và nhận 250 EXP!",
+          "rewards": { "hpPills": 4, "exp": 250 },
+          "effects": { "daoTamDelta": 2 }
+        },
+        {
+          "id": "alc_2",
+          "text": "Cạo lớp linh tro dưới đáy lò lấy khoáng chất",
+          "outcomeText": "Bạn thu được 3 Đá Cường Hóa và 200 Vàng.",
+          "rewards": { "stones": 3, "gold": 200 }
+        }
+      ]
+    },
+    {
+      "id": "enc_wandering_blacksmith",
+      "title": "Kỳ Ngộ: Thợ Rèn Lưu Lạc",
+      "icon": "⚒️",
+      "description": "Một lão thợ rèn cụt một ngón tay đang ngồi mài búa bên đường: 'Có 400 Vàng không? Ta rèn giùm cho ít đá tốt.'",
+      "locationName": "Trấn Biên Ải",
+      "choices": [
+        {
+          "id": "wb_buy",
+          "text": "Trả 400 Vàng mua trọn bọc Đá Cường Hóa tinh chế",
+          "reqText": "Cần 400 Vàng",
+          "requires": { "gold": 400 },
+          "consume": { "gold": 400 },
+          "outcomeText": "Lão thợ rèn trao bạn 8 Đá Cường Hóa thuần khiết và chỉ dẫn kỹ thuật rèn!",
+          "rewards": { "stones": 8, "exp": 200 },
+          "effects": { "daoTamDelta": 2 }
+        },
+        {
+          "id": "wb_chat",
+          "text": "Chia sẻ nước uống và hỏi thăm tung tích cổ binh",
+          "outcomeText": "Ông kể cho bạn bí mật về Thượng Cổ Kiếm Trủng và tặng 1 Đá Cường Hóa.",
+          "rewards": { "stones": 1, "exp": 120 },
+          "effects": { "daoTamDelta": 4 }
+        }
+      ]
+    },
+    {
+      "id": "enc_cursed_altar",
+      "title": "Kỳ Ngộ: Tế Đàn Huyết Nguyệt",
+      "icon": "🩸",
+      "description": "Một tế đàn cổ phát ra ánh sáng đỏ thẫm mời gọi tu sĩ hiến tế sinh lực đổi lấy ma bảo.",
+      "locationName": "Hẻm Núi Âm U",
+      "choices": [
+        {
+          "id": "ca_sacrifice",
+          "text": "Hiến 20% HP vào tế đàn để đổi lấy tài nguyên hắc ám",
+          "outcomeText": "Huyết khí cuộn trào! Bạn mất 20% HP nhưng nhận 950 Vàng, 5 Đá và 300 EXP!",
+          "rewards": { "gold": 950, "stones": 5, "exp": 300 },
+          "penalty": { "hpPercentLoss": 20 },
+          "effects": { "daoTamDelta": -14 }
+        },
+        {
+          "id": "ca_purify",
+          "text": "Phá hủy tế đàn, giải thoát oan hồn bị giam cầm",
+          "outcomeText": "Ánh sáng thanh tịnh lan tỏa! Bạn nhận 400 EXP và +12 Đạo Tâm!",
+          "rewards": { "exp": 400, "herbs": 3 },
+          "effects": { "daoTamDelta": 12 }
+        }
+      ]
+    },
+    {
+      "id": "enc_chess_hermit",
+      "title": "Kỳ Ngộ: Ván Cờ Tàn Bên Suối",
+      "icon": "♟️",
+      "description": "Hai kỳ thủ mặc áo choàng trắng đen biến mất, chỉ còn bàn cờ đá đang bày thế trận sinh tử.",
+      "locationName": "Đình Hạc Trắng",
+      "choices": [
+        {
+          "id": "ch_solve",
+          "text": "Tập trung phá giải thế cờ tàn bằng thần thức",
+          "outcomeText": "Sau nửa nén hương, bàn cờ phát sáng ban cho bạn 500 EXP và hồi đầy 100% MP!",
+          "rewards": { "exp": 500 },
+          "effects": { "restoreMpPercent": 100, "daoTamDelta": 4 }
+        },
+        {
+          "id": "ch_collect",
+          "text": "Thu nhặt quân cờ ngọc bỏ quên bên cạnh",
+          "outcomeText": "Quân cờ hóa ra là ngọc cổ đáng giá 550 Vàng!",
+          "rewards": { "gold": 550 },
+          "effects": { "daoTamDelta": -4 }
+        }
+      ]
+    },
+    {
+      "id": "enc_frost_fox",
+      "title": "Kỳ Ngộ: Tuyết Hồ Bị Thương",
+      "icon": "🦊",
+      "description": "Một con linh hồ lông trắng ba đuôi bị mắc bẫy thợ săn, đôi mắt long lanh nhìn bạn cầu cứu.",
+      "locationName": "Hàn Băng Tuyết Vực",
+      "choices": [
+        {
+          "id": "ff_heal",
+          "text": "Dùng 1 Hồi Huyết Đan cứu chữa và gỡ bẫy cho Tuyết Hồ",
+          "reqText": "Cần 1 Hồi Huyết Đan",
+          "requires": { "hpPills": 1 },
+          "consume": { "hpPills": 1 },
+          "outcomeText": "Tuyết Hồ liếm tay cảm tạ rồi đào lên một bọc châu báu: 650 Vàng, 4 Đá và +10 Đạo Tâm!",
+          "rewards": { "gold": 650, "stones": 4, "exp": 250 },
+          "effects": { "daoTamDelta": 10 }
+        },
+        {
+          "id": "ff_free",
+          "text": "Chỉ gỡ bẫy giúp nó tự chạy đi",
+          "outcomeText": "Tuyết Hồ vẫy đuôi biến mất vào rừng tuyết. Bạn cảm thấy lòng nhẹ nhõm.",
+          "rewards": { "exp": 160 },
+          "effects": { "daoTamDelta": 5 }
+        }
+      ]
+    },
+    {
+      "id": "enc_star_observatory",
+      "title": "Kỳ Ngộ: Đài Quan Tinh Cửu Thiên",
+      "icon": "🌠",
+      "description": "Đêm nay sao Bắc Đẩu chiếu thẳng xuống mỏm đá cổ, cộng hưởng mạnh mẽ với ngũ hành linh căn.",
+      "locationName": "Đỉnh Vọng Nguyệt",
+      "requires": { "minLevel": 10 },
+      "choices": [
+        {
+          "id": "so_meditate",
+          "text": "Ngồi đả tọa hấp thu tinh quang suốt đêm",
+          "outcomeText": "Tu vi đại tiến! Bạn nhận 750 EXP và hồi 100% HP/MP!",
+          "rewards": { "exp": 750 },
+          "effects": { "restoreHpPercent": 100, "restoreMpPercent": 100, "daoTamDelta": 6 }
+        },
+        {
+          "id": "so_forge",
+          "text": "Dẫn tinh quang tôi luyện 4 Đá Cường Hóa",
+          "outcomeText": "Ánh sao ngưng tụ thành 4 Đá Cường Hóa và 400 Vàng!",
+          "rewards": { "stones": 4, "gold": 400, "exp": 300 }
+        }
+      ]
+    },
+    {
+      "id": "enc_sky_rift",
+      "title": "Kỳ Ngộ: Vết Nứt Không Gian",
+      "icon": "🌀",
+      "description": "Một khe nứt không gian bất ngờ xé toạc bầu trời, để lộ tia sáng vàng rực rỡ từ Cửu Trọng Thiên Khuyết.",
+      "locationName": "Hoang Mạc Thượng Cổ",
+      "requires": { "minLevel": 15 },
+      "choices": [
+        {
+          "id": "sr_reach",
+          "text": "Vươn tay nắm lấy mảnh linh khí rơi ra trước khi khe nứt khép lại",
+          "outcomeText": "Sóng không gian cắt nhẹ vai bạn (-10% HP), nhưng bạn đoạt được 7 Đá Cường Hóa và 800 EXP!",
+          "rewards": { "stones": 7, "exp": 800, "gold": 600 },
+          "penalty": { "hpPercentLoss": 10 }
+        },
+        {
+          "id": "sr_observe",
+          "text": "Đứng ngoài ghi nhớ quy luật dao động của Thiên Đạo",
+          "outcomeText": "Tâm cảnh thăng hoa: nhận 600 EXP và +8 Đạo Tâm!",
+          "rewards": { "exp": 600 },
+          "effects": { "daoTamDelta": 8 }
+        }
+      ]
+    }
+  ]
+}

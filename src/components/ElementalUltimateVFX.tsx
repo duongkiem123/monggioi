@@ -404,7 +404,7 @@ export const ElementalUltimateVFX: React.FC<ElementalUltimateVFXProps> = ({
             THẦN THÔNG TUYỆT KỸ KHỞI ĐỘNG
           </span>
         </div>
-        <div className="text-[11px] font-mono text-slate-400 italic hidden sm:block">
+        <div className="text-caption font-mono text-slate-400 italic hidden sm:block">
           {config.quote}
         </div>
       </div>
@@ -466,7 +466,7 @@ export const ElementalUltimateVFX: React.FC<ElementalUltimateVFXProps> = ({
         <div className="text-xs font-serif text-amber-300 font-bold">
           ☯️ LINH HẠCH TOÀN CẢNH PHÁT ĐỘNG
         </div>
-        <div className="text-[10px] font-mono text-emerald-400 animate-pulse">
+        <div className="text-caption font-mono text-emerald-400 animate-pulse">
           ⚡ 100% CÔNG THÀNH TRẢM DIỆT YÊU MA ⚡
         </div>
       </div>

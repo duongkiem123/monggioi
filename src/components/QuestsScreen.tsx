@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Quest, PlayerStats } from "../types";
+import React, { useState } from "react";
+import { Quest, QuestCategory, PlayerStats } from "../types";
 import {
   BookOpen,
   Sparkles,
@@ -11,18 +11,9 @@ import {
   TrendingUp,
   Coins,
   Gem,
-  Check,
-  Zap,
-  ShieldAlert,
-  Flame,
-  Trophy,
 } from "lucide-react";
 import { soundEffects } from "../utils/SoundEffects";
-import {
-  combatSyncManager,
-  CombatStats,
-  DIFFICULTY_CONFIGS,
-} from "../utils/CombatSyncManager";
+import { getRealmInfo } from "../utils/gameData";
 
 interface QuestsScreenProps {
   quests: Quest[];
@@ -44,26 +35,24 @@ export default function QuestsScreen({
   onGoToCombat,
 }: QuestsScreenProps) {
   const [filter, setFilter] = useState<"ALL" | "IN_PROGRESS" | "COMPLETED" | "CLAIMED">("ALL");
-  const [combatStats, setCombatStats] = useState<CombatStats>(combatSyncManager.getStats());
+  const [categoryFilter, setCategoryFilter] = useState<"ALL" | QuestCategory>("ALL");
 
-  useEffect(() => {
-    const unsub = combatSyncManager.subscribe((newStats) => {
-      setCombatStats(newStats);
-    });
-    return unsub;
-  }, []);
+  const currentRealm = getRealmInfo(playerStats.level).fullName;
 
-  const REALM_NAMES = ["Luyện Thể", "Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần", "Luyện Hư", "Hợp Thể", "Đại Thừa", "Độ Kiếp"];
-  const currentRealm = REALM_NAMES[Math.min(playerStats.level, REALM_NAMES.length - 1)] || `Cấp ${playerStats.level}`;
-
-  const activeQuestsCount = quests.filter((q) => q.status !== "CLAIMED").length;
   const completedCount = quests.filter((q) => q.status === "COMPLETED").length;
   const claimedCount = quests.filter((q) => q.status === "CLAIMED").length;
 
   const filteredQuests = quests.filter((q) => {
-    if (filter === "IN_PROGRESS") return q.status === "IN_PROGRESS";
-    if (filter === "COMPLETED") return q.status === "COMPLETED";
-    if (filter === "CLAIMED") return q.status === "CLAIMED";
+    const statusMatch =
+      filter === "ALL" ||
+      (filter === "IN_PROGRESS" && q.status === "IN_PROGRESS") ||
+      (filter === "COMPLETED" && q.status === "COMPLETED") ||
+      (filter === "CLAIMED" && q.status === "CLAIMED");
+    if (!statusMatch) return false;
+    if (categoryFilter !== "ALL") {
+      const cat = q.category || (q.elementRequirement ? "SECT" : "DAILY");
+      return cat === categoryFilter;
+    }
     return true;
   });
 
@@ -126,7 +115,7 @@ export default function QuestsScreen({
             <Crosshair className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[10px] text-slate-500 font-mono uppercase">Đang Thực Hiện</div>
+            <div className="text-caption text-slate-500 font-mono uppercase">Đang Thực Hiện</div>
             <div className="text-sm font-bold text-amber-300 font-mono">
               {quests.filter((q) => q.status === "IN_PROGRESS").length}
             </div>
@@ -138,7 +127,7 @@ export default function QuestsScreen({
             <Gift className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[10px] text-slate-500 font-mono uppercase">Chờ Nhận Thưởng</div>
+            <div className="text-caption text-slate-500 font-mono uppercase">Chờ Nhận Thưởng</div>
             <div className="text-sm font-bold text-emerald-400 font-mono">{completedCount}</div>
           </div>
         </div>
@@ -148,7 +137,7 @@ export default function QuestsScreen({
             <CheckCircle2 className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[10px] text-slate-500 font-mono uppercase">Đã Hoàn Thành</div>
+            <div className="text-caption text-slate-500 font-mono uppercase">Đã Hoàn Thành</div>
             <div className="text-sm font-bold text-blue-300 font-mono">{claimedCount}</div>
           </div>
         </div>
@@ -158,39 +147,71 @@ export default function QuestsScreen({
             <Award className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[10px] text-slate-500 font-mono uppercase">Tổng Nhiệm Vụ</div>
+            <div className="text-caption text-slate-500 font-mono uppercase">Tổng Nhiệm Vụ</div>
             <div className="text-sm font-bold text-purple-300 font-mono">{quests.length}</div>
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
-        {(["ALL", "IN_PROGRESS", "COMPLETED", "CLAIMED"] as const).map((tabKey) => {
-          const labels = {
-            ALL: "Tất Cả",
-            IN_PROGRESS: "Đang Làm",
-            COMPLETED: "Có Thể Nhận",
-            CLAIMED: "Đã Nhận",
-          };
-          const isActive = filter === tabKey;
-          return (
-            <button
-              key={tabKey}
-              onClick={() => {
-                soundEffects.playClick();
-                setFilter(tabKey);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold transition cursor-pointer ${
-                isActive
-                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
-                  : "bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800"
-              }`}
-            >
-              {labels[tabKey]}
-            </button>
-          );
-        })}
+      {/* Category & Status Filters */}
+      <div className="space-y-2 border-b border-slate-800 pb-3">
+        <div className="flex gap-2 overflow-x-auto">
+          {(
+            [
+              { id: "ALL", label: "Tất Cả Nhóm" },
+              { id: "MAIN", label: "Chính Tuyến" },
+              { id: "SECT", label: "Môn Phái" },
+              { id: "DAILY", label: "Hằng Ngày" },
+              { id: "ENCOUNTER", label: "Kỳ Ngộ" },
+            ] as const
+          ).map((cat) => {
+            const isActive = categoryFilter === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => {
+                  soundEffects.playClick();
+                  setCategoryFilter(cat.id);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-caption font-serif font-bold transition cursor-pointer shrink-0 ${
+                  isActive
+                    ? "bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-sm"
+                    : "bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto">
+          {(["ALL", "IN_PROGRESS", "COMPLETED", "CLAIMED"] as const).map((tabKey) => {
+            const labels = {
+              ALL: "Tất Cả Trạng Thái",
+              IN_PROGRESS: "Đang Làm",
+              COMPLETED: "Có Thể Nhận",
+              CLAIMED: "Đã Nhận",
+            };
+            const isActive = filter === tabKey;
+            return (
+              <button
+                key={tabKey}
+                onClick={() => {
+                  soundEffects.playClick();
+                  setFilter(tabKey);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-caption font-serif font-bold transition cursor-pointer shrink-0 ${
+                  isActive
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+                    : "bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800"
+                }`}
+              >
+                {labels[tabKey]}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Quest Cards Grid */}
@@ -227,7 +248,7 @@ export default function QuestsScreen({
                     </h3>
 
                     <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full border shrink-0 ${
+                      className={`text-caption font-mono px-2 py-0.5 rounded-full border shrink-0 ${
                         isClaimed
                           ? "bg-slate-900 text-slate-500 border-slate-800"
                           : isCompleted
@@ -245,10 +266,22 @@ export default function QuestsScreen({
                 </div>
 
                 <div>
-                  {/* Progress Meter */}
-                  {q.targetType !== "BOSS" && !isClaimed && (
+                  {/* Category Badge & Progress Meter */}
+                  <div className="mb-2 flex items-center gap-2 text-caption font-mono text-slate-400">
+                    <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                      {(q.category || (q.elementRequirement ? "SECT" : "DAILY")) === "MAIN"
+                        ? "Chính Tuyến"
+                        : (q.category || (q.elementRequirement ? "SECT" : "DAILY")) === "SECT"
+                        ? "Môn Phái"
+                        : (q.category || "DAILY") === "ENCOUNTER"
+                        ? "Kỳ Ngộ"
+                        : "Hằng Ngày"}
+                    </span>
+                    <span>Mục tiêu: {q.targetName}</span>
+                  </div>
+                  {!isClaimed && (
                     <div className="mb-3 space-y-1.5">
-                      <div className="flex justify-between text-xs font-mono">
+                      <div className="flex justify-between text-caption font-mono tabular-nums">
                         <span className="text-slate-500">Tiến độ:</span>
                         <span className={isCompleted ? "text-emerald-400 font-bold" : "text-amber-300 font-bold"}>
                           {q.currentCount}/{q.targetCount} ({percent}%)

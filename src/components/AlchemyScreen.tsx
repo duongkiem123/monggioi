@@ -262,7 +262,7 @@ export default function AlchemyScreen({
           <Clock className="w-4 h-4 text-amber-400" />
           <span>🔥 Lò Đan Bế Quan (Ngoại Tuyến)</span>
           {readyCauldronCount > 0 && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500 text-slate-950">
+            <span className="px-1.5 py-0.5 text-caption font-bold rounded-full bg-emerald-500 text-slate-950">
               {readyCauldronCount} xong
             </span>
           )}
@@ -315,7 +315,7 @@ export default function AlchemyScreen({
               <button
                 key={cat.key}
                 onClick={() => setFilterCat(cat.key)}
-                className={`px-3 py-1.5 rounded-lg border text-[11px] font-mono font-bold transition cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg border text-caption font-mono font-bold transition cursor-pointer whitespace-nowrap ${
                   filterCat === cat.key
                     ? "bg-indigo-500/25 border-indigo-400 text-indigo-200"
                     : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
@@ -354,17 +354,17 @@ export default function AlchemyScreen({
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-xs font-bold text-slate-100 truncate">{pill.name}</span>
-                          <span className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${getElixirRarityClass(pill.rarity)}`}>
+                          <span className={`text-caption font-mono px-1.5 py-0.2 rounded border ${getElixirRarityClass(pill.rarity)}`}>
                             {getRarityVietnameseTag(pill.rarity)}
                           </span>
                           {pill.levelReq && (
-                            <span className="text-[9px] font-mono text-amber-300">
+                            <span className="text-caption font-mono text-amber-300">
                               · Cấp {pill.levelReq}+
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-emerald-300 font-mono mt-0.5">{pill.effectSummary}</div>
-                        <div className="text-[10px] text-indigo-300 font-mono">
+                        <div className="text-caption text-emerald-300 font-mono mt-0.5">{pill.effectSummary}</div>
+                        <div className="text-caption text-indigo-300 font-mono">
                           Cần: {pill.reqHerbs} Dược Thảo · {pill.reqStones} Linh Thạch
                         </div>
                       </div>
@@ -404,7 +404,7 @@ export default function AlchemyScreen({
                       style={{ width: `${heatTemp}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono gap-2">
+                  <div className="flex items-center justify-between text-caption text-slate-400 font-mono gap-2">
                     <span>Vùng an toàn hỏa lực: 250°C - 850°C</span>
                     {isBrewing && (
                       <button

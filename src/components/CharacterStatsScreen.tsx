@@ -13,7 +13,8 @@ import { playerProfileManager } from "../utils/playerProfile";
 import { calculateElementalResonance } from "../utils/ElementalResonance";
 import { ElementType, EquipmentSlotType, Item, PlayerStats } from "../types";
 import { calculateUnifiedCombatPower } from "../utils/UnifiedCombatPower";
-import { SECT_ELEMENT_MAP } from "../utils/EquipmentGenerator";
+import { getRealmInfo } from "../utils/gameData";
+import { playerStoryState } from "../utils/playerStoryState";
 import { getSectBuff } from "../utils/SectBuffs";
 import { companionManager } from "../models/CompanionSystem";
 import { bossJournalManager } from "../utils/BossJournalManager";
@@ -91,10 +92,12 @@ export default function CharacterStatsScreen({
     const unsubLevel = playerLevelManager.subscribe(() => setTick((t) => t + 1));
     const unsubComp = companionManager.subscribe(() => setTick((t) => t + 1));
     const unsubBoss = bossJournalManager.subscribe(() => setTick((t) => t + 1));
+    const unsubStory = playerStoryState.subscribe(() => setTick((t) => t + 1));
     return () => {
       unsubLevel();
       unsubComp();
       unsubBoss();
+      unsubStory();
     };
   }, []);
 
@@ -220,41 +223,56 @@ export default function CharacterStatsScreen({
                 BẢNG THUỘC TÍNH NHÂN VẬT (BẢNG C)
               </h2>
               {rebirth > 0 && (
-                <span className="bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black text-xxs px-2 py-0.5 rounded-full font-mono">
+                <span className="bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black text-caption px-2 py-0.5 rounded-full font-mono">
                   Chuyển Sinh [{rebirth}]
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Cấp {level} / {playerLevelManager.maxLevel} &bull; Môn Phái:{" "}
-              <strong className="text-amber-200">
-                {playerProfileManager.getData().monPhai || "Hoa Sơn (Thổ)"}
-              </strong>{" "}
-              &bull; Lực Chiến:{" "}
-              <strong className="text-rose-400 font-mono">
-                {sheet.combatPower.toLocaleString()}
-              </strong>
+            <p className="text-xs text-slate-400 font-mono mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>
+                Cấp {level} / {playerLevelManager.maxLevel} ({getRealmInfo(level).fullName})
+              </span>
+              <span>&bull;</span>
+              <span>
+                Môn Phái:{" "}
+                <strong className="text-amber-200">
+                  {playerProfileManager.getData().monPhai || "Hoa Sơn (Thổ)"}
+                </strong>
+              </span>
+              <span>&bull;</span>
+              <span>
+                Lực Chiến:{" "}
+                <strong className="text-rose-400 font-mono">
+                  {unifiedPower.combatPower.toLocaleString("vi-VN")}
+                </strong>
+              </span>
+              <span>&bull;</span>
+              <span className={`px-2 py-0.5 rounded border text-caption font-bold ${unifiedPower.breakdown.daoTamAlignment.badgeColor}`}>
+                Đạo Tâm {unifiedPower.breakdown.daoTamScore > 0 ? `+${unifiedPower.breakdown.daoTamScore}` : unifiedPower.breakdown.daoTamScore} ({unifiedPower.breakdown.daoTamAlignment.label})
+              </span>
             </p>
           </div>
         </div>
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button
-            onClick={() => {
-              playerLevelManager.setLevel100();
-              if (onBoostToLevel100) onBoostToLevel100();
-              soundEffects.playBreakthrough();
-              if (onAddMessage) {
-                onAddMessage("⚡ Đã khởi tạo/đồng bộ nhân vật đạt Cấp 100 (Độ Kiếp Viên Mãn) để thử nghiệm bí tịch!");
-              }
-            }}
-            className="px-3 py-2 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-serif font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
-            title="Khởi tạo/Đồng bộ nhân vật đạt Cấp 100"
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Cấp 100 (Test Skills)</span>
-          </button>
+          {import.meta.env.DEV && onBoostToLevel100 && (
+            <button
+              onClick={() => {
+                playerLevelManager.setLevel100();
+                onBoostToLevel100();
+                soundEffects.playBreakthrough();
+                if (onAddMessage) {
+                  onAddMessage("⚡ Đã khởi tạo/đồng bộ nhân vật đạt Cấp 100 (Độ Kiếp Viên Mãn) để thử nghiệm bí tịch!");
+                }
+              }}
+              className="px-3 py-2 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-serif font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
+              title="Khởi tạo/Đồng bộ nhân vật đạt Cấp 100 (Dev)"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>Cấp 100 (Test Skills)</span>
+            </button>
+          )}
 
           <button
             onClick={handleReset}
@@ -431,7 +449,7 @@ export default function CharacterStatsScreen({
                         <span className="text-2xl">{def.icon}</span>
                         <div>
                           <span className="font-bold text-amber-300 text-sm">{def.name}</span>
-                          <span className="text-xxs text-slate-500 font-mono ml-2">
+                          <span className="text-caption text-slate-500 font-mono ml-2">
                             (Gốc {currentVal} {bonusVal > 0 && <span className="text-emerald-400">+{bonusVal} Trang bị</span>})
                           </span>
                         </div>
@@ -443,7 +461,7 @@ export default function CharacterStatsScreen({
 
                     <p className="text-xs text-slate-400 leading-snug">{def.description}</p>
 
-                    <div className="text-xxs text-emerald-400 font-mono bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                    <div className="text-caption text-emerald-400 font-mono bg-slate-900/90 p-2 rounded-lg border border-slate-800">
                       ⚡ <strong>Hiệu quả hiện tại:</strong> {effectDesc}
                     </div>
                   </div>
@@ -521,7 +539,7 @@ export default function CharacterStatsScreen({
                   }}
                 />
               </div>
-              <div className="text-[10px] text-slate-500 font-mono">
+              <div className="text-caption text-slate-500 font-mono">
                 Tăng từ Sinh Khí &bull; Đạo Bào &bull; Mũ Bảo Quan
               </div>
             </div>
@@ -544,7 +562,7 @@ export default function CharacterStatsScreen({
                   }}
                 />
               </div>
-              <div className="text-[10px] text-slate-500 font-mono">
+              <div className="text-caption text-slate-500 font-mono">
                 Tăng từ Nội Lực &bull; Ngọc Bội &bull; Pháp Bảo
               </div>
             </div>
@@ -565,7 +583,7 @@ export default function CharacterStatsScreen({
                   style={{ width: "100%" }}
                 />
               </div>
-              <div className="text-[10px] text-slate-500 font-mono">
+              <div className="text-caption text-slate-500 font-mono">
                 Dùng chạy nhanh &bull; Khinh công &bull; Đòn thể lực
               </div>
             </div>
@@ -575,90 +593,90 @@ export default function CharacterStatsScreen({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
             {/* Ngoại Công */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Swords className="w-3.5 h-3.5 text-amber-400" /> Tấn Công Ngoại Công
               </div>
               <div className="text-amber-300 font-black text-sm mt-1">
                 {sheet.general.ngoaiCong.min.toLocaleString()} - {sheet.general.ngoaiCong.max.toLocaleString()}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Sức Mạnh + Vũ khí</div>
+              <div className="text-caption text-slate-500 mt-0.5">Sức Mạnh + Vũ khí</div>
             </div>
 
             {/* Nội Công */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Zap className="w-3.5 h-3.5 text-purple-400" /> Tấn Công Nội Công
               </div>
               <div className="text-purple-300 font-black text-sm mt-1">
                 {sheet.general.noiCong.min.toLocaleString()} - {sheet.general.noiCong.max.toLocaleString()}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Nội Lực + Pháp bảo</div>
+              <div className="text-caption text-slate-500 mt-0.5">Nội Lực + Pháp bảo</div>
             </div>
 
             {/* Độ Chính Xác */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Crosshair className="w-3.5 h-3.5 text-cyan-400" /> Độ Chính Xác
               </div>
               <div className="text-cyan-300 font-black text-sm mt-1">
-                {sheet.general.doChinhXac.toLocaleString()} <span className="text-xxs text-slate-400">(~{sheet.general.accuracyPct}%)</span>
+                {sheet.general.doChinhXac.toLocaleString()} <span className="text-caption text-slate-400">(~{sheet.general.accuracyPct}%)</span>
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Quyết định tỷ lệ trúng</div>
+              <div className="text-caption text-slate-500 mt-0.5">Quyết định tỷ lệ trúng</div>
             </div>
 
             {/* Né Tránh */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Shield className="w-3.5 h-3.5 text-emerald-400" /> Tỷ Lệ Né Tránh
               </div>
               <div className="text-emerald-300 font-black text-sm mt-1">
-                {sheet.general.neTranh.toLocaleString()} <span className="text-xxs text-slate-400">(+{sheet.general.dodgePct}%)</span>
+                {sheet.general.neTranh.toLocaleString()} <span className="text-caption text-slate-400">(+{sheet.general.dodgePct}%)</span>
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Giảm khả năng trúng đòn</div>
+              <div className="text-caption text-slate-500 mt-0.5">Giảm khả năng trúng đòn</div>
             </div>
 
             {/* Tốc Độ Đánh */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Timer className="w-3.5 h-3.5 text-amber-400" /> Tốc Độ Đánh
               </div>
               <div className="text-amber-200 font-black text-sm mt-1">
                 {sheet.general.tocDoDanh}%
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Nhịp độ ra đòn ngoại</div>
+              <div className="text-caption text-slate-500 mt-0.5">Nhịp độ ra đòn ngoại</div>
             </div>
 
             {/* Tốc Độ Xuất Chiêu */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Zap className="w-3.5 h-3.5 text-sky-400" /> Tốc Độ Xuất Chiêu
               </div>
               <div className="text-sky-300 font-black text-sm mt-1">
                 {sheet.general.tocDoXuatChieu}%
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Nhịp độ niệm chú nội</div>
+              <div className="text-caption text-slate-500 mt-0.5">Nhịp độ niệm chú nội</div>
             </div>
 
             {/* Tốc Độ Di Chuyển */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Footprints className="w-3.5 h-3.5 text-emerald-400" /> Tốc Độ Di Chuyển
               </div>
               <div className="text-emerald-300 font-black text-sm mt-1">
                 {sheet.general.tocDoDiChuyen}%
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Chạy / Cưỡi ngựa</div>
+              <div className="text-caption text-slate-500 mt-0.5">Chạy / Cưỡi ngựa</div>
             </div>
 
             {/* Thời Gian Phục Hồi */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-slate-400 text-xxs flex items-center gap-1">
+              <div className="text-slate-400 text-caption flex items-center gap-1">
                 <Activity className="w-3.5 h-3.5 text-rose-400" /> Thời Gian Phục Hồi (FHR)
               </div>
               <div className="text-rose-300 font-black text-sm mt-1">
-                -{sheet.general.thoiGianPhucHoi}% <span className="text-xxs text-slate-400">({sheet.general.fhrMs}ms)</span>
+                -{sheet.general.thoiGianPhucHoi}% <span className="text-caption text-slate-400">({sheet.general.fhrMs}ms)</span>
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Giảm khựng khi dính đòn</div>
+              <div className="text-caption text-slate-500 mt-0.5">Giảm khựng khi dính đòn</div>
             </div>
           </div>
         </div>
@@ -688,7 +706,7 @@ export default function CharacterStatsScreen({
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs font-mono">
             {/* Kháng Kim */}
             <div className="bg-slate-950 p-3 rounded-xl border border-amber-500/40 text-center space-y-1">
-              <div className="text-amber-400 text-xxs font-bold">⚔️ Kháng Kim</div>
+              <div className="text-amber-400 text-caption font-bold">⚔️ Kháng Kim</div>
               <div className="text-lg font-black text-amber-300">{sheet.resists.khangKim}%</div>
               <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
                 <div
@@ -696,12 +714,12 @@ export default function CharacterStatsScreen({
                   style={{ width: `${(sheet.resists.khangKim / sheet.resists.maxResistCap) * 100}%` }}
                 />
               </div>
-              <div className="text-[9px] text-slate-500">Giảm choáng/sát thương Kim</div>
+              <div className="text-caption text-slate-500">Giảm choáng/sát thương Kim</div>
             </div>
 
             {/* Kháng Mộc */}
             <div className="bg-slate-950 p-3 rounded-xl border border-emerald-500/40 text-center space-y-1">
-              <div className="text-emerald-400 text-xxs font-bold">🍃 Kháng Mộc</div>
+              <div className="text-emerald-400 text-caption font-bold">🍃 Kháng Mộc</div>
               <div className="text-lg font-black text-emerald-300">{sheet.resists.khangMoc}%</div>
               <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
                 <div
@@ -709,12 +727,12 @@ export default function CharacterStatsScreen({
                   style={{ width: `${(sheet.resists.khangMoc / sheet.resists.maxResistCap) * 100}%` }}
                 />
               </div>
-              <div className="text-[9px] text-slate-500">Giảm thời gian trúng độc</div>
+              <div className="text-caption text-slate-500">Giảm thời gian trúng độc</div>
             </div>
 
             {/* Kháng Thủy */}
             <div className="bg-slate-950 p-3 rounded-xl border border-sky-500/40 text-center space-y-1">
-              <div className="text-sky-400 text-xxs font-bold">💧 Kháng Thủy</div>
+              <div className="text-sky-400 text-caption font-bold">💧 Kháng Thủy</div>
               <div className="text-lg font-black text-sky-300">{sheet.resists.khangThuy}%</div>
               <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
                 <div
@@ -722,12 +740,12 @@ export default function CharacterStatsScreen({
                   style={{ width: `${(sheet.resists.khangThuy / sheet.resists.maxResistCap) * 100}%` }}
                 />
               </div>
-              <div className="text-[9px] text-slate-500">Giảm thời gian làm chậm</div>
+              <div className="text-caption text-slate-500">Giảm thời gian làm chậm</div>
             </div>
 
             {/* Kháng Hỏa */}
             <div className="bg-slate-950 p-3 rounded-xl border border-rose-500/40 text-center space-y-1">
-              <div className="text-rose-400 text-xxs font-bold">🔥 Kháng Hỏa</div>
+              <div className="text-rose-400 text-caption font-bold">🔥 Kháng Hỏa</div>
               <div className="text-lg font-black text-rose-300">{sheet.resists.khangHoa}%</div>
               <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
                 <div
@@ -735,12 +753,12 @@ export default function CharacterStatsScreen({
                   style={{ width: `${(sheet.resists.khangHoa / sheet.resists.maxResistCap) * 100}%` }}
                 />
               </div>
-              <div className="text-[9px] text-slate-500">Giảm sát thương thiêu đốt</div>
+              <div className="text-caption text-slate-500">Giảm sát thương thiêu đốt</div>
             </div>
 
             {/* Kháng Thổ */}
             <div className="bg-slate-950 p-3 rounded-xl border border-orange-500/40 text-center space-y-1">
-              <div className="text-orange-400 text-xxs font-bold">🛡️ Kháng Thổ</div>
+              <div className="text-orange-400 text-caption font-bold">🛡️ Kháng Thổ</div>
               <div className="text-lg font-black text-orange-300">{sheet.resists.khangTho}%</div>
               <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
                 <div
@@ -748,12 +766,12 @@ export default function CharacterStatsScreen({
                   style={{ width: `${(sheet.resists.khangTho / sheet.resists.maxResistCap) * 100}%` }}
                 />
               </div>
-              <div className="text-[9px] text-slate-500">Giảm choáng/sát thương Thổ</div>
+              <div className="text-caption text-slate-500">Giảm choáng/sát thương Thổ</div>
             </div>
 
             {/* Kháng Tất Cả */}
             <div className="bg-slate-950 p-3 rounded-xl border border-purple-500/40 text-center space-y-1">
-              <div className="text-purple-400 text-xxs font-bold">✨ Kháng Tất Cả</div>
+              <div className="text-purple-400 text-caption font-bold">✨ Kháng Tất Cả</div>
               <div className="text-lg font-black text-purple-300">+{sheet.resists.khangTatCa}%</div>
               <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
                 <div
@@ -761,7 +779,7 @@ export default function CharacterStatsScreen({
                   style={{ width: `${(sheet.resists.khangTatCa / sheet.resists.maxResistCap) * 100}%` }}
                 />
               </div>
-              <div className="text-[9px] text-slate-500">Cộng đều cho cả 5 hệ</div>
+              <div className="text-caption text-slate-500">Cộng đều cho cả 5 hệ</div>
             </div>
           </div>
         </div>
@@ -785,16 +803,16 @@ export default function CharacterStatsScreen({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs font-mono">
             {/* Sát thương vật lý */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">⚔️ Sát Thương Vật Lý (Ngoại/Nội)</div>
+              <div className="text-slate-400 text-caption">⚔️ Sát Thương Vật Lý (Ngoại/Nội)</div>
               <div className="text-amber-300 font-bold text-sm">
                 +{sheet.specialOptions.satThuongVatLyFlat} điểm (+{sheet.specialOptions.satThuongVatLyPct}%)
               </div>
-              <p className="text-[10px] text-slate-500">Tăng trực tiếp vào uy lực đòn đánh</p>
+              <p className="text-caption text-slate-500">Tăng trực tiếp vào uy lực đòn đánh</p>
             </div>
 
             {/* Sát thương Băng / Độc / Hỏa / Lôi */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">❄️ Sát Thương Nguyên Tố Kèm Hiệu Ứng</div>
+              <div className="text-slate-400 text-caption">❄️ Sát Thương Nguyên Tố Kèm Hiệu Ứng</div>
               <div className="text-sky-300 font-bold text-xs space-y-0.5">
                 <div>Băng Sát: +{sheet.specialOptions.satThuongBang.damage} (Làm chậm {sheet.specialOptions.satThuongBang.durationSec}s)</div>
                 <div>Độc Sát: +{sheet.specialOptions.satThuongDoc.damage} (Rút máu {sheet.specialOptions.satThuongDoc.durationSec}s)</div>
@@ -804,67 +822,67 @@ export default function CharacterStatsScreen({
 
             {/* Hút Sinh Lực & Nội Lực */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">🩸 Hút Sinh Lực & Hút Nội Lực</div>
+              <div className="text-slate-400 text-caption">🩸 Hút Sinh Lực & Hút Nội Lực</div>
               <div className="text-rose-300 font-bold text-sm">
                 Hút Máu: +{sheet.specialOptions.hutSinhLucPct}% &bull; Hút MP: +{sheet.specialOptions.hutNoiLucPct}%
               </div>
-              <p className="text-[10px] text-slate-500">Hồi phục máu/mana mỗi khi gây sát thương</p>
+              <p className="text-caption text-slate-500">Hồi phục máu/mana mỗi khi gây sát thương</p>
             </div>
 
             {/* Làm Chậm & Làm Choáng */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">🌀 Làm Chậm & Làm Choáng</div>
+              <div className="text-slate-400 text-caption">🌀 Làm Chậm & Làm Choáng</div>
               <div className="text-cyan-300 font-bold text-sm">
                 Làm Chậm: +{sheet.specialOptions.lamChamPct}% &bull; Choáng: +{sheet.specialOptions.lamChoang.percent}%
               </div>
-              <p className="text-[10px] text-slate-500">Giảm tốc đối phương và khiến địch đứng hình</p>
+              <p className="text-caption text-slate-500">Giảm tốc đối phương và khiến địch đứng hình</p>
             </div>
 
             {/* Bật Lui & Định Thân */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">⚡ Bật Lui & Định Thân (Khống Chế)</div>
+              <div className="text-slate-400 text-caption">⚡ Bật Lui & Định Thân (Khống Chế)</div>
               <div className="text-emerald-300 font-bold text-sm">
                 Bật Lui: +{sheet.specialOptions.batLuiPct}% &bull; Định Thân: +{sheet.specialOptions.dinhThanPct}%
               </div>
-              <p className="text-[10px] text-slate-500">Hiệu ứng khống chế từ kỹ năng và trang bị</p>
+              <p className="text-caption text-slate-500">Hiệu ứng khống chế từ kỹ năng và trang bị</p>
             </div>
 
             {/* Phản Đòn Cận Chiến & Tầm Xa */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">🛡️ Phản Đòn Cận Chiến & Tầm Xa</div>
+              <div className="text-slate-400 text-caption">🛡️ Phản Đòn Cận Chiến & Tầm Xa</div>
               <div className="text-amber-200 font-bold text-sm">
                 Cận: +{sheet.specialOptions.phanDonCanChienPct}% &bull; Xa: +{sheet.specialOptions.phanDonTamXaPct}%
               </div>
-              <p className="text-[10px] text-slate-500">Phản lại một phần sát thương nhận từ kẻ địch</p>
+              <p className="text-caption text-slate-500">Phản lại một phần sát thương nhận từ kẻ địch</p>
             </div>
 
             {/* Giảm Phục Hồi & Giảm Choáng */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">⏱️ Giảm Phục Hồi & Giảm Choáng</div>
+              <div className="text-slate-400 text-caption">⏱️ Giảm Phục Hồi & Giảm Choáng</div>
               <div className="text-purple-300 font-bold text-sm">
                 FHR: -{sheet.specialOptions.giamThoiGianPhucHoiPct}% &bull; Choáng: -{sheet.specialOptions.giamThoiGianChoangPct}%
               </div>
-              <p className="text-[10px] text-slate-500">Giảm thời gian bất động khi bị tấn công</p>
+              <p className="text-caption text-slate-500">Giảm thời gian bất động khi bị tấn công</p>
             </div>
 
             {/* May Mắn Rơi Đồ */}
             <div className="bg-slate-950 p-3 rounded-xl border border-amber-500/40 space-y-1">
-              <div className="text-amber-400 text-xxs flex items-center gap-1">
+              <div className="text-amber-400 text-caption flex items-center gap-1">
                 <Clover className="w-3.5 h-3.5" /> May Mắn Săn Boss & Rơi Đồ
               </div>
               <div className="text-amber-300 font-black text-sm">
                 +{sheet.specialOptions.mayMan} Điểm May Mắn
               </div>
-              <p className="text-[10px] text-slate-500">Tăng tỷ lệ rơi đồ ngon khi diệt quái/Boss</p>
+              <p className="text-caption text-slate-500">Tăng tỷ lệ rơi đồ ngon khi diệt quái/Boss</p>
             </div>
 
             {/* Xuyên Giáp & Miễn Sát Thương */}
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-              <div className="text-slate-400 text-xxs">🎯 Xuyên Giáp & Miễn Sát Thương</div>
+              <div className="text-slate-400 text-caption">🎯 Xuyên Giáp & Miễn Sát Thương</div>
               <div className="text-emerald-300 font-bold text-sm">
                 Xuyên Giáp: +{sheet.specialOptions.xuyenGiapPct}% &bull; Miễn ST: +{sheet.specialOptions.mienSatThuongPct}%
               </div>
-              <p className="text-[10px] text-slate-500">Bỏ qua phòng thủ địch & triệt tiêu sát thương</p>
+              <p className="text-caption text-slate-500">Bỏ qua phòng thủ địch & triệt tiêu sát thương</p>
             </div>
           </div>
         </div>
@@ -937,7 +955,7 @@ export default function CharacterStatsScreen({
                 THÀNH TỰU & DANH HIỆU ĐANG KÍCH HOẠT
               </h3>
             </div>
-            <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span className="text-caption font-mono tabular-nums px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
               {sheet.achievementBonuses.claimedCount}/{sheet.achievementBonuses.totalCount} Mốc
             </span>
           </div>
@@ -1025,7 +1043,7 @@ export default function CharacterStatsScreen({
             <span className="text-rose-300 font-bold">{unifiedPower.totalCrit.toFixed(1)}%</span>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-caption">
           <div className="bg-slate-950/90 border border-emerald-500/25 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
             <span className="text-emerald-300 font-bold">
               🤝 Đồng Hành ({sheet.companionSynergy.partyCount}/2):
@@ -1044,7 +1062,7 @@ export default function CharacterStatsScreen({
           </div>
         </div>
         {imprintedItems.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-mono">
+          <div className="flex flex-wrap gap-1.5 pt-1 text-caption font-mono">
             {imprintedItems.map((it) => (
               <span
                 key={`imp_${it.id}`}
@@ -1055,6 +1073,41 @@ export default function CharacterStatsScreen({
             ))}
           </div>
         )}
+
+        {/* Nguồn Sức Mạnh & Quy Ước Cộng / Nhân */}
+        <div className="mt-3 pt-3 border-t border-slate-800 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-serif font-bold text-amber-300 uppercase tracking-wide">
+              Nguồn Sức Mạnh &amp; Quy Ước Cộng / Nhân
+            </h4>
+            <span className="text-caption font-mono text-slate-400">
+              Hệ số nhân: ATK ×{unifiedPower.breakdown.atkMult} · DEF ×{unifiedPower.breakdown.defMult} · HP ×{unifiedPower.breakdown.hpMult}
+            </span>
+          </div>
+          <p className="text-caption text-slate-300 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2">
+            {unifiedPower.breakdown.ruleText}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-caption font-mono">
+            {unifiedPower.breakdown.sources.map((src) => (
+              <div
+                key={src.label}
+                className="bg-slate-950/90 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between gap-2"
+              >
+                <span className="text-slate-300 font-semibold">{src.label}</span>
+                {src.note ? (
+                  <span className="text-amber-300 text-right">{src.note}</span>
+                ) : (
+                  <span className="text-slate-200">
+                    +{src.flatAtk.toLocaleString("vi-VN")} Công · +{src.flatDef.toLocaleString("vi-VN")} Thủ · +{src.flatHp.toLocaleString("vi-VN")} HP
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="text-caption font-mono text-emerald-300 bg-emerald-950/25 border border-emerald-500/30 rounded-lg px-3 py-2">
+            {unifiedPower.breakdown.daoTamAlignment.desc}
+          </div>
+        </div>
       </div>
 
       {/* Free Talents (Thiên Phú Tự Tại) Section */}
@@ -1067,7 +1120,7 @@ export default function CharacterStatsScreen({
                 HỆ THỐNG THIÊN PHÚ TỰ TẠI
               </h3>
               {externalStats && getUnclaimedMilestones(externalStats.level, externalStats.selectedTalents).length > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">
+                <span className="px-2 py-0.5 rounded-full text-caption bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">
                   Có thể chọn mới!
                 </span>
               )}
@@ -1111,7 +1164,7 @@ export default function CharacterStatsScreen({
                     Cột Mốc Cấp {milestone.level}
                   </span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                    className={`text-caption px-1.5 py-0.5 rounded font-bold ${
                       !isUnlocked
                         ? "bg-slate-800 text-slate-400"
                         : talent
@@ -1129,7 +1182,7 @@ export default function CharacterStatsScreen({
                       <span>{talent.icon}</span>
                       <span className="truncate">{talent.name}</span>
                     </div>
-                    <p className="text-[11px] text-slate-300 leading-snug line-clamp-2">
+                    <p className="text-caption text-slate-300 leading-snug line-clamp-2">
                       {talent.description}
                     </p>
                   </div>

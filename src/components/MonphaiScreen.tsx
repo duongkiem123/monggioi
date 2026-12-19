@@ -9,10 +9,15 @@ import { playerProfile } from "../utils/playerProfile";
 import { EquipmentGenerator } from "../utils/EquipmentGenerator";
 import { soundEffects } from "../utils/SoundEffects";
 import { Sparkles, MessageCircle, Shield, Award, Backpack, Sword, ArrowRight, CheckCircle2, Flame, RefreshCw, Zap, BookOpen, Crown, Trophy, Compass } from "lucide-react";
-import { SectSkillSystem } from "../utils/SectSkillSystem";
+import { SectSkillSystem, SectSkillTreeNode } from "../utils/SectSkillSystem";
 import { Skill } from "../models/Skill";
-import { SECT_ATTRIBUTE_BUFFS, getSectBuff } from "../utils/SectBuffs";
+import { getSectBuff } from "../utils/SectBuffs";
 import { meridianSystem } from "../models/MeridianSystem";
+import { SectSkillTreePanel } from "./SectSkillTreePanel";
+import { StoryDialogueModal, StoryModalMode } from "./StoryDialogueModal";
+import { getSectScene, StoryChoice } from "../utils/storyEngine";
+import { playerStoryState } from "../utils/playerStoryState";
+import { questEventBus } from "../utils/questEventBus";
 
 interface MonphaiScreenProps {
   onOpenForest: () => void;
@@ -28,6 +33,7 @@ interface MonphaiScreenProps {
   onQuest1Claimed?: (gold: number, exp: number) => void;
   onReceiveRingItem?: (item: Item) => boolean;
   onConsumeGold?: (costGold: number) => boolean;
+  onGrantStoryRewards?: (rewards: { exp?: number; gold?: number; stones?: number; herbs?: number }) => void;
   questStep: number;
   setQuestStep: (step: number) => void;
 }
@@ -46,6 +52,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
   onQuest1Claimed,
   onReceiveRingItem,
   onConsumeGold,
+  onGrantStoryRewards,
   questStep,
   setQuestStep,
 }) => {
@@ -57,6 +64,8 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
   );
   const [zhenQi, setZhenQi] = useState<number>(meridianSystem.zhenQi);
   const [, setSkillVersion] = useState<number>(0);
+  const [storyState, setStoryState] = useState(() => playerStoryState.getState());
+  const [sectSceneMode, setSectSceneMode] = useState<StoryModalMode | null>(null);
 
   const effectiveGold = playerGold !== undefined ? playerGold : profile.gold;
   const effectiveLevel = playerLevel !== undefined ? playerLevel : profile.level;
@@ -76,11 +85,61 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
     const unsubscribeMeridian = meridianSystem.subscribe(() => {
       setZhenQi(meridianSystem.zhenQi);
     });
+    const unsubscribeStory = playerStoryState.subscribe(() => {
+      setStoryState({ ...playerStoryState.getState() });
+    });
     return () => {
       unsubscribeProfile();
       unsubscribeMeridian();
+      unsubscribeStory();
     };
   }, []);
+
+  const handleOpenSectScene = () => {
+    const sect = (profile.monPhai || selectedSectTab) as SectName;
+    const scene = getSectScene(sect);
+    if (!scene) return;
+    soundEffects.playClick();
+    setSectSceneMode({ type: "SECT_SCENE", scene, sect });
+  };
+
+  const handleSectSceneChoice = (choice: StoryChoice) => {
+    if (choice.daoTamDelta) playerStoryState.addDaoTam(choice.daoTamDelta);
+    if (choice.setFlags) playerStoryState.setFlags(choice.setFlags);
+    if (choice.rewards) {
+      if (choice.rewards.gold) playerProfile.addGold(choice.rewards.gold);
+      if (choice.rewards.exp) playerProfile.addExp(choice.rewards.exp);
+      onGrantStoryRewards?.(choice.rewards);
+    }
+    questEventBus.emit("STORY", { nodeId: `sect_scene_${profile.monPhai || selectedSectTab}` });
+    soundEffects.playSuccess();
+    setSectSceneMode(null);
+    setShowNotification(
+      `Đã lựa chọn "${choice.text}" (${choice.daoTamDelta >= 0 ? `+${choice.daoTamDelta}` : choice.daoTamDelta} Đạo Tâm)!`
+    );
+  };
+
+  const handleUnlockTreeNode = (node: SectSkillTreeNode) => {
+    const check = SectSkillSystem.canUnlockTreeNode(node.sect, node.id, {
+      level: effectiveLevel,
+      gold: effectiveGold,
+      zhenQi,
+      unlockedIds: storyState.unlockedSectNodes,
+    });
+    if (!check.ok) {
+      setShowNotification(`❌ ${check.reason}`);
+      return;
+    }
+    if (onConsumeGold && !onConsumeGold(node.cost.gold)) {
+      setShowNotification(`❌ Không đủ ${node.cost.gold} Vàng.`);
+      return;
+    }
+    playerProfile.addGold(-node.cost.gold);
+    meridianSystem.addZhenQi(-node.cost.zhenQi);
+    SectSkillSystem.unlockTreeNode(node.sect, node.id);
+    soundEffects.playBreakthrough();
+    setShowNotification(`✨ Lĩnh ngộ thành công ${node.name} (${node.effectText})!`);
+  };
 
   const handleUpgradeSkill = (skill: Skill) => {
     const curLevel = SectSkillSystem.getSkillLevel(skill.id);
@@ -231,14 +290,20 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
             </button>
           )}
           <button
+            onClick={handleOpenSectScene}
+            className="px-3 py-2 min-h-[40px] rounded-lg bg-indigo-950/80 hover:bg-indigo-900/80 border border-indigo-400/50 text-xs font-serif font-bold text-indigo-200 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+          >
+            <BookOpen className="w-4 h-4 text-indigo-300" /> SỰ KIỆN MÔN PHÁI
+          </button>
+          <button
             onClick={onOpenInventory}
-            className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-serif font-bold text-amber-300 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            className="px-3 py-2 min-h-[40px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-serif font-bold text-amber-300 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <Backpack className="w-4 h-4" /> TÚI ĐỒ TRANG BỊ
           </button>
           <button
             onClick={onOpenCanvas}
-            className="px-3 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 text-xs font-serif font-black flex items-center gap-1.5 transition uppercase tracking-wider cursor-pointer whitespace-nowrap"
+            className="px-3 py-2 min-h-[40px] rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 text-xs font-serif font-black flex items-center gap-1.5 transition uppercase tracking-wider cursor-pointer whitespace-nowrap"
           >
             <Sword className="w-4 h-4" /> CHIẾN ĐẤU VÙNG VÂN NAM
           </button>
@@ -249,7 +314,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
       <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-4 sm:my-6">
         {/* Sư Phụ Avatar Card (Left) */}
         <div className="md:col-span-4 bg-slate-900/90 border-2 border-amber-500/40 rounded-2xl p-5 flex flex-col items-center text-center shadow-2xl relative overflow-hidden">
-          <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[9px] font-serif font-bold uppercase tracking-widest border border-amber-400/30">
+          <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-caption font-serif font-bold uppercase tracking-widest border border-amber-400/30">
             NPC SƯ PHỤ
           </div>
 
@@ -260,7 +325,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
           </div>
 
           <h3 className="text-base font-serif font-black text-amber-300">Chưởng Môn {profile.monPhai}</h3>
-          <p className="text-[11px] text-slate-400 font-serif">Sư Phụ Dẫn Dắt Nhập Môn</p>
+          <p className="text-caption text-slate-400 font-serif">Sư Phụ Dẫn Dắt Nhập Môn</p>
         </div>
 
         {/* Dialogue Bubble & Quest Action Panel (Right) */}
@@ -359,7 +424,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                   }`}
                 >
                   <span>{sect.name}</span>
-                  <span className="text-[9px] font-mono px-1 rounded border border-current opacity-80">
+                  <span className="text-caption font-mono px-1 rounded border border-current opacity-80">
                     {sect.element}
                   </span>
                 </button>
@@ -382,11 +447,11 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                   </h4>
                 </div>
                 {isCurrentSect ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold border border-emerald-500/40 flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-caption font-mono font-bold border border-emerald-500/40 flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 text-emerald-400" /> ĐANG GIA NHẬP (BUFF KÍCH HOẠT)
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-mono border border-slate-700">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-caption font-mono border border-slate-700">
                     Môn Phái Khác
                   </span>
                 )}
@@ -396,7 +461,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                 ✨ <strong>Chỉ số Nội Công:</strong> {buff.title} — <span className="text-amber-300 font-bold">{buff.scalingDesc}</span>
               </p>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-caption font-mono">
                 {buff.atkBonusPct > 0 && (
                   <div className="bg-slate-950/80 p-1.5 rounded border border-slate-800 flex justify-between items-center">
                     <span className="text-slate-400">⚔️ ATK Scaling:</span>
@@ -444,7 +509,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
             <h3 className="text-xs font-serif font-black text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
               <Sword className="w-4 h-4 text-amber-400" /> BÍ KÍP VÕ HỌC & CHIÊU THỨC TRẤN PHÁI
             </h3>
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Tu luyện gia tăng cấp độ chiêu thức (+10% Uy Lực mỗi cấp, tối đa Cấp 10).
             </p>
           </div>
@@ -485,11 +550,11 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                       {skill.isPassive ? "🛡️" : "⚔️"} {skill.name}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/60 text-emerald-300">
+                      <span className="text-caption font-mono font-black px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/60 text-emerald-300">
                         Cấp {skillLevel}/10
                       </span>
                       <span
-                        className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                        className={`text-caption font-mono font-bold px-1.5 py-0.5 rounded border ${
                           skill.isPassive
                             ? "bg-purple-950/60 border-purple-500/40 text-purple-300"
                             : "bg-amber-950/60 border-amber-500/40 text-amber-300"
@@ -512,26 +577,26 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                     />
                   </div>
 
-                  <p className="text-[11px] text-slate-300 font-serif leading-snug mb-2">
+                  <p className="text-caption text-slate-300 font-serif leading-snug mb-2">
                     {skill.description}
                   </p>
                 </div>
 
                 <div className="pt-2 border-t border-slate-900 space-y-2">
                   {!skill.isPassive ? (
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <div className="flex items-center justify-between text-caption font-mono text-slate-400">
                       <span>⚡ MP: <strong className="text-cyan-300">{skill.mpCost}</strong></span>
                       <span>⏳ Hồi: <strong className="text-amber-300">{skill.cooldown}s</strong></span>
                       <span>💥 Uy lực: <strong className="text-rose-400">x{effectiveDmgMult}</strong></span>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <div className="flex items-center justify-between text-caption font-mono text-slate-400">
                       <span>🛡️ Hiệu lực: <strong className="text-purple-300">+{passiveBonus}% {skill.passiveEffect?.statName}</strong></span>
                       <span>✨ Bị động vĩnh viễn</span>
                     </div>
                   )}
 
-                  <div className="text-[10px] font-mono text-amber-400 font-semibold bg-amber-950/30 p-1.5 rounded border border-amber-500/20">
+                  <div className="text-caption font-mono text-amber-400 font-semibold bg-amber-950/30 p-1.5 rounded border border-amber-500/20">
                     ✨ Hiệu ứng: {skill.specialEffect}
                   </div>
 
@@ -539,13 +604,13 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                   {isPlayerSect && (
                     <div className="pt-1">
                       {isMaxLevel ? (
-                        <div className="w-full py-1 text-center text-[10px] font-mono font-bold text-amber-400/80 bg-amber-950/20 rounded border border-amber-500/20">
+                        <div className="w-full py-1 text-center text-caption font-mono font-bold text-amber-400/80 bg-amber-950/20 rounded border border-amber-500/20">
                           👑 ĐÃ ĐẠT CẢNH GIỚI VIÊN MÃN
                         </div>
                       ) : (
                         <button
                           onClick={() => handleUpgradeSkill(skill)}
-                          className={`w-full py-1.5 px-2 rounded-lg font-serif font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer border shadow-sm ${
+                          className={`w-full py-1.5 px-2 rounded-lg font-serif font-bold text-caption flex items-center justify-center gap-1.5 transition cursor-pointer border shadow-sm ${
                             canAfford
                               ? "bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 border-amber-400 shadow-amber-950/40"
                               : "bg-slate-900 text-slate-500 border-slate-800 hover:border-slate-700"
@@ -553,7 +618,7 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
                         >
                           <Zap className="w-3.5 h-3.5" />
                           <span>Tu Luyện Thần Thông</span>
-                          <span className="font-mono text-[9px] opacity-90">
+                          <span className="font-mono text-caption opacity-90">
                             ({upgradeCost.gold}💰 + {upgradeCost.zhenQi}🌀)
                           </span>
                         </button>
@@ -567,18 +632,39 @@ export const MonphaiScreen: React.FC<MonphaiScreenProps> = ({
         </div>
       </div>
 
+      {/* 3-Branch Sect Skill Tree */}
+      <div className="relative z-10 w-full max-w-5xl my-2">
+        <SectSkillTreePanel
+          sect={selectedSectTab}
+          isPlayerSect={profile.monPhai === selectedSectTab}
+          playerLevel={effectiveLevel}
+          playerGold={effectiveGold}
+          zhenQi={zhenQi}
+          unlockedNodeIds={storyState.unlockedSectNodes}
+          onUnlockNode={handleUnlockTreeNode}
+        />
+      </div>
+
       {/* Toast Notification */}
       {showNotification && (
         <div className="relative z-10 max-w-md w-full bg-amber-950/90 border border-amber-400 p-3 rounded-xl text-center shadow-2xl mb-4 animate-fade-in">
           <p className="text-xs font-serif font-bold text-amber-200">{showNotification}</p>
           <button
             onClick={() => setShowNotification(null)}
-            className="mt-2 text-[10px] text-amber-400 underline font-mono"
+            className="mt-2 text-caption text-amber-400 underline font-mono"
           >
             ĐÓNG THÔNG BÁO
           </button>
         </div>
       )}
+
+      <StoryDialogueModal
+        isOpen={Boolean(sectSceneMode)}
+        onClose={() => setSectSceneMode(null)}
+        mode={sectSceneMode}
+        daoTam={storyState.daoTam}
+        onSelectChoice={handleSectSceneChoice}
+      />
     </div>
   );
 };

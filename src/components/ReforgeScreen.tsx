@@ -377,13 +377,13 @@ export default function ReforgeScreen({
                           <span className="text-emerald-400 font-mono font-black">+{item.level}</span>
                         )}
                         {isEquipped && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
+                          <span className="text-caption px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
                             Đang Mặc
                           </span>
                         )}
                       </div>
-                      <div className="text-xxs text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-[9px] px-1.5 py-0.2 rounded border font-mono ${getRarityColorClass(item.rarity)}`}>
+                      <div className="text-caption text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-caption px-1.5 py-0.2 rounded border font-mono ${getRarityColorClass(item.rarity)}`}>
                           {getRarityVietnameseTag(item.rarity)}
                         </span>
                         <span>Số dòng: {item.lines?.length || 0}</span>
@@ -407,24 +407,24 @@ export default function ReforgeScreen({
                   <span className="text-emerald-400 font-mono font-black">+{selectedItem.level}</span>
                 )}
                 {equippedIdSet.has(selectedItem.id) && (
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
+                  <span className="text-caption px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
                     Đang Mặc
                   </span>
                 )}
               </h3>
               {selectedItem.setName && (
-                <div className="text-[10px] font-mono text-amber-400 mt-1">
+                <div className="text-caption font-mono text-amber-400 mt-1">
                   ✦ Thuộc Thần Bộ: {selectedItem.setName}
                 </div>
               )}
-              <p className="text-xxs text-slate-400 mt-0.5">{selectedItem.description}</p>
+              <p className="text-caption text-slate-400 mt-0.5">{selectedItem.description}</p>
             </div>
 
             {forgeMode === "REFORGE" ? (
               <>
                 {/* Lines List */}
                 <div className="space-y-2 font-mono text-xs">
-                  <div className="text-xxs text-slate-400 uppercase font-bold tracking-wider">
+                  <div className="text-caption text-slate-400 uppercase font-bold tracking-wider">
                     Danh Sách Dòng Thuộc Tính (Bấm nút Khóa để giữ nguyên dòng):
                   </div>
 
@@ -434,7 +434,7 @@ export default function ReforgeScreen({
                       <button
                         type="button"
                         onClick={() => setForgeMode("ASCEND")}
-                        className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer whitespace-nowrap"
+                        className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-caption shrink-0 cursor-pointer whitespace-nowrap"
                       >
                         Thăng Phẩm Ngay
                       </button>
@@ -460,12 +460,12 @@ export default function ReforgeScreen({
                           <div className="font-bold flex items-center gap-2 flex-wrap">
                             <span>{line.label}</span>
                             {line.tier === "XUAT_SAC" && (
-                              <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded border border-amber-500/30">
+                              <span className="text-caption bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded border border-amber-500/30">
                                 Xuất Sắc
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-slate-500">
+                          <div className="text-caption text-slate-500">
                             {isBaseLine ? "Dòng Cơ Bản (Cố Định)" : `Dòng phụ #${idx + 1}`}
                           </div>
                         </div>
@@ -476,7 +476,7 @@ export default function ReforgeScreen({
                             id={`btn-lock-line-${line.id}`}
                             onClick={() => toggleLockLine(line.id)}
                             aria-label={isLocked ? "Mở khóa dòng thuộc tính" : "Khóa dòng thuộc tính"}
-                            className={`px-3 py-1.5 rounded-lg border text-xxs font-bold transition flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap ${
+                            className={`px-3 py-1.5 rounded-lg border text-caption font-bold transition flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap ${
                               isLocked
                                 ? "bg-amber-500 text-slate-950 border-amber-400 shadow"
                                 : "bg-slate-900 border-slate-700 text-slate-300 hover:text-slate-100"
@@ -505,7 +505,7 @@ export default function ReforgeScreen({
                     <span className="text-cyan-300 font-bold">{cost.stones} Đá Tẩy | {cost.gold} Vàng</span>
                   </div>
                   {lockedLineIds.length > 0 && (
-                    <div className="flex justify-between text-amber-400 text-xxs pt-1 border-t border-slate-800">
+                    <div className="flex justify-between text-amber-400 text-caption pt-1 border-t border-slate-800">
                       <span>Cần Đá Khóa Dòng:</span>
                       <span className="font-bold">{cost.lockStones} Đá Khóa (Cho {lockedLineIds.length} dòng)</span>
                     </div>
@@ -531,7 +531,7 @@ export default function ReforgeScreen({
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400">Bảo toàn +{selectedItem.level} & Linh Ấn</span>
+                  <span className="text-caption text-slate-400">Bảo toàn +{selectedItem.level} & Linh Ấn</span>
                 </div>
 
                 {canAscend ? (

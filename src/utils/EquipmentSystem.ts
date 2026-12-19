@@ -181,6 +181,27 @@ const SPECIAL_ATTRIBUTE_POOL: {
   { type: "THOI_GIAN_PHUC_HOI", name: "Thời Gian Phục Hồi (-%)", min: 5, max: 25, isPercent: true },
   { type: "GIAM_CHOANG", name: "Giảm Thời Gian Choáng (-%)", min: 10, max: 35, isPercent: true },
   { type: "MAY_MAN", name: "May Mắn Rơi Đồ", min: 5, max: 30, isPercent: false },
+  {
+    type: "THIRD_HIT_ELEMENTAL",
+    name: "Đòn Thứ 3 Ngũ Hành (+% ST)",
+    min: 45,
+    max: 75,
+    isPercent: true,
+  },
+  {
+    type: "PARRY_COUNTER_SURGE",
+    name: "Sau Phản Đòn (+% Bạo Kích 4s)",
+    min: 25,
+    max: 45,
+    isPercent: true,
+  },
+  {
+    type: "LOW_HP_BERSERK",
+    name: "Huyết Chiến Dưới 40% HP (+% Công)",
+    min: 20,
+    max: 35,
+    isPercent: true,
+  },
 ];
 
 export class EquipmentSystem {
@@ -516,5 +537,37 @@ export class EquipmentSystem {
     });
 
     return { countByElement, setDescriptions };
+  }
+
+  /**
+   * Aggregates active build-defining affixes from equipped items
+   */
+  static getBuildAffixBonuses(
+    equippedItems: { lines?: { statType?: string; statValue?: number; isHidden?: boolean; isActivated?: boolean }[] }[]
+  ): {
+    thirdHitElementalPct: number;
+    parryCounterCritPct: number;
+    lowHpBerserkAtkPct: number;
+  } {
+    let thirdHitElementalPct = 0;
+    let parryCounterCritPct = 0;
+    let lowHpBerserkAtkPct = 0;
+
+    for (const item of equippedItems) {
+      if (!item?.lines) continue;
+      for (const line of item.lines) {
+        if (line.isHidden && !line.isActivated) continue;
+        const val = Number(line.statValue) || 0;
+        if (line.statType === "THIRD_HIT_ELEMENTAL") thirdHitElementalPct += val;
+        if (line.statType === "PARRY_COUNTER_SURGE") parryCounterCritPct += val;
+        if (line.statType === "LOW_HP_BERSERK") lowHpBerserkAtkPct += val;
+      }
+    }
+
+    return {
+      thirdHitElementalPct,
+      parryCounterCritPct,
+      lowHpBerserkAtkPct,
+    };
   }
 }

@@ -16,11 +16,12 @@ import {
 } from "lucide-react";
 import {
   TALENT_MILESTONES,
-  PassiveTalent,
+  TALENT_RESPEC_COST,
   calculateTalentBonuses,
   getUnclaimedMilestones
 } from "../utils/freeTalentsSystem";
 import { soundEffects } from "../utils/SoundEffects";
+import { Modal } from "./ui/Modal";
 
 interface FreeTalentsModalProps {
   isOpen: boolean;
@@ -28,6 +29,9 @@ interface FreeTalentsModalProps {
   playerLevel: number;
   selectedTalents: Record<number, string>;
   onSelectTalent: (milestoneLevel: number, talentId: string) => void;
+  onResetTalents?: () => void;
+  playerGold?: number;
+  playerStones?: number;
 }
 
 export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
@@ -36,16 +40,15 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
   playerLevel,
   selectedTalents,
   onSelectTalent,
+  onResetTalents,
+  playerGold = 0,
+  playerStones = 0,
 }) => {
   const [activeTabLevel, setActiveTabLevel] = useState<number>(() => {
-    // Default to first unclaimed unlocked milestone or highest unlocked
     const unclaimed = getUnclaimedMilestones(playerLevel, selectedTalents);
     if (unclaimed.length > 0) return unclaimed[0];
-    if (playerLevel >= 30) return 30;
-    if (playerLevel >= 20) return 20;
-    if (playerLevel >= 15) return 15;
-    if (playerLevel >= 10) return 10;
-    return 5;
+    const unlocked = TALENT_MILESTONES.filter((m) => playerLevel >= m.level);
+    return unlocked.length > 0 ? unlocked[unlocked.length - 1].level : 5;
   });
 
   if (!isOpen) return null;
@@ -81,54 +84,36 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-fadeIn">
-      <div
-        id="free-talents-modal"
-        className="relative w-full max-w-4xl bg-slate-900/95 border border-amber-500/30 rounded-2xl shadow-2xl shadow-black/80 flex flex-col max-h-[92vh] overflow-hidden text-slate-200 font-sans"
-      >
-        {/* ================= MODAL HEADER ================= */}
-        <div className="relative px-5 py-4 md:px-7 md:py-5 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-amber-950/20 to-slate-900 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-inner">
-              <Sparkles className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg md:text-xl font-bold font-serif text-amber-300 tracking-wide">
-                  Thiên Phú Tự Tại
-                </h2>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
-                  Bị Động Cột Mốc
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Khai mở 1 trong 3 thần thông bị động tại các mốc{" "}
-                <strong className="text-amber-300 font-mono">Lv 5</strong>,{" "}
-                <strong className="text-amber-300 font-mono">10</strong>,{" "}
-                <strong className="text-amber-300 font-mono">15</strong>,{" "}
-                <strong className="text-amber-300 font-mono">20</strong>,{" "}
-                <strong className="text-amber-300 font-mono">30</strong> để định hình đạo pháp.
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="4xl"
+      panelClassName="bg-slate-900/95 border border-amber-500/30 rounded-2xl text-slate-200"
+      title={
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-inner shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
-
-          <div className="flex items-center gap-2">
-            <div className="hidden sm:flex flex-col items-end mr-2 text-right">
-              <span className="text-xxs text-slate-400 uppercase tracking-wider font-mono">Đẳng Cấp Tu Vi</span>
-              <span className="text-sm font-bold text-amber-400 font-mono tabular-nums">
-                Cấp {playerLevel}
-              </span>
+          <div className="min-w-0">
+            <div className="text-title sm:text-heading font-bold font-serif text-amber-300 tracking-wide truncate">
+              Thiên Phú Tự Tại
             </div>
-            <button
-              id="close-free-talents-btn"
-              onClick={onClose}
-              className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700"
-              title="Đóng"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <p className="text-caption text-slate-400 mt-0.5 font-normal truncate">
+              Mở 1 trong 3 bị động tại các mốc Lv 5 → 100
+            </p>
           </div>
         </div>
+      }
+      headerRight={
+        <div className="hidden sm:flex flex-col items-end mr-1 text-right">
+          <span className="text-caption text-slate-400 uppercase tracking-wider font-mono">Đẳng Cấp</span>
+          <span className="text-sm font-bold text-amber-400 font-mono tabular-nums">
+            Cấp {playerLevel}
+          </span>
+        </div>
+      }
+    >
+      <div id="free-talents-modal" className="flex flex-col">
 
         {/* ================= MILESTONE NAVIGATION TABS ================= */}
         <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800/80 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none">
@@ -174,7 +159,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                       Cột Mốc Cấp {milestone.level}
                     </span>
                     <span
-                      className={`text-xxs px-1.5 py-0.5 rounded font-mono ${
+                      className={`text-caption px-1.5 py-0.5 rounded font-mono ${
                         isUnlocked
                           ? "bg-emerald-950/80 text-emerald-300 border border-emerald-800/40"
                           : "bg-slate-800 text-slate-400"
@@ -184,7 +169,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                     </span>
                   </div>
 
-                  <div className="mt-1 text-xxs truncate text-slate-400">
+                  <div className="mt-1 text-caption truncate text-slate-400">
                     {selectedTalentObj ? (
                       <span className="text-amber-300 font-medium flex items-center gap-1">
                         <span>{selectedTalentObj.icon}</span> {selectedTalentObj.name}
@@ -277,7 +262,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                                 </h4>
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                   <span
-                                    className={`text-xxs px-2 py-0.5 rounded-full border flex items-center gap-1 font-medium ${getCategoryBadgeClass(
+                                    className={`text-caption px-2 py-0.5 rounded-full border flex items-center gap-1 font-medium ${getCategoryBadgeClass(
                                       talent.category
                                     )}`}
                                   >
@@ -289,7 +274,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                             </div>
 
                             {isSelected && (
-                              <span className="flex items-center gap-1 text-xxs font-bold text-amber-400 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 uppercase tracking-wider font-mono">
+                              <span className="flex items-center gap-1 text-caption font-bold text-amber-400 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 uppercase tracking-wider font-mono">
                                 <CheckCircle2 className="w-3 h-3 text-amber-400" />
                                 Đã Chọn
                               </span>
@@ -307,7 +292,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                           </p>
 
                           {/* Combat Lore */}
-                          <div className="p-2.5 rounded-lg bg-slate-950/40 border border-slate-850 text-xxs italic text-slate-400 mb-3 border-l-2 border-l-amber-500/60">
+                          <div className="p-2.5 rounded-lg bg-slate-950/40 border border-slate-850 text-caption italic text-slate-400 mb-3 border-l-2 border-l-amber-500/60">
                             "{talent.combatLore}"
                           </div>
 
@@ -316,7 +301,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                             {talent.tags.map((tag, idx) => (
                               <span
                                 key={idx}
-                                className="text-xxs px-2 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-750"
+                                className="text-caption px-2 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-750"
                               >
                                 #{tag}
                               </span>
@@ -382,7 +367,7 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
                       <div className="text-xs font-bold text-slate-200 truncate font-serif">
                         {t.name}
                       </div>
-                      <div className="text-xxs text-amber-400 font-mono truncate">
+                      <div className="text-caption text-amber-400 font-mono truncate">
                         {t.summary}
                       </div>
                     </div>
@@ -394,24 +379,50 @@ export const FreeTalentsModal: React.FC<FreeTalentsModalProps> = ({
         </div>
 
         {/* ================= MODAL FOOTER ================= */}
-        <div className="px-5 py-3.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <div className="flex items-center gap-1.5">
+        <div className="px-5 py-3.5 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="flex items-center gap-1.5 min-w-0">
             <Info className="w-4 h-4 text-amber-400/80 shrink-0" />
             <span>
-              Có thể tự do thay đổi thiên phú bất kỳ lúc nào để phù hợp với từng trận đánh yêu ma.
+              Chọn 1 trong 3 thiên phú mỗi mốc; dùng Tẩy Thiên Phú nếu muốn làm mới toàn bộ bảng.
             </span>
           </div>
 
-          <button
-            id="free-talents-confirm-close-btn"
-            onClick={onClose}
-            className="px-5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors border border-slate-700"
-          >
-            Xác Nhận & Đóng
-          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            {onResetTalents && Object.keys(selectedTalents).length > 0 && (() => {
+              const canAfford =
+                playerGold >= TALENT_RESPEC_COST.gold &&
+                playerStones >= TALENT_RESPEC_COST.stones;
+              return (
+                <button
+                  id="free-talents-respec-btn"
+                  onClick={() => {
+                    if (!canAfford) return;
+                    onResetTalents();
+                    soundEffects.playSuccess();
+                  }}
+                  disabled={!canAfford}
+                  className={`px-4 py-2 min-h-[44px] rounded-lg font-bold transition-colors border text-xs tabular-nums ${
+                    canAfford
+                      ? "bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border-rose-500/50 cursor-pointer"
+                      : "bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed"
+                  }`}
+                >
+                  Tẩy Thiên Phú ({TALENT_RESPEC_COST.gold} Vàng + {TALENT_RESPEC_COST.stones} Đá)
+                </button>
+              );
+            })()}
+
+            <button
+              id="free-talents-confirm-close-btn"
+              onClick={onClose}
+              className="px-5 py-2 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors border border-slate-700 cursor-pointer"
+            >
+              Xác Nhận &amp; Đóng
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

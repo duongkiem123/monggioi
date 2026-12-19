@@ -1000,7 +1000,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
             <div className="text-xs font-mono tracking-wide text-amber-100">
               Lôi Động Hộ Thể x Lôi Phạt Giáng Thế kích nổ sấm sét lan tỏa diện rộng!
             </div>
-            <div className="text-[10.5px] font-mono text-emerald-200 bg-black/50 px-2.5 py-0.5 rounded border border-emerald-400/40">
+            <div className="text-caption font-mono text-emerald-200 bg-black/50 px-2.5 py-0.5 rounded border border-emerald-400/40">
               ⚡ Sát Thương Diện Rộng • Boss Bị Choáng 2.5s • Phá Tan Năng Lượng Lôi Kiếp!
             </div>
           </div>
@@ -1040,7 +1040,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                     soundEffects.playThunder();
                   }
                 }}
-                className={`px-2.5 py-1.5 rounded-xl font-serif font-black text-[11px] border transition flex items-center gap-1 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-xl font-serif font-black text-caption border transition flex items-center gap-1 cursor-pointer ${
                   isThienKiepBoss
                     ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-lg shadow-amber-500/20 ring-2 ring-amber-400"
                     : "bg-indigo-950/80 text-indigo-300 border-indigo-500/40 hover:bg-indigo-900/80"
@@ -1058,7 +1058,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                     soundEffects.playThunder();
                   }
                 }}
-                className={`px-2.5 py-1.5 rounded-xl font-serif font-black text-[11px] border transition flex items-center gap-1 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-xl font-serif font-black text-caption border transition flex items-center gap-1 cursor-pointer ${
                   isCuuTieuLoiDe
                     ? "bg-purple-600/30 text-amber-300 border-purple-400 shadow-lg shadow-purple-500/20 ring-2 ring-purple-400"
                     : "bg-slate-950/80 text-purple-300 border-purple-500/40 hover:bg-purple-900/80"
@@ -1094,15 +1094,15 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               <div>
                 <div className="font-serif font-black text-amber-300 text-xs flex items-center gap-1.5">
                   <span>THIÊN KIẾP CHI LINH GIÁNG THẾ (LUYỆN KHÍ TẦNG 10)</span>
-                  <span className="px-1.5 py-0.2 bg-rose-950 text-rose-300 text-[10px] rounded border border-rose-500/30">CỰC NGUY HIỂM</span>
+                  <span className="px-1.5 py-0.2 bg-rose-950 text-rose-300 text-caption rounded border border-rose-500/30">CỰC NGUY HIỂM</span>
                 </div>
-                <div className="text-[11px] text-slate-300 font-mono">
+                <div className="text-caption text-slate-300 font-mono">
                   Sở hữu kỹ năng Lôi Điện Diện Rộng. Chú ý hướng sấm sét và vận Thân Pháp Né Tránh!
                 </div>
               </div>
             </div>
             {hasCritBonus && (
-              <div className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-400 text-[11px] font-mono font-bold animate-bounce">
+              <div className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-400 text-caption font-mono font-bold animate-bounce">
                 ⚡ +100% SÁT THƯƠNG PHẢN ĐÒN!
               </div>
             )}
@@ -1119,16 +1119,16 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               <div>
                 <div className="font-serif font-black text-amber-300 text-xs flex items-center gap-1.5 flex-wrap">
                   <span>BOSS 2: CỬU TIÊU LÔI ĐẾ (CƠ CHẾ LÔI PHẠT ĐỘC NHẤT)</span>
-                  <span className="px-1.5 py-0.2 bg-purple-500/30 text-purple-200 text-[9.5px] rounded border border-purple-400">RƠI LINH HẠCH LÔI</span>
-                  <span className="px-1.5 py-0.2 bg-rose-500/30 text-rose-300 text-[9.5px] rounded border border-rose-400">CHÍ TÔN</span>
+                  <span className="px-1.5 py-0.2 bg-purple-500/30 text-purple-200 text-caption rounded border border-purple-400">RƠI LINH HẠCH LÔI</span>
+                  <span className="px-1.5 py-0.2 bg-rose-500/30 text-rose-300 text-caption rounded border border-rose-400">CHÍ TÔN</span>
                 </div>
-                <div className="text-[11px] text-slate-300 font-mono mt-0.5">
+                <div className="text-caption text-slate-300 font-mono mt-0.5">
                   Tích tụ <strong className="text-yellow-300">Năng Lượng Lôi Kiếp</strong> để giáng <strong className="text-rose-400">Cửu Trọng Lôi Phạt</strong>. Kích hoạt <strong className="text-cyan-300">Cộng Hưởng Lôi Động x Lôi Phạt</strong> để phá chiêu!
                 </div>
               </div>
             </div>
             <div className="text-right shrink-0 pl-2">
-              <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-950/80 px-2 py-1 rounded border border-amber-400/60 block">
+              <span className="text-caption font-mono font-bold text-amber-300 bg-amber-950/80 px-2 py-1 rounded border border-amber-400/60 block">
                 💎 Rơi Linh Hạch Lôi
               </span>
             </div>
@@ -1165,7 +1165,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               );
             })}
           </div>
-          <p className="text-[11px] font-mono text-amber-300/90 mt-1 italic">{diffConfig.desc}</p>
+          <p className="text-caption font-mono text-amber-300/90 mt-1 italic">{diffConfig.desc}</p>
         </div>
 
         {/* Boss Mini-Radar */}
@@ -1204,7 +1204,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                   CHIÊU THỨC: CỬU THIÊN THẦN LÔI DIỆN RỘNG
                 </span>
               </div>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+              <span className={`px-2 py-0.5 rounded text-caption font-mono font-bold uppercase ${
                 lightningState === "CHARGING"
                   ? "bg-rose-500/20 text-rose-300 border border-rose-500/50 animate-pulse"
                   : lightningState === "DODGED"
@@ -1226,7 +1226,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                   className="h-full bg-gradient-to-r from-amber-400 via-rose-500 to-red-600 rounded-full transition-all duration-100"
                   style={{ width: `${Math.max(0, Math.min(100, (lightningCountdown / 3.2) * 100))}%` }}
                 />
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono font-bold text-white drop-shadow">
+                <span className="absolute inset-0 flex items-center justify-center text-caption font-mono font-bold text-white drop-shadow">
                   ⚠️ SẤM SÉT GIÁNG XUỐNG TRONG {lightningCountdown}S! NÉ NGAY!
                 </span>
               </div>
@@ -1262,14 +1262,14 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                       {z === "CENTER" && "🛡️"}
                       {z === "RIGHT" && "➡️"}
                     </div>
-                    <div className="text-[11px] font-bold">
+                    <div className="text-caption font-bold">
                       {z === "LEFT" ? "VÙNG TRÁI" : z === "CENTER" ? "TRUNG TÂM" : "VÙNG PHẢI"}
                     </div>
-                    <div className="text-[9.5px] font-mono">
+                    <div className="text-caption font-mono">
                       {isPlayerHere ? "📍 Vị Trí Của Bạn" : "Bấm Để Né Sang"}
                     </div>
                     {lightningState === "CHARGING" && isSafe && (
-                      <span className="text-[9px] font-bold text-emerald-300 bg-emerald-950 px-1 rounded border border-emerald-500/30">
+                      <span className="text-caption font-bold text-emerald-300 bg-emerald-950 px-1 rounded border border-emerald-500/30">
                         ⚡ VÙNG AN TOÀN
                       </span>
                     )}
@@ -1346,16 +1346,16 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               <div className="mt-1">
                 <div className="font-serif font-black text-xs text-amber-300 flex items-center justify-center gap-1">
                   <span>{playerStats?.name || "Đạo Hữu"}</span>
-                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="text-caption font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     Lv.{profile.level || 1}
                   </span>
                 </div>
-                <div className="text-[10px] font-mono text-purple-300/90 mt-0.5">
+                <div className="text-caption font-mono text-purple-300/90 mt-0.5">
                   {profile.monPhai || "Tán Tu"} • {playerStats?.title || "Tu Tiên Giả"}
                 </div>
                 
                 {/* Lôi Động Hộ Thể Badge */}
-                <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-950/90 border border-purple-400/60 text-[9px] font-mono font-bold text-purple-200 shadow-sm animate-pulse">
+                <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-950/90 border border-purple-400/60 text-caption font-mono font-bold text-purple-200 shadow-sm animate-pulse">
                   <span className="text-yellow-300 animate-spin">⚡</span>
                   <span>Lôi Động Hộ Thể</span>
                 </div>
@@ -1367,11 +1367,11 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-600 via-rose-600 to-amber-500 flex items-center justify-center font-serif font-black text-xs text-white shadow-lg border border-amber-300/60 animate-bounce">
                 VS
               </div>
-              <span className="text-[8px] font-mono text-amber-400 font-bold mt-1 tracking-widest uppercase">
+              <span className="text-caption font-mono text-amber-400 font-bold mt-1 tracking-widest uppercase">
                 QUYẾT ĐẤU
               </span>
               {bossStunTimer > 0 && (
-                <span className="mt-1 px-1.5 py-0.5 rounded bg-yellow-400 text-slate-950 text-[8px] font-mono font-black animate-pulse shadow">
+                <span className="mt-1 px-1.5 py-0.5 rounded bg-yellow-400 text-slate-950 text-caption font-mono font-black animate-pulse shadow">
                   ⚡ CHOÁNG ({bossStunTimer.toFixed(1)}s)
                 </span>
               )}
@@ -1393,10 +1393,10 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                 <div className="font-serif font-black text-xs text-amber-300 flex items-center justify-center gap-1">
                   <span className="truncate max-w-[120px]">{dungeon.bossName.replace(" (BOSS)", "")}</span>
                 </div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                <div className="text-caption font-mono text-slate-400 mt-0.5">
                   {diffConfig.name} • Cấp {dungeon.levelReq}
                 </div>
-                <div className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${
+                <div className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-mono font-bold ${
                   isBossDefeated 
                     ? "bg-emerald-950 text-emerald-300 border border-emerald-500/40"
                     : bossStunTimer > 0
@@ -1412,7 +1412,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
 
         <div className="flex items-center gap-2 mb-1">
           <h2 className="text-xl font-serif font-black text-amber-300">{dungeon.bossName}</h2>
-          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${diffConfig.badgeColor}`}>
+          <span className={`px-2 py-0.5 rounded text-caption font-mono font-bold uppercase border ${diffConfig.badgeColor}`}>
             {diffConfig.name}
           </span>
         </div>
@@ -1431,14 +1431,14 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               {hasLoiPhat ? <Zap className="w-4 h-4 text-rose-400 animate-pulse" /> : <Timer className="w-4 h-4" />}
             </div>
             <div>
-              <div className="text-[11px] font-serif font-black text-slate-200 flex items-center gap-1.5 flex-wrap">
+              <div className="text-caption font-serif font-black text-slate-200 flex items-center gap-1.5 flex-wrap">
                 <span>HẠN ĐỊNH LÔI KIẾP:</span>
                 {hasLoiPhat ? (
-                  <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-500/25 text-rose-300 border border-rose-500/60 animate-pulse">
+                  <span className="px-1.5 py-0.2 rounded text-caption font-mono font-bold bg-rose-500/25 text-rose-300 border border-rose-500/60 animate-pulse">
                     ⚡ LÔI PHẠT (-40% SÁT THƯƠNG)
                   </span>
                 ) : (
-                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold ${
+                  <span className={`px-1.5 py-0.2 rounded text-caption font-mono font-bold ${
                     loiKiepTimer <= 15
                       ? "bg-rose-500/20 text-rose-300 border border-rose-500/50 animate-pulse"
                       : "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"
@@ -1447,7 +1447,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-[9.5px] font-mono text-slate-400 mt-0.5 leading-snug">
+              <p className="text-caption font-mono text-slate-400 mt-0.5 leading-snug">
                 {hasLoiPhat
                   ? "Đã quá hạn 60s! Đạo hữu phải chịu Lôi Phạt: Sát thương giảm 40%!"
                   : "Cần tiêu diệt Thủ Lĩnh trong 60s để không bị Thiên Kiếp suy yếu linh lực!"}
@@ -1467,10 +1467,10 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                 }`}>
                   00:{loiKiepTimer < 10 ? `0${loiKiepTimer}` : loiKiepTimer}
                 </span>
-                <span className="text-[8px] font-mono text-slate-400 uppercase">Còn Lại</span>
+                <span className="text-caption font-mono text-slate-400 uppercase">Còn Lại</span>
               </div>
             ) : (
-              <span className="text-[9.5px] font-mono font-black text-rose-400 border border-rose-500/40 px-2 py-0.5 rounded bg-rose-950/40">
+              <span className="text-caption font-mono font-black text-rose-400 border border-rose-500/40 px-2 py-0.5 rounded bg-rose-950/40">
                 -40% DMG
               </span>
             )}
@@ -1483,7 +1483,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
             className={`h-full ${isCuuTieuLoiDe ? "bg-gradient-to-r from-purple-600 via-rose-600 to-amber-400" : isThienKiepBoss ? "bg-gradient-to-r from-amber-500 via-purple-600 to-rose-600" : "bg-gradient-to-r from-purple-600 via-rose-600 to-amber-500"} transition-all duration-300 rounded-full`}
             style={{ width: `${Math.max(0, Math.min(100, (bossHp / maxBossHp) * 100))}%` }}
           />
-          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono font-bold text-slate-100 drop-shadow">
+          <span className="absolute inset-0 flex items-center justify-center text-caption font-mono font-bold text-slate-100 drop-shadow">
             HP BOSS: {bossHp} / {maxBossHp} ({Math.round((bossHp / maxBossHp) * 100)}%)
           </span>
         </div>
@@ -1499,7 +1499,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
               ? "bg-indigo-950/85 border-purple-400/80 shadow-[0_0_15px_rgba(168,85,247,0.4)]"
               : "bg-slate-950/90 border-indigo-900/60"
           }`}>
-            <div className="flex items-center justify-between text-[10.5px] font-mono font-bold mb-1.5 px-0.5">
+            <div className="flex items-center justify-between text-caption font-mono font-bold mb-1.5 px-0.5">
               <span className="flex items-center gap-1.5">
                 <Zap className={`w-4 h-4 ${
                   isCastingLoiPhat 
@@ -1520,7 +1520,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                     : "⚡ NĂNG LƯỢNG LÔI KIẾP:"}
                 </span>
               </span>
-              <span className={`px-2 py-0.5 rounded text-[9.5px] font-mono font-black ${
+              <span className={`px-2 py-0.5 rounded text-caption font-mono font-black ${
                 isCastingLoiPhat
                   ? "bg-rose-500 text-white animate-pulse border border-yellow-300"
                   : bossThunderEnergy >= 80
@@ -1547,7 +1547,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                 }`}
                 style={{ width: `${Math.max(5, Math.min(100, isCastingLoiPhat ? (channelingCountdown / 3.0) * 100 : bossThunderEnergy))}%` }}
               />
-              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-mono font-black text-white drop-shadow tracking-wide select-none">
+              <span className="absolute inset-0 flex items-center justify-center text-caption font-mono font-black text-white drop-shadow tracking-wide select-none">
                 {isCastingLoiPhat
                   ? `🚨 ĐANG TỤ LỰC LÔI PHẠT (${channelingCountdown.toFixed(1)}s) - DÙNG LÔI PHẠT / CỘNG HƯỞNG ĐỂ PHÁ CHIÊU!`
                   : bossThunderEnergy >= 80
@@ -1566,13 +1566,13 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
             className="h-full bg-gradient-to-r from-emerald-600 to-teal-500 transition-all duration-300 rounded-full"
             style={{ width: `${Math.max(0, Math.min(100, (playerHp / maxPlayerHp) * 100))}%` }}
           />
-          <span className="absolute inset-0 flex items-center justify-center text-[9.5px] font-mono font-bold text-slate-100 drop-shadow">
+          <span className="absolute inset-0 flex items-center justify-center text-caption font-mono font-bold text-slate-100 drop-shadow">
             SINH LỰC ĐẠO HỮU: {playerHp} / {maxPlayerHp} ({Math.round((playerHp / maxPlayerHp) * 100)}%)
           </span>
         </div>
 
         {/* Scaled Rewards Preview */}
-        <div className="w-full max-w-md bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 mb-4 grid grid-cols-3 gap-2 text-center text-[10px] font-mono">
+        <div className="w-full max-w-md bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 mb-4 grid grid-cols-3 gap-2 text-center text-caption font-mono">
           <div className="bg-slate-900/80 p-1.5 rounded border border-slate-800">
             <span className="text-amber-400 font-bold block">💰 Vàng</span>
             <span className="text-slate-200">+{Math.round((isThienKiepBoss ? 600 : 300) * diffConfig.goldMult)}</span>
@@ -1598,7 +1598,7 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                 BẢNG VÀNG TỐC CHIẾN DIỆT BOSS
               </span>
             </div>
-            <span className="text-[10px] font-mono text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/30 flex items-center gap-1">
+            <span className="text-caption font-mono text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/30 flex items-center gap-1">
               <Crown className="w-3 h-3 text-amber-400" /> Top 3 Tu Sĩ
             </span>
           </div>
@@ -1629,11 +1629,11 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                       <span className={entry.rank === 1 ? "text-amber-300 font-black" : "text-slate-200"}>
                         {entry.playerName}
                       </span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-950/80 text-purple-300 border border-purple-500/30">
+                      <span className="text-caption px-1.5 py-0.2 rounded bg-slate-950/80 text-purple-300 border border-purple-500/30">
                         {entry.sect}
                       </span>
                     </div>
-                    <div className="text-[9.5px] text-slate-400 font-mono">
+                    <div className="text-caption text-slate-400 font-mono">
                       {entry.realm} • Linh Căn {entry.element}
                     </div>
                   </div>
@@ -1644,13 +1644,13 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                     <Timer className="w-3 h-3 text-amber-400" />
                     <span>{entry.clearTime.toFixed(1)}s</span>
                   </div>
-                  <span className="text-[8.5px] text-slate-500 font-mono">Tốc độ hạ</span>
+                  <span className="text-caption text-slate-500 font-mono">Tốc độ hạ</span>
                 </div>
               </div>
             ))}
 
             {/* Player's Best Record Display */}
-            <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono px-1">
+            <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-caption font-mono px-1">
               <span className="text-slate-400 flex items-center gap-1">
                 <span>👤</span> Kỷ lục của đạo hữu:
               </span>
@@ -1658,11 +1658,11 @@ export const DungeonScreen: React.FC<DungeonScreenProps> = ({
                 <span className="font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-500/50 px-2 py-0.5 rounded flex items-center gap-1">
                   <Timer className="w-3 h-3" /> {playerClearRecord}s
                   {playerClearRecord <= (isThienKiepBoss ? 13.6 : 11.4) && (
-                    <span className="text-amber-300 text-[10px] ml-1">👑 TÂN THỦ BẢNG!</span>
+                    <span className="text-amber-300 text-caption ml-1">👑 TÂN THỦ BẢNG!</span>
                   )}
                 </span>
               ) : (
-                <span className="text-slate-500 italic text-[10px]">
+                <span className="text-slate-500 italic text-caption">
                   Chưa hạ boss (Tiêu diệt để ghi danh)
                 </span>
               )}

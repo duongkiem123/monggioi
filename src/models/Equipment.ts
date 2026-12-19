@@ -52,7 +52,11 @@ export type AttributeType =
   | "PHAN_DON_TAM_XA"
   | "THOI_GIAN_PHUC_HOI"
   | "GIAM_CHOANG"
-  | "MAY_MAN";
+  | "MAY_MAN"
+  // Build-defining affixes
+  | "THIRD_HIT_ELEMENTAL"
+  | "PARRY_COUNTER_SURGE"
+  | "LOW_HP_BERSERK";
 
 export type AttributeTier = "THUONG" | "TOT" | "XUAT_SAC";
 

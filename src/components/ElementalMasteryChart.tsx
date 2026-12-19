@@ -189,7 +189,7 @@ export const ElementalMasteryChart: React.FC<ElementalMasteryChartProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono text-slate-400">Tổng Điểm:</span>
+          <span className="text-caption font-mono text-slate-400">Tổng Điểm:</span>
           <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono font-bold text-xs border border-amber-500/40">
             {totalPoints} Điểm
           </span>
@@ -234,10 +234,10 @@ export const ElementalMasteryChart: React.FC<ElementalMasteryChartProps> = ({
                         <div className="text-emerald-400 font-black">
                           {data.actualPoints} Điểm Ngũ Hành
                         </div>
-                        <div className="text-[10px] text-slate-400 border-t border-slate-800 pt-1">
+                        <div className="text-caption text-slate-400 border-t border-slate-800 pt-1">
                           {cfg.statFocus}
                         </div>
-                        <div className="text-[10px] text-amber-400">
+                        <div className="text-caption text-amber-400">
                           {cfg.counters}
                         </div>
                       </div>
@@ -257,7 +257,7 @@ export const ElementalMasteryChart: React.FC<ElementalMasteryChartProps> = ({
             <div className="flex items-center gap-2.5">
               <div className="text-2xl">{dominantCfg.icon}</div>
               <div>
-                <span className="text-[10px] font-serif text-slate-400 block uppercase">
+                <span className="text-caption font-serif text-slate-400 block uppercase">
                   Ngũ Hành Chủ Đạo (Dominant)
                 </span>
                 <span className="text-sm font-serif font-black text-amber-300">
@@ -266,7 +266,7 @@ export const ElementalMasteryChart: React.FC<ElementalMasteryChartProps> = ({
               </div>
             </div>
             <div className="text-right">
-              <span className={`text-[10px] px-2 py-0.5 rounded border font-bold ${dominantCfg.bgBadge} ${dominantCfg.borderColor}`}>
+              <span className={`text-caption px-2 py-0.5 rounded border font-bold ${dominantCfg.bgBadge} ${dominantCfg.borderColor}`}>
                 {dominantCfg.counters}
               </span>
             </div>
@@ -307,7 +307,7 @@ export const ElementalMasteryChart: React.FC<ElementalMasteryChartProps> = ({
                   </div>
 
                   {/* Hidden Line Trigger Status */}
-                  <div className="flex items-center justify-between text-[9px] font-mono text-slate-400 pt-0.5">
+                  <div className="flex items-center justify-between text-caption font-mono text-slate-400 pt-0.5">
                     <span className={hasHiddenLine2 ? "text-emerald-400 font-bold" : "text-slate-600"}>
                       Dòng 2: 20đ {hasHiddenLine2 ? "✓" : "✗"}
                     </span>

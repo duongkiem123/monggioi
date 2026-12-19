@@ -324,13 +324,13 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
         {/* Combat Power Evaluation Badge */}
         <div className={`p-3 rounded-xl border flex items-center gap-3 shrink-0 ${powerEvaluation.color}`}>
           <div className="text-center">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">Đánh Giá Chiến Lực</div>
+            <div className="text-caption font-mono uppercase tracking-widest text-slate-400">Đánh Giá Chiến Lực</div>
             <div className="text-2xl font-mono font-black">{powerEvaluation.tier}</div>
           </div>
           <div className="border-l border-white/20 pl-3">
             <div className="text-xs font-serif font-bold">{powerEvaluation.title}</div>
             <div className="text-sm font-mono font-black text-amber-300">
-              {currentDps.toLocaleString("vi-VN")} <span className="text-[10px] text-slate-400 font-normal">DPS</span>
+              {currentDps.toLocaleString("vi-VN")} <span className="text-caption text-slate-400 font-normal">DPS</span>
             </div>
           </div>
         </div>
@@ -344,7 +344,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
             <span className="text-xs font-serif font-bold text-slate-300 flex items-center gap-1.5">
               <Shield className="w-4 h-4 text-cyan-400" /> Chọn Bia Thí Luyện (Giáp & Kháng)
             </span>
-            <span className="text-[10px] font-mono text-cyan-400 font-bold">
+            <span className="text-caption font-mono text-cyan-400 font-bold">
               Giáp: {selectedTarget.defense} • Kháng: {selectedTarget.elementResist}%
             </span>
           </div>
@@ -365,9 +365,9 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-lg">{tgt.icon}</span>
-                  <span className="text-[9px] font-mono px-1 rounded bg-slate-800 text-slate-300">{tgt.tierLabel}</span>
+                  <span className="text-caption font-mono px-1 rounded bg-slate-800 text-slate-300">{tgt.tierLabel}</span>
                 </div>
-                <div className="text-[11px] font-serif font-bold truncate mt-1">{tgt.name}</div>
+                <div className="text-caption font-serif font-bold truncate mt-1">{tgt.name}</div>
               </button>
             ))}
           </div>
@@ -388,7 +388,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
                     setDurationPreset(dur);
                     soundEffects.playClick();
                   }}
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition cursor-pointer ${
+                  className={`px-2 py-0.5 rounded text-caption font-mono font-bold border transition cursor-pointer ${
                     durationPreset === dur
                       ? "bg-amber-500/20 border-amber-400 text-amber-300"
                       : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
@@ -413,7 +413,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
                     if (onSwitchElement) onSwitchElement(el);
                     soundEffects.playClick();
                   }}
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition cursor-pointer ${
+                  className={`px-2 py-0.5 rounded text-caption font-mono font-bold border transition cursor-pointer ${
                     overrideElement === el
                       ? "bg-emerald-500/20 border-emerald-400 text-emerald-300 font-black"
                       : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
@@ -439,7 +439,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
             </span>
 
             <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded-full border flex items-center gap-1 font-bold ${
+              className={`text-caption font-mono px-2 py-0.5 rounded-full border flex items-center gap-1 font-bold ${
                 isRunning
                   ? "bg-rose-500/20 border-rose-400 text-rose-300 animate-pulse"
                   : "bg-slate-900 border-slate-800 text-slate-400"
@@ -479,13 +479,13 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
               }`}
             >
               <span className="text-5xl sm:text-6xl animate-bounce leading-none">{selectedTarget.icon}</span>
-              <span className="text-[10px] font-serif font-bold text-amber-300 mt-1 uppercase tracking-wider">
+              <span className="text-caption font-serif font-bold text-amber-300 mt-1 uppercase tracking-wider">
                 {selectedTarget.name.split(" ")[0]}
               </span>
             </div>
 
             <div className="text-center mt-2">
-              <span className="text-[10px] font-mono text-slate-400 block">
+              <span className="text-caption font-mono text-slate-400 block">
                 Tổng sát thương hấp thụ
               </span>
               <span className="text-lg font-mono font-black text-rose-400">
@@ -522,7 +522,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
             <div className="grid grid-cols-4 gap-1">
               <button
                 onClick={() => executeAttack("BASIC")}
-                className="py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold active:scale-95 transition cursor-pointer"
+                className="py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-300 font-mono text-caption font-bold active:scale-95 transition cursor-pointer"
                 title="Tung đòn đánh thường"
               >
                 Đánh (1x)
@@ -530,7 +530,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
 
               <button
                 onClick={() => executeAttack("SKILL_1")}
-                className="py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 font-mono text-[10px] font-bold active:scale-95 transition cursor-pointer"
+                className="py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 font-mono text-caption font-bold active:scale-95 transition cursor-pointer"
                 title="Thi triển Chiêu 1: Linh Quang Trảm"
               >
                 Chiêu 1
@@ -538,7 +538,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
 
               <button
                 onClick={() => executeAttack("SKILL_2")}
-                className="py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold active:scale-95 transition cursor-pointer"
+                className="py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 font-mono text-caption font-bold active:scale-95 transition cursor-pointer"
                 title="Thi triển Chiêu 2: Bạo Liệt Trận"
               >
                 Chiêu 2
@@ -546,7 +546,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
 
               <button
                 onClick={() => executeAttack("ULTIMATE")}
-                className="py-1.5 rounded bg-rose-950/80 hover:bg-rose-900 border border-rose-500 text-rose-300 font-mono text-[10px] font-black active:scale-95 transition cursor-pointer animate-pulse"
+                className="py-1.5 rounded bg-rose-950/80 hover:bg-rose-900 border border-rose-500 text-rose-300 font-mono text-caption font-black active:scale-95 transition cursor-pointer animate-pulse"
                 title="Kích hoạt Nộ Chiêu Diệt Thế"
               >
                 NỘ CHIÊU
@@ -561,52 +561,52 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {/* Card 1: DPS */}
             <div className="bg-slate-950/80 p-3 rounded-xl border border-amber-500/30 flex flex-col justify-between shadow-md">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5 text-amber-400" /> Sát Thương/Giây (DPS)
               </span>
               <div className="text-xl font-mono font-black text-amber-300 mt-1">
                 {currentDps.toLocaleString("vi-VN")}
               </div>
-              <span className="text-[9px] font-mono text-emerald-400 font-bold">
+              <span className="text-caption font-mono text-emerald-400 font-bold">
                 Đỉnh: {peakDamage.toLocaleString("vi-VN")} ST
               </span>
             </div>
 
             {/* Card 2: Total Damage */}
             <div className="bg-slate-950/80 p-3 rounded-xl border border-rose-500/30 flex flex-col justify-between shadow-md">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <Flame className="w-3.5 h-3.5 text-rose-400" /> Tổng Sát Thương
               </span>
               <div className="text-xl font-mono font-black text-rose-300 mt-1">
                 {totalDamage.toLocaleString("vi-VN")}
               </div>
-              <span className="text-[9px] font-mono text-slate-400">
+              <span className="text-caption font-mono text-slate-400">
                 {totalHits} đòn đã tung
               </span>
             </div>
 
             {/* Card 3: Crit Rate */}
             <div className="bg-slate-950/80 p-3 rounded-xl border border-cyan-500/30 flex flex-col justify-between shadow-md">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <Zap className="w-3.5 h-3.5 text-cyan-400" /> Tỉ Lệ Bạo Thực Chiến
               </span>
               <div className="text-xl font-mono font-black text-cyan-300 mt-1">
                 {totalHits > 0 ? `${((critHits / totalHits) * 100).toFixed(1)}%` : "0%"}
               </div>
-              <span className="text-[9px] font-mono text-slate-400">
+              <span className="text-caption font-mono text-slate-400">
                 Lý thuyết: {(effectiveCritRate * 100).toFixed(1)}%
               </span>
             </div>
 
             {/* Card 4: Base Power Base */}
             <div className="bg-slate-950/80 p-3 rounded-xl border border-emerald-500/30 flex flex-col justify-between shadow-md">
-              <span className="text-[10px] font-serif text-slate-400 flex items-center gap-1">
+              <span className="text-caption font-serif text-slate-400 flex items-center gap-1">
                 <Swords className="w-3.5 h-3.5 text-emerald-400" /> Sức Công Thực Tế
               </span>
               <div className="text-xl font-mono font-black text-emerald-300 mt-1">
                 {effectiveBaseAtk.toLocaleString("vi-VN")}
               </div>
-              <span className="text-[9px] font-mono text-emerald-400">
+              <span className="text-caption font-mono text-emerald-400">
                 x{resonance.totalAtkMultiplier.toFixed(2)} từ Cộng Hưởng
               </span>
             </div>
@@ -626,7 +626,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
               <div className="space-y-2">
                 {/* Physical / Base */}
                 <div>
-                  <div className="flex justify-between text-[10px] font-mono text-slate-400 mb-0.5">
+                  <div className="flex justify-between text-caption font-mono text-slate-400 mb-0.5">
                     <span>Sát Thương Cơ Bản (Vật Lý)</span>
                     <span className="text-amber-300 font-bold">
                       {physicalDamage.toLocaleString("vi-VN")} ({Math.round((physicalDamage / totalDamage) * 100)}%)
@@ -642,7 +642,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
 
                 {/* Elemental */}
                 <div>
-                  <div className="flex justify-between text-[10px] font-mono text-slate-400 mb-0.5">
+                  <div className="flex justify-between text-caption font-mono text-slate-400 mb-0.5">
                     <span>Sát Thương Thuộc Tính Ngũ Hành ({overrideElement})</span>
                     <span className="text-cyan-300 font-bold">
                       {elementalDamage.toLocaleString("vi-VN")} ({Math.round((elementalDamage / totalDamage) * 100)}%)
@@ -658,7 +658,7 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
 
                 {/* Skills & Ultimate */}
                 <div>
-                  <div className="flex justify-between text-[10px] font-mono text-slate-400 mb-0.5">
+                  <div className="flex justify-between text-caption font-mono text-slate-400 mb-0.5">
                     <span>Sát Thương Thần Thông & Kỹ Năng</span>
                     <span className="text-rose-400 font-bold">
                       {skillDamage.toLocaleString("vi-VN")} ({Math.round((skillDamage / totalDamage) * 100)}%)
@@ -681,19 +681,19 @@ export const TrainingDummyScreen: React.FC<TrainingDummyScreenProps> = ({
               <span className="text-xs font-serif font-bold text-slate-300 flex items-center gap-1.5">
                 <Activity className="w-4 h-4 text-rose-400" /> Nhật Ký Đòn Đánh Thời Gian Thực
               </span>
-              <span className="text-[10px] font-mono text-slate-500">20 đòn gần nhất</span>
+              <span className="text-caption font-mono text-slate-500">20 đòn gần nhất</span>
             </div>
 
             <div className="flex flex-col gap-1 overflow-y-auto no-scrollbar pr-1">
               {hitLogs.length === 0 ? (
-                <div className="text-[11px] font-mono text-slate-600 italic py-2 text-center">
+                <div className="text-caption font-mono text-slate-600 italic py-2 text-center">
                   Nhật ký trống...
                 </div>
               ) : (
                 hitLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="flex items-center justify-between py-0.5 px-2 rounded bg-slate-900/60 text-[10px] font-mono border border-slate-850"
+                    className="flex items-center justify-between py-0.5 px-2 rounded bg-slate-900/60 text-caption font-mono border border-slate-850"
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-slate-500">{log.timestamp}</span>

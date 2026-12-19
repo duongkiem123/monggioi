@@ -595,7 +595,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
                 BẢN ĐỒ THẦN THỨC & RADAR TRÙM BÍ CẢNH
               </h3>
               <span
-                className={`px-2 py-0.2 text-[9px] font-mono font-bold rounded border uppercase ${
+                className={`px-2 py-0.2 text-caption font-mono font-bold rounded border uppercase ${
                   isBossDefeated
                     ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
                     : threatLevel === "DANGER"
@@ -614,7 +614,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
                   : "AN TOÀN"}
               </span>
             </div>
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Định vị tọa độ • Quét yêu khí • Dò tìm phương hướng Boss
             </p>
           </div>
@@ -629,7 +629,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
               setActiveTab("RADAR");
             }}
             aria-label="Chuyển chế độ Radar 360 độ"
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-serif font-bold transition flex items-center gap-1 cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg text-caption font-serif font-bold transition flex items-center gap-1 cursor-pointer ${
               activeTab === "RADAR"
                 ? "bg-purple-600 text-white shadow"
                 : "text-slate-400 hover:text-slate-200"
@@ -644,7 +644,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
               setActiveTab("ROOMS_GRID");
             }}
             aria-label="Chuyển chế độ Sơ đồ mật thất"
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-serif font-bold transition flex items-center gap-1 cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg text-caption font-serif font-bold transition flex items-center gap-1 cursor-pointer ${
               activeTab === "ROOMS_GRID"
                 ? "bg-purple-600 text-white shadow"
                 : "text-slate-400 hover:text-slate-200"
@@ -666,13 +666,13 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
               }`}
               style={{ transform: `rotate(${bearingDeg}deg)` }}
             />
-            <span className="absolute text-[7px] font-bold text-slate-500 -top-1">N</span>
+            <span className="absolute text-caption font-bold text-slate-500 -top-1">N</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 font-serif block">Phương Hướng Boss:</span>
+            <span className="text-caption text-slate-400 font-serif block">Phương Hướng Boss:</span>
             <div className="flex items-center gap-1">
               <span className="font-bold text-amber-300 text-xs">{directionText}</span>
-              <span className="text-[10px] text-slate-400 font-mono">({bearingDeg}°)</span>
+              <span className="text-caption text-slate-400 font-mono">({bearingDeg}°)</span>
             </div>
           </div>
         </div>
@@ -691,7 +691,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
             />
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 font-serif block">Khoảng Cách:</span>
+            <span className="text-caption text-slate-400 font-serif block">Khoảng Cách:</span>
             <div className="flex items-baseline gap-1.5">
               <span
                 className={`font-black text-sm font-mono ${
@@ -704,7 +704,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
               >
                 {isBossDefeated ? "0 Trượng" : `${distanceTruong} Trượng`}
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-caption text-slate-400">
                 ({isBossDefeated ? "Đã Triệt Hạ" : `~${distanceMeters}m`})
               </span>
             </div>
@@ -713,7 +713,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
 
         {/* 3. Spiritual Sense & Pressure Gauge */}
         <div className="flex flex-col justify-center bg-slate-950/80 p-2 rounded-lg border border-purple-500/20">
-          <div className="flex justify-between items-center text-[10px] mb-1">
+          <div className="flex justify-between items-center text-caption mb-1">
             <span className="text-slate-400 font-serif flex items-center gap-1">
               <Activity className="w-3 h-3 text-rose-400" /> Khí Áp Yêu Ma:
             </span>
@@ -779,7 +779,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
               </span>
               <button
                 onClick={handlePingSense}
-                className="px-2.5 py-1 rounded bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/30 text-[10px] font-serif font-bold transition flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/30 text-caption font-serif font-bold transition flex items-center gap-1 cursor-pointer"
               >
                 <Radio className="w-3 h-3 text-amber-400" /> Quét Thần Thức
               </button>
@@ -798,7 +798,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
                       soundEffects.playClick();
                       setSelectedTarget(t);
                     }}
-                    className={`p-1.5 rounded-lg border text-[11px] flex items-center justify-between cursor-pointer transition ${
+                    className={`p-1.5 rounded-lg border text-caption flex items-center justify-between cursor-pointer transition ${
                       t.type === "BOSS"
                         ? "bg-rose-950/40 border-rose-500/40 hover:bg-rose-950/60"
                         : t.type === "ELITE"
@@ -830,17 +830,17 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
                         >
                           {t.name}
                         </span>
-                        <span className="text-[9px] text-slate-500 block">
+                        <span className="text-caption text-slate-500 block">
                           {t.type} {t.element ? `• Hệ ${t.element}` : ""}
                         </span>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-bold text-purple-300 text-[10px]">
+                      <span className="font-bold text-purple-300 text-caption">
                         {distToT} Trượng
                       </span>
-                      <span className="text-[9px] text-slate-400 block">
+                      <span className="text-caption text-slate-400 block">
                         {t.defeated ? "Đã triệt hạ" : "Chưa diệt"}
                       </span>
                     </div>
@@ -855,7 +855,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
         <div className="space-y-2">
           <div className="text-xs font-serif text-slate-400 font-bold mb-1 flex items-center justify-between">
             <span>SƠ ĐỒ CÁC MẬT THẤT TRONG BÍ CẢNH:</span>
-            <span className="text-[10px] text-amber-300 font-mono">
+            <span className="text-caption text-amber-300 font-mono">
               Bấm vào mật thất để di chuyển & thăm dò
             </span>
           </div>
@@ -887,18 +887,18 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
                         {rm.type === "BOSS_LAIR" && "👹"}
                       </span>
                       {isCurrent && (
-                        <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold text-[8px]">
+                        <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-bold text-caption">
                           VỊ TRÍ BẠN
                         </span>
                       )}
                     </div>
                     <h4 className="font-serif font-bold text-xs text-slate-200">{rm.name}</h4>
-                    <p className="text-[10px] text-slate-400 leading-tight mt-1 line-clamp-2">
+                    <p className="text-caption text-slate-400 leading-tight mt-1 line-clamp-2">
                       {rm.description}
                     </p>
                   </div>
 
-                  <div className="mt-2 pt-1 border-t border-slate-800/80 flex items-center justify-between text-[9px]">
+                  <div className="mt-2 pt-1 border-t border-slate-800/80 flex items-center justify-between text-caption">
                     <span className="text-slate-500">Mật thất #{idx + 1}</span>
                     <span
                       className={`font-bold ${
@@ -916,7 +916,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
       )}
 
       {/* Proximity Tip banner */}
-      <div className="w-full bg-purple-950/30 border border-purple-500/20 rounded-lg px-3 py-1.5 flex items-center justify-between text-[11px] font-mono text-purple-300">
+      <div className="w-full bg-purple-950/30 border border-purple-500/20 rounded-lg px-3 py-1.5 flex items-center justify-between text-caption font-mono text-purple-300">
         <span className="flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
           {threatLevel === "DANGER"
@@ -925,7 +925,7 @@ export const BossRadarMiniMap: React.FC<BossRadarMiniMapProps> = ({
             ? "Thần thức đã bắt được dao động linh lực của Boss bí cảnh!"
             : "Sử dụng Radar để điều hướng và tiếp cận sào huyệt Boss bí cảnh an toàn."}
         </span>
-        <span className="text-slate-400 text-[10px]">
+        <span className="text-slate-400 text-caption">
           Tọa độ: [{playerPos.x}, {playerPos.y}]
         </span>
       </div>

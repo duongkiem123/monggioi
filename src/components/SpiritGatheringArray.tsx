@@ -161,7 +161,7 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-xxs font-mono font-black uppercase tracking-wider bg-purple-900/90 border border-purple-400 text-purple-200">
+                <span className="px-2.5 py-0.5 rounded-full text-caption font-mono font-black uppercase tracking-wider bg-purple-900/90 border border-purple-400 text-purple-200">
                   ĐỘNG PHỦ TRẬN PHÁP • TẦNG {currentTier.tier} / {SPIRIT_ARRAY_TIERS.length}
                 </span>
                 <span className="text-xs font-mono font-bold text-amber-300">
@@ -178,11 +178,11 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
           </div>
 
           <div className="bg-slate-950/80 border border-purple-500/30 rounded-xl p-3 font-mono text-xs text-right min-w-[200px]">
-            <div className="text-[10px] text-slate-400 uppercase font-semibold">Tích Hợp Offline Multiplier</div>
+            <div className="text-caption text-slate-400 uppercase font-semibold">Tích Hợp Offline Multiplier</div>
             <div className="text-lg font-black text-emerald-300">
               x{spiritGatheringManager.getOfflineMultiplier().toFixed(2)} Lần
             </div>
-            <div className="text-[10px] text-purple-300 mt-0.5">
+            <div className="text-caption text-purple-300 mt-0.5">
               +{currentTier.inGameHpPerSec} HP/s • +{currentTier.inGameMpPerSec} MP/s khi thiền
             </div>
           </div>
@@ -217,7 +217,7 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
           <div className="text-xs font-serif font-black text-amber-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-amber-400" /> BÁT QUÁI TỤ LINH TRẬN ĐỒ
           </div>
-          <p className="text-[10px] font-mono text-slate-400 mb-6 text-center max-w-xs">
+          <p className="text-caption font-mono text-slate-400 mb-6 text-center max-w-xs">
             Trận pháp hấp thu bát quái cửu cung, điều hòa âm dương ngũ hành
           </p>
 
@@ -237,12 +237,12 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
               return (
                 <div
                   key={idx}
-                  className="absolute w-8 h-8 rounded-full bg-slate-900 border border-purple-400/50 flex flex-col items-center justify-center text-[10px] shadow-md shadow-purple-900/50 group cursor-default hover:border-amber-400 transition"
+                  className="absolute w-8 h-8 rounded-full bg-slate-900 border border-purple-400/50 flex flex-col items-center justify-center text-caption shadow-md shadow-purple-900/50 group cursor-default hover:border-amber-400 transition"
                   style={{ left: `${x}px`, top: `${y}px` }}
                   title={`${tg.name} (${tg.element})`}
                 >
                   <span className="text-amber-300 font-mono text-xs leading-none">{tg.symbol}</span>
-                  <span className="text-[8px] font-serif text-slate-300 leading-none mt-0.5">{tg.name}</span>
+                  <span className="text-caption font-serif text-slate-300 leading-none mt-0.5">{tg.name}</span>
                 </div>
               );
             })}
@@ -250,16 +250,16 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
             {/* Core Yin-Yang Centre */}
             <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-purple-950 via-slate-900 to-amber-950 border-2 border-amber-400/80 flex flex-col items-center justify-center shadow-[0_0_25px_rgba(251,191,36,0.4)] animate-pulse">
               <span className="text-3xl select-none animate-spin" style={{ animationDuration: "20s" }}>☯️</span>
-              <span className="text-[9px] font-mono font-bold text-amber-300 mt-1">Tầng {currentTier.tier}</span>
+              <span className="text-caption font-mono font-bold text-amber-300 mt-1">Tầng {currentTier.tier}</span>
             </div>
           </div>
 
-          <div className="w-full mt-4 bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-[11px] font-mono space-y-1.5 text-left">
+          <div className="w-full mt-4 bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-caption font-mono space-y-1.5 text-left">
             <div className="flex justify-between text-slate-300">
               <span>Hộ trận đặc tính:</span>
               <span className="text-amber-300 font-bold">{currentTier.title}</span>
             </div>
-            <div className="text-[10px] text-emerald-400 font-serif leading-relaxed">
+            <div className="text-caption text-emerald-400 font-serif leading-relaxed">
               ✓ {currentTier.passiveBonusDesc}
             </div>
           </div>
@@ -278,7 +278,7 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
                   <h3 className="text-sm font-serif font-black text-cyan-300 uppercase tracking-wide">
                     TỤ KHÍ LINH HỒ (AMBIENT SPIRIT BASIN)
                   </h3>
-                  <div className="text-[10px] font-mono text-slate-400 flex items-center gap-1.5">
+                  <div className="text-caption font-mono text-slate-400 flex items-center gap-1.5">
                     <Clock className="w-3 h-3 text-cyan-400" />
                     Đã ngưng kết: <strong className="text-cyan-300">{basinReward.hoursCondensed} giờ</strong> / tối đa 12 giờ
                   </div>
@@ -296,19 +296,19 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
             {/* Basin rewards teaser */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono mt-3">
               <div className="bg-slate-950/80 border border-slate-800 p-2 rounded-xl">
-                <span className="text-[9.5px] text-slate-400 uppercase block">Tu Vi (EXP)</span>
+                <span className="text-caption text-slate-400 uppercase block">Tu Vi (EXP)</span>
                 <span className="text-emerald-300 font-bold text-sm">+{basinReward.exp.toLocaleString()}</span>
               </div>
               <div className="bg-slate-950/80 border border-slate-800 p-2 rounded-xl">
-                <span className="text-[9.5px] text-slate-400 uppercase block">Chân Khí</span>
+                <span className="text-caption text-slate-400 uppercase block">Chân Khí</span>
                 <span className="text-cyan-300 font-bold text-sm">+{basinReward.zhenQi.toLocaleString()}</span>
               </div>
               <div className="bg-slate-950/80 border border-slate-800 p-2 rounded-xl">
-                <span className="text-[9.5px] text-slate-400 uppercase block">Đá Cường Hóa</span>
+                <span className="text-caption text-slate-400 uppercase block">Đá Cường Hóa</span>
                 <span className="text-amber-300 font-bold text-sm">+{basinReward.stones}</span>
               </div>
               <div className="bg-slate-950/80 border border-slate-800 p-2 rounded-xl">
-                <span className="text-[9.5px] text-slate-400 uppercase block">Linh Thảo</span>
+                <span className="text-caption text-slate-400 uppercase block">Linh Thảo</span>
                 <span className="text-emerald-400 font-bold text-sm">+{basinReward.herbs}</span>
               </div>
             </div>
@@ -332,7 +332,7 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
                   <ArrowUpCircle className="w-4 h-4 text-amber-400" /> TIẾN BẬC NÂNG CẤP TRẬN PHÁP
                 </h3>
                 {nextTier && (
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-caption font-mono text-slate-400">
                     Cần Cảnh Giới: <strong className="text-amber-300">Cấp {nextTier.minPlayerLevel}</strong>
                   </span>
                 )}
@@ -356,43 +356,43 @@ export const SpiritGatheringArray: React.FC<SpiritGatheringArrayProps> = ({
 
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                     <div className="bg-slate-900 p-2 rounded-xl border border-slate-800">
-                      <div className="text-[10px] text-slate-400">Offline Tốc Độ:</div>
+                      <div className="text-caption text-slate-400">Offline Tốc Độ:</div>
                       <div className="text-emerald-300 font-bold">
                         +{currentTier.offlineRateBonusPct}% ➔ +{nextTier.offlineRateBonusPct}%
                       </div>
                     </div>
                     <div className="bg-slate-900 p-2 rounded-xl border border-slate-800">
-                      <div className="text-[10px] text-slate-400">Thiền Định Hồi Phục:</div>
+                      <div className="text-caption text-slate-400">Thiền Định Hồi Phục:</div>
                       <div className="text-cyan-300 font-bold">
                         +{nextTier.inGameHpPerSec} HP/s • +{nextTier.inGameMpPerSec} MP/s
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-[11px] font-mono text-purple-300 bg-purple-950/40 border border-purple-500/30 p-2 rounded-xl">
+                  <div className="text-caption font-mono text-purple-300 bg-purple-950/40 border border-purple-500/30 p-2 rounded-xl">
                     🌟 <span className="font-bold">Đặc tính mới:</span> {nextTier.passiveBonusDesc}
                   </div>
 
                   {/* Resource Costs */}
                   <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
-                    <div className="text-[10px] font-mono text-slate-400 uppercase mb-2">Nguyên Liệu Cần Tiêu Hao:</div>
+                    <div className="text-caption font-mono text-slate-400 uppercase mb-2">Nguyên Liệu Cần Tiêu Hao:</div>
                     <div className="grid grid-cols-3 gap-2 text-xs font-mono">
                       <div className={`p-2 rounded-lg border text-center ${playerStats.gold >= nextTier.costGold ? "border-amber-500/40 bg-amber-950/30 text-amber-300" : "border-rose-500/40 bg-rose-950/30 text-rose-300"}`}>
-                        <div className="text-[9px] text-slate-400">Vàng</div>
+                        <div className="text-caption text-slate-400">Vàng</div>
                         <div className="font-bold mt-0.5">{nextTier.costGold.toLocaleString()}</div>
-                        <div className="text-[8px] text-slate-500">Có: {playerStats.gold.toLocaleString()}</div>
+                        <div className="text-caption text-slate-500">Có: {playerStats.gold.toLocaleString()}</div>
                       </div>
 
                       <div className={`p-2 rounded-lg border text-center ${playerStats.stones >= nextTier.costStones ? "border-sky-500/40 bg-sky-950/30 text-sky-300" : "border-rose-500/40 bg-rose-950/30 text-rose-300"}`}>
-                        <div className="text-[9px] text-slate-400">Đá Cường Hóa</div>
+                        <div className="text-caption text-slate-400">Đá Cường Hóa</div>
                         <div className="font-bold mt-0.5">x{nextTier.costStones}</div>
-                        <div className="text-[8px] text-slate-500">Có: {playerStats.stones}</div>
+                        <div className="text-caption text-slate-500">Có: {playerStats.stones}</div>
                       </div>
 
                       <div className={`p-2 rounded-lg border text-center ${playerStats.herbs >= nextTier.costHerbs ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300" : "border-rose-500/40 bg-rose-950/30 text-rose-300"}`}>
-                        <div className="text-[9px] text-slate-400">Linh Thảo</div>
+                        <div className="text-caption text-slate-400">Linh Thảo</div>
                         <div className="font-bold mt-0.5">x{nextTier.costHerbs}</div>
-                        <div className="text-[8px] text-slate-500">Có: {playerStats.herbs}</div>
+                        <div className="text-caption text-slate-500">Có: {playerStats.herbs}</div>
                       </div>
                     </div>
                   </div>

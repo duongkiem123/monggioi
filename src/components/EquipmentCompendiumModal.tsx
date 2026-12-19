@@ -17,7 +17,8 @@ import {
 import { CAULDRON_RECIPES } from "../utils/OfflineCauldronManager";
 import { COOKING_RECIPES } from "./CookingScreen";
 import { EQUIPMENT_SETS } from "../models/SetBonusManager";
-import { BookOpen, Crown, FlaskConical, Shield, Sparkles, Utensils, X, CheckCircle2, Compass } from "lucide-react";
+import { BookOpen, Crown, FlaskConical, Shield, Sparkles, Utensils, CheckCircle2, Compass } from "lucide-react";
+import { Modal } from "./ui/Modal";
 
 interface EquipmentCompendiumModalProps {
   isOpen: boolean;
@@ -113,32 +114,28 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
   const activeTemplate = SLOT_NAME_TEMPLATES[selectedSlot]?.[selectedElement];
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5">
-      <div className="bg-slate-950 border-2 border-amber-500/60 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-[0_0_40px_rgba(245,158,11,0.25)] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-800 bg-gradient-to-r from-amber-950/40 via-slate-950 to-emerald-950/30">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-serif font-black text-amber-300 uppercase tracking-wide">
-                ĐỒ GIÁM VẠN BẢO — BÁCH KHOA TRANG BỊ & TỌA KỴ
-              </h3>
-              <p className="text-[11px] font-mono text-slate-400">
-                15 Ô × 5 Ngũ Hành · {NAMED_SET_DEFINITIONS.length} Thần Bộ Danh Môn · {UNIQUE_EQUIPMENT_CATALOG.length} Kỳ Bảo & Tọa Kỵ · {ELIXIR_CATALOG.length} Linh Đan
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="full"
+      panelClassName="bg-slate-950 border-2 border-amber-500/60 rounded-2xl shadow-[0_0_40px_rgba(245,158,11,0.25)]"
+      title={
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 shrink-0">
+            <BookOpen className="w-5 h-5" />
           </div>
-
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
-            aria-label="Đóng Đồ Giám"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <div className="text-title sm:text-heading font-serif font-black text-amber-300 uppercase tracking-wide truncate">
+              Đồ Giám Vạn Bảo
+            </div>
+            <p className="text-caption font-mono text-slate-400 truncate font-normal">
+              15 Ô × 5 Hệ · {NAMED_SET_DEFINITIONS.length} Thần Bộ · {UNIQUE_EQUIPMENT_CATALOG.length} Kỳ Bảo · {ELIXIR_CATALOG.length} Linh Đan
+            </p>
+          </div>
         </div>
+      }
+    >
+      <div className="flex flex-col">
 
         {/* Navigation Tabs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 px-5 pt-3 pb-2 bg-slate-950 border-b border-slate-800/80 text-xs font-serif font-bold">
@@ -226,7 +223,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                           <span className="text-lg shrink-0">{tpl?.icon || "🛡️"}</span>
                           <div className="min-w-0">
                             <div className="text-xs font-bold truncate">{s.label}</div>
-                            <div className="text-[10px] font-mono text-slate-500">{s.group}</div>
+                            <div className="text-caption font-mono text-slate-500">{s.group}</div>
                           </div>
                         </div>
                       </button>
@@ -267,13 +264,13 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                                   <div className={`text-sm font-serif font-bold truncate ${tier.text}`}>
                                     {itemName}
                                   </div>
-                                  <div className="text-[11px] font-mono text-slate-400">
+                                  <div className="text-caption font-mono text-slate-400">
                                     {tier.badge} • {getRarityVietnameseTag(tier.rarity)}
                                   </div>
                                 </div>
                               </div>
 
-                              <div className="shrink-0 font-mono text-[10px]">
+                              <div className="shrink-0 font-mono text-caption">
                                 {isEquipped ? (
                                   <span className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
                                     ✓ Đang Mặc
@@ -311,7 +308,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                     {setEvaluation.activeSets.map((s) => (
                       <div
                         key={s.setId}
-                        className="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-amber-500/30 text-[11px] font-mono text-amber-200 tabular-nums"
+                        className="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-amber-500/30 text-caption font-mono text-amber-200 tabular-nums"
                       >
                         {s.icon} {s.setName} ({s.equippedCount}/{s.totalPieces})
                       </div>
@@ -320,7 +317,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                   {setEvaluation.activeKeystones.length > 0 && (
                     <div className="pt-1.5 border-t border-amber-500/25 space-y-1">
                       {setEvaluation.activeKeystones.map((ks) => (
-                        <div key={ks.id} className="text-[11px] font-mono text-emerald-300">
+                        <div key={ks.id} className="text-caption font-mono text-emerald-300">
                           {ks.icon} <strong className="text-amber-200">[{ks.name}]</strong> — {ks.desc}
                         </div>
                       ))}
@@ -398,12 +395,12 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                           <span className="text-2xl">{setDef.icon}</span>
                           <div>
                             <h4 className="font-serif font-black text-sm">{setDef.name}</h4>
-                            <div className="text-[10px] font-mono text-slate-400">
+                            <div className="text-caption font-mono text-slate-400">
                               Hệ {setDef.element} · {hasKeystone ? "Tuyệt Kỹ 6/6" : "Săn Boss / Rèn / Thương Thành"}
                             </div>
                           </div>
                         </div>
-                        <span className="px-2 py-0.5 rounded bg-slate-950/90 border border-slate-700 font-mono text-[11px] font-bold tabular-nums shrink-0">
+                        <span className="px-2 py-0.5 rounded bg-slate-950/90 border border-slate-700 font-mono text-caption font-bold tabular-nums shrink-0">
                           {equippedCount}/6 Món
                         </span>
                       </div>
@@ -411,7 +408,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                       <p className="text-xs text-slate-300 italic">{setDef.lore}</p>
 
                       {/* 6 Pieces Checklist */}
-                      <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+                      <div className="grid grid-cols-2 gap-1.5 text-caption font-mono">
                         {setDef.pieces.map((p) => {
                           const isEq = equippedItems.some(
                             (item) => item && (item.name === p.name || (item.setId === setDef.id && item.slot === p.slot))
@@ -431,7 +428,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                               }`}
                               title={p.name}
                             >
-                              {isEq ? <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" /> : <span className="text-[9px] shrink-0">•</span>}
+                              {isEq ? <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" /> : <span className="text-caption shrink-0">•</span>}
                               <span className="truncate">{p.name}</span>
                             </div>
                           );
@@ -439,7 +436,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                       </div>
 
                       {/* Tier Bonuses */}
-                      <div className="space-y-1 pt-2 border-t border-slate-800/80 font-mono text-[11px]">
+                      <div className="space-y-1 pt-2 border-t border-slate-800/80 font-mono text-caption">
                         {setDef.bonuses.map((b) => {
                           const unlocked = equippedCount >= b.requiredPieces;
                           return (
@@ -454,7 +451,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                               <div>{b.title}:</div>
                               <div className={unlocked ? "text-emerald-300" : "text-slate-500"}>{b.summary}</div>
                               {b.keystoneDesc && (
-                                <div className={`mt-1 text-[10px] ${unlocked ? "text-amber-300" : "text-slate-500"}`}>
+                                <div className={`mt-1 text-caption ${unlocked ? "text-amber-300" : "text-slate-500"}`}>
                                   Tuyệt Kỹ [{b.keystoneName}]: {b.keystoneDesc}
                                 </div>
                               )}
@@ -479,10 +476,10 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                         <span className="text-xl">{sectSet.icon}</span>
                         <div>
                           <div className="text-sm font-serif font-bold text-slate-100">{sectSet.setName}</div>
-                          <div className="text-[11px] text-slate-400">{sectSet.description}</div>
+                          <div className="text-caption text-slate-400">{sectSet.description}</div>
                         </div>
                       </div>
-                      <div className="space-y-1 text-[11px] font-mono text-slate-300">
+                      <div className="space-y-1 text-caption font-mono text-slate-300">
                         {sectSet.tiers.map((t) => (
                           <div key={t.pieceCount} className="px-2 py-1 rounded bg-slate-950/80 border border-slate-800/90">
                             {t.description}
@@ -562,7 +559,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                           <h4 className={`text-sm font-serif font-bold truncate ${tierInfo.text}`}>
                             {u.name}
                           </h4>
-                          <span className="shrink-0 font-mono text-[10px]">
+                          <span className="shrink-0 font-mono text-caption">
                             {isEq ? (
                               <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
                                 ✓ Đang Mặc
@@ -576,10 +573,10 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                             )}
                           </span>
                         </div>
-                        <div className="text-[10px] font-mono text-amber-300/90">
+                        <div className="text-caption font-mono text-amber-300/90">
                           Hệ {u.element} · Yêu cầu Cấp {u.recommendedLevel}+ · {bonusParts.join(" · ")}
                         </div>
-                        <p className="text-[11px] text-slate-300 leading-relaxed">{u.lore}</p>
+                        <p className="text-caption text-slate-300 leading-relaxed">{u.lore}</p>
                       </div>
                     </div>
                   );
@@ -608,14 +605,14 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-serif font-bold text-xs text-amber-200 truncate">{el.name}</span>
-                          <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          <span className="text-caption font-mono text-slate-400 shrink-0">
                             {getRarityVietnameseTag(el.rarity)}
                             {el.levelReq ? ` · Cấp ${el.levelReq}+` : ""}
                           </span>
                         </div>
-                        <div className="text-[11px] font-mono text-emerald-300 font-bold">{el.effectSummary}</div>
-                        <p className="text-[10px] text-slate-400">{el.description}</p>
-                        <div className="text-[10px] font-mono text-slate-500">
+                        <div className="text-caption font-mono text-emerald-300 font-bold">{el.effectSummary}</div>
+                        <p className="text-caption text-slate-400">{el.description}</p>
+                        <div className="text-caption font-mono text-slate-500">
                           Luyện: {el.reqHerbs} Thảo Dược + {el.reqStones} Đá · Mua: {el.priceGold} Vàng
                         </div>
                       </div>
@@ -641,14 +638,14 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className={`font-serif font-bold text-xs truncate ${rec.color}`}>{rec.name}</span>
-                          <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          <span className="text-caption font-mono text-slate-400 shrink-0">
                             Cấp {rec.levelReq}+ · {rec.durationMinutes} phút
                           </span>
                         </div>
-                        <div className="text-[11px] font-mono text-cyan-300 font-bold">
+                        <div className="text-caption font-mono text-cyan-300 font-bold">
                           Sản lượng: {rec.outputCount}x {rec.outputName}
                         </div>
-                        <p className="text-[10px] text-slate-400">{rec.description}</p>
+                        <p className="text-caption text-slate-400">{rec.description}</p>
                       </div>
                     </div>
                   ))}
@@ -672,12 +669,12 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-serif font-bold text-xs text-amber-200 truncate">{dish.name}</span>
-                          <span className="text-[10px] font-mono text-emerald-400 shrink-0">
+                          <span className="text-caption font-mono text-emerald-400 shrink-0">
                             {dish.successRatePct}% thành công
                           </span>
                         </div>
-                        <div className="text-[11px] font-mono text-slate-300">{dish.effectDesc}</div>
-                        <div className="text-[10px] font-mono text-slate-500">
+                        <div className="text-caption font-mono text-slate-300">{dish.effectDesc}</div>
+                        <div className="text-caption font-mono text-slate-500">
                           Nguyên liệu: {dish.reqHerbs} Thảo Dược{dish.reqFish > 0 ? ` + ${dish.reqFish} Cá` : ""}
                         </div>
                       </div>
@@ -689,7 +686,7 @@ export const EquipmentCompendiumModal: React.FC<EquipmentCompendiumModalProps> =
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

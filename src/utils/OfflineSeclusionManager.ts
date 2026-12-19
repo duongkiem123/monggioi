@@ -130,12 +130,18 @@ export class OfflineSeclusionManager {
    */
   public checkOfflineRewards(playerLevel: number): OfflineRewards | null {
     const lastTime = this.getLastActiveTimestamp();
-    if (!lastTime) {
+    if (!Number.isFinite(lastTime) || lastTime <= 0) {
       this.updateHeartbeat();
       return null;
     }
 
     const now = Date.now();
+    // Guard against backward system clock manipulation
+    if (now < lastTime) {
+      this.updateHeartbeat();
+      return null;
+    }
+
     const rawElapsed = Math.floor((now - lastTime) / 1000);
 
     if (rawElapsed < MIN_OFFLINE_SECONDS) {
@@ -145,8 +151,10 @@ export class OfflineSeclusionManager {
     const cappedSeconds = Math.min(rawElapsed, MAX_OFFLINE_SECONDS);
     const focus = this.getFocus();
     const minutes = cappedSeconds / 60;
+    // Diminishing returns after 8 hours (480 minutes): 35% rate beyond 8h
+    const effectiveMinutes = Math.min(minutes, 480) + Math.max(0, minutes - 480) * 0.35;
 
-    // Progression scaling factors
+    // Sublinear progression scaling factors so active play stays clearly ahead of AFK
     const lvl = Math.max(1, playerLevel);
     let unlockedMeridians = 0;
     try {
@@ -159,39 +167,43 @@ export class OfflineSeclusionManager {
       danDienLvl = danDienSystem.level || 1;
     } catch {}
 
-    const meridianBonusPct = unlockedMeridians * 5; // +5% per node
-    const danDienBonusPct = (danDienLvl - 1) * 10; // +10% per level
+    const meridianBonusPct = unlockedMeridians * 4; // +4% per node
+    const danDienBonusPct = (danDienLvl - 1) * 8; // +8% per level
 
     // Spirit Gathering Array (Động Phủ Tụ Linh Trận) bonus
     const currentArrayTier = spiritGatheringManager.getCurrentTier();
     const spiritArrayBonusPct = currentArrayTier.offlineRateBonusPct;
     const arrayMultiplier = spiritGatheringManager.getOfflineMultiplier();
     const enlightenmentBonus = martialEnlightenmentManager.getActiveBuffs().offlineYieldBonusPct;
-    const realmMultiplier = (1 + meridianBonusPct / 100 + danDienBonusPct / 100 + enlightenmentBonus / 100 + (lvl * 0.05)) * arrayMultiplier;
+    const realmMultiplier =
+      (1 + meridianBonusPct / 100 + danDienBonusPct / 100 + enlightenmentBonus / 100 + Math.sqrt(lvl) * 0.12) *
+      arrayMultiplier;
 
-    // Base yields per minute
-    let baseExpPerMin = 15 + lvl * 8;
-    let baseGoldPerMin = 10 + lvl * 5;
-    let baseZhenQiPerMin = 4 + lvl * 1.5;
-    let baseStonesPerMin = 0.15;
-    let baseHerbsPerMin = 0.25;
+    // Base yields per minute (linear/sublinear base)
+    let baseExpPerMin = 12 + lvl * 5;
+    let baseGoldPerMin = 10 + lvl * 4.5;
+    let baseZhenQiPerMin = 4 + lvl * 1.4;
+    let baseStonesPerMin = 0.14;
+    let baseHerbsPerMin = 0.24;
 
     // Apply Focus bonuses
     if (focus === "THIEN_DINH") {
-      baseExpPerMin *= 1.8;
-      baseZhenQiPerMin *= 2.0;
+      baseExpPerMin *= 1.65;
+      baseZhenQiPerMin *= 1.85;
     } else if (focus === "LICH_LUYEN") {
-      baseGoldPerMin *= 1.8;
-      baseStonesPerMin *= 2.0;
+      baseGoldPerMin *= 1.65;
+      baseStonesPerMin *= 1.85;
     } else if (focus === "DUOC_DIEN") {
-      baseHerbsPerMin *= 2.2;
+      baseHerbsPerMin *= 2.0;
     }
 
-    const totalExp = Math.round(baseExpPerMin * minutes * realmMultiplier);
-    const totalGold = Math.round(baseGoldPerMin * minutes * realmMultiplier);
-    const totalZhenQi = Math.round(baseZhenQiPerMin * minutes * realmMultiplier);
-    const totalStones = Math.round(baseStonesPerMin * minutes * (focus === "LICH_LUYEN" ? 1.5 : 1.0));
-    const totalHerbs = Math.round(baseHerbsPerMin * minutes * (focus === "DUOC_DIEN" ? 1.5 : 1.0));
+    const rawExp = Math.round(baseExpPerMin * effectiveMinutes * realmMultiplier);
+    const levelExpCap = Math.round((100 + lvl * lvl * 28) * 2.5);
+    const totalExp = Math.min(rawExp, levelExpCap);
+    const totalGold = Math.round(baseGoldPerMin * effectiveMinutes * realmMultiplier);
+    const totalZhenQi = Math.round(baseZhenQiPerMin * effectiveMinutes * realmMultiplier);
+    const totalStones = Math.round(baseStonesPerMin * effectiveMinutes * (focus === "LICH_LUYEN" ? 1.5 : 1.0));
+    const totalHerbs = Math.round(baseHerbsPerMin * effectiveMinutes * (focus === "DUOC_DIEN" ? 1.5 : 1.0));
 
     // Special items and pills calculation
     let hpPills = 0;

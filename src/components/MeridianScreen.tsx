@@ -6,6 +6,8 @@
 import React, { useState, useEffect } from "react";
 import { meridianSystem, MeridianNode, JadeItem } from "../models/MeridianSystem";
 import { Flame, Sparkles, Lock, CheckCircle2, PlusCircle, X, Shield, Award } from "lucide-react";
+import { Modal } from "./ui/Modal";
+import { TermTooltip } from "./ui/TermTooltip";
 
 interface MeridianScreenProps {
   onAddMessage?: (msg: string) => void;
@@ -55,8 +57,9 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
             <Flame className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-purple-300 tracking-wide">
-              ĐẢ THÔNG 12 KINH MẠCH & KHẢM NGỌC BỘI
+            <h2 className="text-xl font-bold text-purple-300 tracking-wide flex items-center gap-2 flex-wrap">
+              <span>ĐẢ THÔNG 12 KINH MẠCH & KHẢM NGỌC BỘI</span>
+              <TermTooltip termId="kinh_mach" />
             </h2>
             <p className="text-xs text-slate-400">
               Tiêu hao Chân Khí để mở rộng đường dẫn linh lực, khai mở ô Ngọc Bội vĩnh viễn!
@@ -68,7 +71,10 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
         <div className="bg-slate-900 border border-purple-500/40 px-4 py-2 rounded-xl text-center flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-purple-400" />
           <div>
-            <div className="text-xxs text-slate-400 font-mono">Chân Khí Tích Lũy</div>
+            <div className="text-caption text-slate-400 font-mono flex items-center justify-center gap-1">
+              <span>Chân Khí Tích Lũy</span>
+              <TermTooltip termId="chan_khi" />
+            </div>
             <div className="text-lg font-black text-purple-300 font-mono">
               {meridianSystem.zhenQi.toLocaleString()}
             </div>
@@ -85,19 +91,19 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
       {/* Stats Summary Banner */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
         <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <span className="text-slate-400 text-xxs">Tăng Sát Thương</span>
+          <span className="text-slate-400 text-caption">Tăng Sát Thương</span>
           <div className="text-purple-300 font-bold mt-0.5">+{totalStats.totalAtk} ATK</div>
         </div>
         <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <span className="text-slate-400 text-xxs">Tăng HP Sinh Lực</span>
+          <span className="text-slate-400 text-caption">Tăng HP Sinh Lực</span>
           <div className="text-emerald-400 font-bold mt-0.5">+{totalStats.totalHp} HP</div>
         </div>
         <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <span className="text-slate-400 text-xxs">Tăng Phòng Thủ</span>
+          <span className="text-slate-400 text-caption">Tăng Phòng Thủ</span>
           <div className="text-sky-400 font-bold mt-0.5">+{totalStats.totalDef} DEF</div>
         </div>
         <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <span className="text-slate-400 text-xxs">Ngọc Bội Cộng Thêm</span>
+          <span className="text-slate-400 text-caption">Ngọc Bội Cộng Thêm</span>
           <div className="text-amber-300 font-bold mt-0.5">
             +{totalStats.bonusStr + totalStats.bonusAgi + totalStats.bonusInt + totalStats.bonusVit} Thuộc Tính
           </div>
@@ -131,13 +137,13 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
                   )}
                 </div>
 
-                <div className="text-xxs font-mono text-purple-300 flex justify-between">
+                <div className="text-caption font-mono text-purple-300 flex justify-between">
                   <span>{m.chineseName}</span>
                   <span>{m.isUnlocked ? `Cấp ${m.level}` : "Chưa Mở"}</span>
                 </div>
 
                 {/* Jade Slot Indicator */}
-                <div className="pt-1 border-t border-slate-800/80 flex items-center justify-between text-xxs font-mono">
+                <div className="pt-1 border-t border-slate-800/80 flex items-center justify-between text-caption font-mono">
                   <span className="text-slate-500">Ô Ngọc:</span>
                   {m.equippedJade ? (
                     <span className="text-emerald-400 font-bold flex items-center gap-1">
@@ -162,7 +168,7 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
                 <h3 className="font-bold text-purple-300 text-base flex items-center gap-2">
                   {selectedNode.name} ({selectedNode.chineseName})
                 </h3>
-                <span className="text-xxs text-amber-400 font-mono">{selectedNode.elementTag}</span>
+                <span className="text-caption text-amber-400 font-mono">{selectedNode.elementTag}</span>
               </div>
               <span className="text-xs font-bold font-mono bg-purple-500/20 text-purple-300 px-3 py-1 rounded-lg border border-purple-500/30">
                 {selectedNode.isUnlocked ? `Cấp ${selectedNode.level}` : "Chưa Đả Thông"}
@@ -175,7 +181,7 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
 
             {/* Granted Stats */}
             <div className="space-y-1.5 text-xs font-mono">
-              <div className="text-xxs text-slate-400 font-bold uppercase tracking-wider">Chỉ Số Đạt Được:</div>
+              <div className="text-caption text-slate-400 font-bold uppercase tracking-wider">Chỉ Số Đạt Được:</div>
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
                 <div className="flex justify-between text-slate-300">
                   <span>Sát Thương (ATK):</span>
@@ -194,7 +200,7 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
 
             {/* Jade Pendant Slot Container */}
             <div className="space-y-1.5">
-              <div className="text-xxs text-slate-400 font-bold uppercase tracking-wider">
+              <div className="text-caption text-slate-400 font-bold uppercase tracking-wider">
                 Khảm Ô Ngọc Bội Kinh Mạch:
               </div>
 
@@ -205,12 +211,12 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
                       <span className="text-2xl">{selectedNode.equippedJade.icon}</span>
                       <div>
                         <div className="text-xs font-bold text-amber-300">{selectedNode.equippedJade.name}</div>
-                        <div className="text-xxs text-slate-400">{selectedNode.equippedJade.description}</div>
+                        <div className="text-caption text-slate-400">{selectedNode.equippedJade.description}</div>
                       </div>
                     </div>
                     <button
                       onClick={handleUnequipJade}
-                      className="px-2.5 py-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xxs font-bold rounded-lg transition"
+                      className="px-2.5 py-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-caption font-bold rounded-lg transition"
                     >
                       Tháo
                     </button>
@@ -224,7 +230,7 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
                   </button>
                 )
               ) : (
-                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xxs text-slate-500 text-center font-mono">
+                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-caption text-slate-500 text-center font-mono">
                   🔒 Cần đả thông kinh mạch này để mở ô Ngọc Bội.
                 </div>
               )}
@@ -246,47 +252,43 @@ export default function MeridianScreen({ onAddMessage }: MeridianScreenProps) {
       </div>
 
       {/* Jade Inventory Selection Modal */}
-      {showJadeModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-950 text-slate-100 border border-purple-500/50 rounded-2xl p-5 max-w-lg w-full space-y-4 relative shadow-2xl">
-            <button
-              onClick={() => setShowJadeModal(false)}
-              className="absolute top-4 right-4 p-1 text-slate-400 hover:text-slate-200"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="font-bold text-purple-300 text-base">Chọn Ngọc Bội Để Khảm:</h3>
-
-            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-              {meridianSystem.jadeInventory.length === 0 ? (
-                <p className="text-xs text-slate-500 font-mono text-center py-6">
-                  Túi đồ hiện chưa có Ngọc Bội! Tham gia săn Boss hoặc vượt Phó Bản để nhận Ngọc Bội.
-                </p>
-              ) : (
-                meridianSystem.jadeInventory.map((j) => (
-                  <div
-                    key={j.id}
-                    onClick={() => handleEquipJade(j.id)}
-                    className="p-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 rounded-xl cursor-pointer transition flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{j.icon}</span>
-                      <div>
-                        <div className="text-xs font-bold text-amber-300">{j.name}</div>
-                        <div className="text-xxs text-slate-400">{j.description}</div>
-                      </div>
-                    </div>
-                    <button className="px-3 py-1 bg-purple-500/20 text-purple-300 text-xxs font-bold rounded-lg border border-purple-500/30">
-                      Khảm
-                    </button>
+      <Modal
+        isOpen={showJadeModal}
+        onClose={() => setShowJadeModal(false)}
+        size="lg"
+        panelClassName="bg-slate-950 border border-purple-500/50 rounded-2xl text-slate-100"
+        title={<span className="font-bold text-purple-300 text-title">Chọn Ngọc Bội Để Khảm</span>}
+      >
+        <div className="p-5 space-y-2 max-h-[60vh] overflow-y-auto">
+          {meridianSystem.jadeInventory.length === 0 ? (
+            <p className="text-body text-slate-500 font-mono text-center py-6">
+              Túi đồ hiện chưa có Ngọc Bội! Tham gia săn Boss hoặc vượt Phó Bản để nhận Ngọc Bội.
+            </p>
+          ) : (
+            meridianSystem.jadeInventory.map((j) => (
+              <div
+                key={j.id}
+                onClick={() => handleEquipJade(j.id)}
+                className="p-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 rounded-xl cursor-pointer transition flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{j.icon}</span>
+                  <div>
+                    <div className="text-xs font-bold text-amber-300">{j.name}</div>
+                    <div className="text-caption text-slate-400">{j.description}</div>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                </div>
+                <button
+                  type="button"
+                  className="px-3 py-1.5 min-h-[36px] bg-purple-500/20 text-purple-300 text-caption font-bold rounded-lg border border-purple-500/30"
+                >
+                  Khảm
+                </button>
+              </div>
+            ))
+          )}
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

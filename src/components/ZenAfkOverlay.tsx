@@ -101,11 +101,11 @@ export const ZenAfkOverlay: React.FC<ZenAfkOverlayProps> = ({
               <h2 className="text-sm font-serif font-black text-amber-300 uppercase tracking-wider">
                 CHẾ ĐỘ BẾ QUAN TIẾT KIỆM PIN
               </h2>
-              <span className="px-2 py-0.2 rounded-full text-[9px] font-mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/50">
+              <span className="px-2 py-0.2 rounded-full text-caption font-mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/50">
                 ECO AFK
               </span>
             </div>
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-caption text-slate-400 font-mono">
               Auto Combat đang chạy ngầm • Giảm tải đồ họa và tiết kiệm năng lượng
             </p>
           </div>
@@ -146,7 +146,7 @@ export const ZenAfkOverlay: React.FC<ZenAfkOverlayProps> = ({
         </div>
 
         <div className="space-y-1">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">
+          <div className="text-caption font-mono uppercase tracking-widest text-slate-400">
             THỜI GIAN NHẬP ĐỊNH BẾ QUAN
           </div>
           <div className="text-3xl sm:text-4xl font-mono font-black text-amber-300 tracking-wider">
@@ -157,15 +157,15 @@ export const ZenAfkOverlay: React.FC<ZenAfkOverlayProps> = ({
         {/* Live Session Yields Card */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 w-full max-w-sm grid grid-cols-3 gap-2 font-mono text-center shadow-xl">
           <div className="bg-slate-900/90 p-2 rounded-xl border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Yêu Quái Đã Trảm</div>
+            <div className="text-caption text-slate-400 uppercase">Yêu Quái Đã Trảm</div>
             <div className="text-sm font-black text-rose-300 mt-0.5">+{slainCount}</div>
           </div>
           <div className="bg-slate-900/90 p-2 rounded-xl border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Tu Vi (EXP)</div>
+            <div className="text-caption text-slate-400 uppercase">Tu Vi (EXP)</div>
             <div className="text-sm font-black text-emerald-300 mt-0.5">+{sessionExpGained.toLocaleString()}</div>
           </div>
           <div className="bg-slate-900/90 p-2 rounded-xl border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Vàng Tích Lũy</div>
+            <div className="text-caption text-slate-400 uppercase">Vàng Tích Lũy</div>
             <div className="text-sm font-black text-amber-300 mt-0.5">+{sessionGoldGained.toLocaleString()}</div>
           </div>
         </div>
@@ -173,7 +173,7 @@ export const ZenAfkOverlay: React.FC<ZenAfkOverlayProps> = ({
         {/* Vital HP / MP Status */}
         <div className="w-full max-w-sm space-y-2">
           <div>
-            <div className="flex justify-between text-[10px] font-mono text-slate-300 mb-0.5">
+            <div className="flex justify-between text-caption font-mono text-slate-300 mb-0.5">
               <span className="flex items-center gap-1 text-rose-400 font-bold">
                 <Heart className="w-3 h-3" /> KHÍ HUYẾT (HP)
               </span>
@@ -188,7 +188,7 @@ export const ZenAfkOverlay: React.FC<ZenAfkOverlayProps> = ({
           </div>
 
           <div>
-            <div className="flex justify-between text-[10px] font-mono text-slate-300 mb-0.5">
+            <div className="flex justify-between text-caption font-mono text-slate-300 mb-0.5">
               <span className="flex items-center gap-1 text-cyan-400 font-bold">
                 <Zap className="w-3 h-3" /> LINH LỰC (MP)
               </span>
@@ -212,7 +212,7 @@ export const ZenAfkOverlay: React.FC<ZenAfkOverlayProps> = ({
         >
           <Unlock className="w-4 h-4" /> THỨC TỈNH XUẤT QUAN
         </button>
-        <span className="text-[10px] font-mono text-slate-500">
+        <span className="text-caption font-mono text-slate-500">
           (Nhấp đúp chuột hoặc chạm 2 lần vào màn hình để xuất quan)
         </span>
       </div>

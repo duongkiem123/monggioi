@@ -41,14 +41,14 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
 
             {/* Outer Spinning Golden Trigram Bagua Array */}
             <div className="absolute w-56 h-56 rounded-full border-2 border-dashed border-amber-400/90 animate-floor-spin-cw-slow flex items-center justify-center">
-              <span className="absolute -top-3 text-[11px] font-bold text-amber-300">☰</span>
-              <span className="absolute top-4 right-4 text-[11px] font-bold text-amber-300">☱</span>
-              <span className="absolute -right-3 text-[11px] font-bold text-amber-300">☲</span>
-              <span className="absolute bottom-4 right-4 text-[11px] font-bold text-amber-300">☳</span>
-              <span className="absolute -bottom-3 text-[11px] font-bold text-amber-300">☴</span>
-              <span className="absolute bottom-4 left-4 text-[11px] font-bold text-amber-300">☵</span>
-              <span className="absolute -left-3 text-[11px] font-bold text-amber-300">☶</span>
-              <span className="absolute top-4 left-4 text-[11px] font-bold text-amber-300">☷</span>
+              <span className="absolute -top-3 text-caption font-bold text-amber-300">☰</span>
+              <span className="absolute top-4 right-4 text-caption font-bold text-amber-300">☱</span>
+              <span className="absolute -right-3 text-caption font-bold text-amber-300">☲</span>
+              <span className="absolute bottom-4 right-4 text-caption font-bold text-amber-300">☳</span>
+              <span className="absolute -bottom-3 text-caption font-bold text-amber-300">☴</span>
+              <span className="absolute bottom-4 left-4 text-caption font-bold text-amber-300">☵</span>
+              <span className="absolute -left-3 text-caption font-bold text-amber-300">☶</span>
+              <span className="absolute top-4 left-4 text-caption font-bold text-amber-300">☷</span>
             </div>
 
             {/* Mid Radiating 8 Golden Spirit Swords Pointer Ring */}
@@ -75,7 +75,7 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
             {/* Radiant Ground Sparkles */}
             <div className="absolute top-2 left-6 text-xs text-amber-200 animate-ping">✧</div>
             <div className="absolute bottom-3 right-8 text-xs text-yellow-300 animate-ping" style={{ animationDelay: "0.5s" }}>✦</div>
-            <div className="absolute -top-2 right-10 text-[10px] text-amber-400 animate-ping" style={{ animationDelay: "1s" }}>⋆</div>
+            <div className="absolute -top-2 right-10 text-caption text-amber-400 animate-ping" style={{ animationDelay: "1s" }}>⋆</div>
           </div>
         )}
 
@@ -129,7 +129,7 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
             {/* Ascending Spore Sparks */}
             <div className="absolute top-3 left-8 text-xs text-emerald-200 animate-ping">❊</div>
             <div className="absolute bottom-4 right-10 text-xs text-teal-300 animate-ping" style={{ animationDelay: "0.6s" }}>✨</div>
-            <div className="absolute top-8 right-6 text-[10px] text-green-300 animate-ping" style={{ animationDelay: "1.1s" }}>✧</div>
+            <div className="absolute top-8 right-6 text-caption text-green-300 animate-ping" style={{ animationDelay: "1.1s" }}>✧</div>
           </div>
         )}
 
@@ -184,7 +184,7 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
             {/* Drifting Frost Vapor Sparks */}
             <div className="absolute top-4 left-6 text-xs text-cyan-100 animate-ping">❅</div>
             <div className="absolute bottom-5 right-8 text-xs text-sky-200 animate-ping" style={{ animationDelay: "0.45s" }}>❄️</div>
-            <div className="absolute top-9 right-8 text-[10px] text-cyan-300 animate-ping" style={{ animationDelay: "0.9s" }}>✧</div>
+            <div className="absolute top-9 right-8 text-caption text-cyan-300 animate-ping" style={{ animationDelay: "0.9s" }}>✧</div>
           </div>
         )}
 
@@ -238,7 +238,7 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
             {/* Sputtering Volcano Sparks */}
             <div className="absolute top-3 left-6 text-xs text-rose-300 animate-ping">🔥</div>
             <div className="absolute bottom-4 right-7 text-xs text-amber-300 animate-ping" style={{ animationDelay: "0.4s" }}>⚡</div>
-            <div className="absolute top-7 right-8 text-[10px] text-orange-400 animate-ping" style={{ animationDelay: "0.8s" }}>✧</div>
+            <div className="absolute top-7 right-8 text-caption text-orange-400 animate-ping" style={{ animationDelay: "0.8s" }}>✧</div>
           </div>
         )}
 
@@ -293,7 +293,7 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
             {/* Rising Mineral Dust Particles */}
             <div className="absolute top-4 left-6 text-xs text-amber-300 animate-ping">✦</div>
             <div className="absolute bottom-5 right-8 text-xs text-orange-200 animate-ping" style={{ animationDelay: "0.5s" }}>✧</div>
-            <div className="absolute top-8 right-6 text-[10px] text-amber-400 animate-ping" style={{ animationDelay: "1s" }}>⋆</div>
+            <div className="absolute top-8 right-6 text-caption text-amber-400 animate-ping" style={{ animationDelay: "1s" }}>⋆</div>
           </div>
         )}
       </div>
@@ -301,7 +301,7 @@ export const ElementalFloorDecal: React.FC<ElementalFloorDecalProps> = ({
       {/* Floating Floor Decal Realm Name Tag / Indicator beneath player */}
       <div className="absolute -bottom-4 z-20 flex items-center justify-center pointer-events-none">
         <div
-          className={`px-2.5 py-0.5 rounded-full backdrop-blur-md border text-[8.5px] font-serif font-black tracking-wider flex items-center gap-1.5 shadow-lg animate-pulse ${
+          className={`px-2.5 py-0.5 rounded-full backdrop-blur-md border text-caption font-serif font-black tracking-wider flex items-center gap-1.5 shadow-lg animate-pulse ${
             element === ElementType.KIM
               ? "bg-amber-950/85 border-amber-400/80 text-amber-300 shadow-amber-500/30"
               : element === ElementType.MOC

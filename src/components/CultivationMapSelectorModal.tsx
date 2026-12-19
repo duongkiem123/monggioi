@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ElementType } from "../types";
 import { BOSSES_LIST, BossData } from "../utils/gameData";
 import { CULTIVATION_MAPS, CultivationMapConfig } from "../utils/CultivationMapSystem";
+import { Modal } from "./ui/Modal";
 
 interface CultivationMapSelectorModalProps {
   isOpen: boolean;
@@ -53,17 +54,6 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
     }
   }, [isOpen, currentLocationId]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
   const selectedMap: CultivationMapConfig = useMemo(
     () => CULTIVATION_MAPS.find((m) => m.id === inspectedMapId) || CULTIVATION_MAPS[0],
     [inspectedMapId]
@@ -100,38 +90,26 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
   if (selectedMap.bonuses.herbDropBonusPct > 0) tacticalBonuses.push(`+${selectedMap.bonuses.herbDropBonusPct}% Linh Dược`);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-3 sm:p-5"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cultivation-map-modal-title"
-    >
-      <div
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-800 bg-slate-950/70">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <span className="text-xl" aria-hidden="true">🗺️</span>
-              <h2 id="cultivation-map-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-amber-200 truncate">
-                Bản Đồ Tu Luyện &amp; Bí Cảnh Ngũ Hành
-              </h2>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
-              8 vùng địa linh nhân kiệt · Cấp độ hiện tại: <span className="text-amber-300 font-semibold">Cấp {playerLevel}</span>
-            </p>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="full"
+      panelClassName="border border-slate-700/80 rounded-2xl text-slate-100"
+      title={
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-xl" aria-hidden="true">🗺️</span>
+            <span className="text-title sm:text-heading font-bold tracking-tight text-amber-200 truncate">
+              Bản Đồ Tu Luyện &amp; Bí Cảnh
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors whitespace-nowrap shrink-0"
-          >
-            Đóng (Esc)
-          </button>
+          <p className="text-caption text-slate-400 mt-0.5 tabular-nums font-normal">
+            8 vùng địa linh · Hiện tại: <span className="text-amber-300 font-semibold">Cấp {playerLevel}</span>
+          </p>
         </div>
+      }
+    >
+      <div className="flex flex-col">
 
         {/* Body */}
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
@@ -164,12 +142,12 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                         {mapItem.name}
                       </span>
                       {activeHere && (
-                        <span className="text-[10px] font-bold text-emerald-300 whitespace-nowrap shrink-0">
+                        <span className="text-caption font-bold text-emerald-300 whitespace-nowrap shrink-0">
                           Đang Tu Luyện
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 tabular-nums">
+                    <div className="text-caption text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 tabular-nums">
                       <span className={ELEMENT_COLOR_CLASS[mapItem.dominantElement]}>
                         {ELEMENT_LABEL[mapItem.dominantElement]}
                       </span>
@@ -180,7 +158,7 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                         Đề xuất Cấp {mapItem.recommendedLevel}+
                       </span>
                     </div>
-                    <div className="text-[11px] text-sky-300/90 mt-1 truncate">
+                    <div className="text-caption text-sky-300/90 mt-1 truncate">
                       {mapItem.auraSummary}
                     </div>
                   </div>
@@ -241,7 +219,7 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                   key={stat.label}
                   className="rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2.5"
                 >
-                  <div className="text-[11px] text-slate-400">{stat.label}</div>
+                  <div className="text-caption text-slate-400">{stat.label}</div>
                   <div className={`text-base font-bold mt-0.5 tabular-nums ${stat.tone}`}>
                     {stat.value}
                   </div>
@@ -281,11 +259,11 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                     >
                       <div className="min-w-0">
                         <div className="font-semibold text-slate-200 truncate">{mob.name}</div>
-                        <div className={`text-[11px] ${ELEMENT_COLOR_CLASS[mob.element]}`}>
+                        <div className={`text-caption ${ELEMENT_COLOR_CLASS[mob.element]}`}>
                           {ELEMENT_LABEL[mob.element]}
                         </div>
                       </div>
-                      <div className="text-[11px] text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+                      <div className="text-caption text-slate-400 tabular-nums whitespace-nowrap shrink-0">
                         HP ×{mob.hpMult.toFixed(2)} · Công ×{mob.atkMult.toFixed(2)}
                       </div>
                     </div>
@@ -304,7 +282,7 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                         <span className="text-lg">{guardianBoss.icon}</span>
                         <span className="font-bold text-sm text-rose-200">{guardianBoss.name}</span>
                       </div>
-                      <div className="text-[11px] text-slate-400 tabular-nums">
+                      <div className="text-caption text-slate-400 tabular-nums">
                         <span className={ELEMENT_COLOR_CLASS[guardianBoss.element]}>
                           {ELEMENT_LABEL[guardianBoss.element]}
                         </span>
@@ -315,10 +293,10 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                         Sinh Lực: <span className="text-rose-300 font-semibold">{guardianBoss.hp.toLocaleString("vi-VN")}</span> · Công:{" "}
                         <span className="text-amber-300 font-semibold">{guardianBoss.atk.toLocaleString("vi-VN")}</span>
                       </div>
-                      <p className="text-[11px] text-slate-400 leading-relaxed line-clamp-2">
+                      <p className="text-caption text-slate-400 leading-relaxed line-clamp-2">
                         {guardianBoss.description}
                       </p>
-                      <div className="text-[11px] text-emerald-300/90 leading-snug pt-1">
+                      <div className="text-caption text-emerald-300/90 leading-snug pt-1">
                         Chiến lợi phẩm: {guardianBoss.rewards}
                       </div>
                     </div>
@@ -362,17 +340,17 @@ export const CultivationMapSelectorModal: React.FC<CultivationMapSelectorModalPr
                 }
                 onClose();
               }}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+              className={`px-4 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 isCurrentMap
                   ? "bg-emerald-700/80 border border-emerald-500/60 text-emerald-100"
                   : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-lg shadow-amber-950/30"
               }`}
             >
-              {isCurrentMap ? "✓ Đang Ở Bản Đồ Này" : `🚀 Dịch Chuyển Đến ${selectedMap.name}`}
+              {isCurrentMap ? "✓ Đang Ở Bản Đồ Này" : `🚀 Đến ${selectedMap.name}`}
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

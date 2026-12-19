@@ -182,7 +182,7 @@ export default function AchievementsScreen({
           {/* Title Selector Badge */}
           <div className="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 flex flex-wrap items-center gap-3 shrink-0">
             <div>
-              <div className="text-[10px] text-slate-400 font-mono uppercase">Danh Hiệu Đang Đeo</div>
+              <div className="text-caption text-slate-400 font-mono uppercase">Danh Hiệu Đang Đeo</div>
               <div className="text-sm font-serif font-bold text-amber-300 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-400" />
                 <span>{stats.equippedTitle || "Chưa Đeo Danh Hiệu"}</span>
@@ -209,25 +209,25 @@ export default function AchievementsScreen({
         {/* Permanent Milestones & Active Bonus Totals */}
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono tabular-nums">
           <div className="bg-slate-950/80 border border-amber-500/25 rounded-xl px-3 py-2">
-            <div className="text-[10px] text-slate-400 uppercase">Vĩnh Viễn ({permanentSummary.claimedCount} mốc)</div>
+            <div className="text-caption text-slate-400 uppercase">Vĩnh Viễn ({permanentSummary.claimedCount} mốc)</div>
             <div className="text-xs font-bold text-amber-300">+{permanentSummary.atkPct}% Công/Thủ/HP</div>
           </div>
           <div className="bg-slate-950/80 border border-emerald-500/25 rounded-xl px-3 py-2">
-            <div className="text-[10px] text-slate-400 uppercase">Tổng Công Buff</div>
+            <div className="text-caption text-slate-400 uppercase">Tổng Công Buff</div>
             <div className="text-xs font-bold text-emerald-300">+{((activeBuffMultipliers.atkMultiplier - 1) * 100).toFixed(1)}%</div>
           </div>
           <div className="bg-slate-950/80 border border-cyan-500/25 rounded-xl px-3 py-2">
-            <div className="text-[10px] text-slate-400 uppercase">Tổng Thủ / HP</div>
+            <div className="text-caption text-slate-400 uppercase">Tổng Thủ / HP</div>
             <div className="text-xs font-bold text-cyan-300">
               +{((activeBuffMultipliers.defMultiplier - 1) * 100).toFixed(1)}% / +{((activeBuffMultipliers.hpMultiplier - 1) * 100).toFixed(1)}%
             </div>
           </div>
           <div className="bg-slate-950/80 border border-rose-500/25 rounded-xl px-3 py-2">
-            <div className="text-[10px] text-slate-400 uppercase">Tổng Bạo Kích</div>
+            <div className="text-caption text-slate-400 uppercase">Tổng Bạo Kích</div>
             <div className="text-xs font-bold text-rose-300">+{activeBuffMultipliers.critBonusPct.toFixed(1)}%</div>
           </div>
           <div className="bg-slate-950/80 border border-yellow-500/25 rounded-xl px-3 py-2">
-            <div className="text-[10px] text-slate-400 uppercase">Thưởng Vàng</div>
+            <div className="text-caption text-slate-400 uppercase">Thưởng Vàng</div>
             <div className="text-xs font-bold text-yellow-300">+{((activeBuffMultipliers.goldMultiplier - 1) * 100).toFixed(0)}%</div>
           </div>
         </div>
@@ -263,7 +263,7 @@ export default function AchievementsScreen({
                     <span className="text-amber-400">⚡</span>
                     <div>
                       <div className="font-serif font-bold text-slate-200">{buff.name}</div>
-                      <div className="text-[10px] text-emerald-400">{buff.statBonusText}</div>
+                      <div className="text-caption text-emerald-400">{buff.statBonusText}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 text-amber-300 font-bold bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20 shrink-0">
@@ -338,7 +338,7 @@ export default function AchievementsScreen({
                       <h3 className="text-sm font-serif font-bold text-amber-200 flex items-center gap-1.5">
                         {item.title}
                         {isClaimed && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          <span className="text-caption font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                             Đã Đạt
                           </span>
                         )}
@@ -352,7 +352,7 @@ export default function AchievementsScreen({
 
                 {/* Progress Bar */}
                 <div className="mt-4 space-y-1">
-                  <div className="flex justify-between text-[11px] font-mono text-slate-400">
+                  <div className="flex justify-between text-caption font-mono text-slate-400">
                     <span>Tiến độ cột mốc</span>
                     <span className={isCompleted ? "text-emerald-400 font-bold" : "text-amber-300"}>
                       {currentCount} / {item.targetCount} ({progressPct}%)

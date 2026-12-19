@@ -13,6 +13,7 @@ import {
 import { ALL_MARTIAL_SECRETS, MartialArtSecret } from "../models/MartialLibrary";
 import { soundEffects } from "../utils/SoundEffects";
 import { Rarity } from "../types";
+import { Modal } from "./ui/Modal";
 import {
   Sparkles,
   BookOpen,
@@ -113,7 +114,7 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
               <h3 className="font-serif font-black text-purple-200 text-base">
                 BỒ ĐOÀN NGỘ ĐẠO (OFFLINE COMPREHENSION)
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-xxs font-mono font-bold border border-purple-400/30">
+              <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-caption font-mono font-bold border border-purple-400/30">
                 Tự Động 24/7
               </span>
             </div>
@@ -126,11 +127,11 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
         {/* Current Points Counter */}
         <div className="flex items-center gap-3 bg-slate-950/90 px-4 py-2.5 rounded-xl border border-purple-500/30">
           <div>
-            <div className="text-xxs text-slate-400 font-mono">Điểm Ngộ Đạo Tích Lũy</div>
+            <div className="text-caption text-slate-400 font-mono">Điểm Ngộ Đạo Tích Lũy</div>
             <div className="text-lg font-mono font-bold text-amber-300 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-amber-400 animate-spin" />
               <span>{state.enlightenmentPoints}</span>
-              <span className="text-xxs text-slate-500 font-normal">/ 1,440 điểm</span>
+              <span className="text-caption text-slate-500 font-normal">/ 1,440 điểm</span>
             </div>
           </div>
           <button
@@ -167,17 +168,17 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
               <div className="p-4 rounded-xl bg-slate-950 border border-purple-500/40 space-y-3">
                 <div className="flex items-start justify-between">
                   <div className="text-2xl">📜</div>
-                  <span className="px-2 py-0.5 rounded-md text-xxs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  <span className="px-2 py-0.5 rounded-md text-caption font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
                     {activeSecret.rarity}
                   </span>
                 </div>
                 <div>
                   <div className="font-bold text-sm text-purple-200">{activeSecret.name}</div>
-                  <div className="text-xxs text-slate-400 font-mono mt-0.5">
+                  <div className="text-caption text-slate-400 font-mono mt-0.5">
                     Môn phái: {activeSecret.sect} | Hệ: {activeSecret.element}
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-xxs text-amber-300 font-mono flex items-center justify-between">
+                <div className="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-caption text-amber-300 font-mono flex items-center justify-between">
                   <span>Tốc độ ngộ tính:</span>
                   <span className="font-bold">
                     {activeSecret.rarity === Rarity.THAN_THOAI
@@ -194,7 +195,7 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
               <div className="p-6 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-2">
                 <div className="text-4xl opacity-50">🪑</div>
                 <div className="text-xs text-slate-400 font-semibold">Bồ Đoàn Trống</div>
-                <p className="text-xxs text-slate-500">
+                <p className="text-caption text-slate-500">
                   Hãy thỉnh một cuốn bí kíp đã thu thập để bắt đầu ngộ đạo ngoại tuyến!
                 </p>
               </div>
@@ -227,7 +228,7 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
               <Award className="w-3.5 h-3.5 text-amber-400" /> Tứ Đại Tâm Pháp Ngộ Đạo (Vĩnh Viễn)
             </div>
-            <div className="text-xxs font-mono text-purple-300">
+            <div className="text-caption font-mono text-purple-300">
               Đã ngộ: {state.unlockedInsightIds.length}/4 Tầng
             </div>
           </div>
@@ -253,16 +254,16 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
                         <div className="font-bold text-xs text-slate-200">{insight.name}</div>
                       </div>
                       {isUnlocked ? (
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                        <span className="flex items-center gap-1 text-caption font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
                           <CheckCircle2 className="w-3 h-3" /> Đã Ngộ
                         </span>
                       ) : (
-                        <span className="text-xxs font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+                        <span className="text-caption font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
                           {insight.costPoints} Điểm
                         </span>
                       )}
                     </div>
-                    <p className="text-xxs text-slate-400 leading-relaxed">{insight.bonusDescription}</p>
+                    <p className="text-caption text-slate-400 leading-relaxed">{insight.bonusDescription}</p>
                   </div>
 
                   {!isUnlocked && (
@@ -280,7 +281,7 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
           </div>
 
           {/* Active Buff Summary */}
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 flex flex-wrap gap-3 text-xxs font-mono text-slate-300">
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 flex flex-wrap gap-3 text-caption font-mono text-slate-300">
             <span className="text-slate-400 font-bold">Tổng Lực Ngộ Đạo:</span>
             {activeBuffs.dmgBonusPct > 0 && <span className="text-rose-400">⚔️ +{activeBuffs.dmgBonusPct}% Sát Thương</span>}
             {activeBuffs.critBonusPct > 0 && <span className="text-amber-400">💥 +{activeBuffs.critBonusPct}% Bạo Kích</span>}
@@ -292,60 +293,57 @@ export const EnlightenmentDaisPanel: React.FC<EnlightenmentDaisPanelProps> = ({
       </div>
 
       {/* Select Scripture Modal */}
-      {showSelectModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[85vh] flex flex-col shadow-2xl animate-fade-in">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-purple-400" />
-                <h4 className="font-bold text-sm text-slate-100">Chọn Bí Kíp Đặt Lên Bồ Đoàn</h4>
-              </div>
-              <button
-                onClick={() => setShowSelectModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200"
-              >
-                ✕
-              </button>
+      <Modal
+        isOpen={showSelectModal}
+        onClose={() => setShowSelectModal(false)}
+        size="lg"
+        panelClassName="border border-slate-800 rounded-2xl"
+        title={
+          <span className="flex items-center gap-2 font-bold text-title text-slate-100">
+            <BookOpen className="w-5 h-5 text-purple-400 shrink-0" />
+            Chọn Bí Kíp Đặt Lên Bồ Đoàn
+          </span>
+        }
+      >
+        <div className="p-5 space-y-2 max-h-[65vh] overflow-y-auto custom-scrollbar">
+          {unlockedSecrets.length === 0 ? (
+            <div className="text-center py-8 text-body text-slate-500 font-mono">
+              Chưa thu thập bí kíp nào. Hãy khám phá giang hồ để tìm kiếm võ học!
             </div>
-
-            <div className="overflow-y-auto space-y-2 flex-1 pr-1 custom-scrollbar">
-              {unlockedSecrets.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500 font-mono">
-                  Chưa thu thập bí kíp nào. Hãy khám phá giang hồ để tìm kiếm võ học!
-                </div>
-              ) : (
-                unlockedSecrets.map((s) => {
-                  const isCurrent = state.activeSecretId === s.id;
-                  return (
-                    <div
-                      key={s.id}
-                      onClick={() => handlePlaceSecret(s.id)}
-                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
-                        isCurrent
-                          ? "bg-purple-950/40 border-purple-500 text-purple-200 ring-1 ring-purple-500/50"
-                          : "bg-slate-950 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl">📜</span>
-                        <div>
-                          <div className="text-xs font-bold text-slate-200">{s.name}</div>
-                          <div className="text-xxs text-slate-400 font-mono mt-0.5">
-                            Phái {s.sect} | Hệ {s.element} | {s.rarity}
-                          </div>
-                        </div>
+          ) : (
+            unlockedSecrets.map((s) => {
+              const isCurrent = state.activeSecretId === s.id;
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => handlePlaceSecret(s.id)}
+                  className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
+                    isCurrent
+                      ? "bg-purple-950/40 border-purple-500 text-purple-200 ring-1 ring-purple-500/50"
+                      : "bg-slate-950 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">📜</span>
+                    <div>
+                      <div className="text-xs font-bold text-slate-200">{s.name}</div>
+                      <div className="text-caption text-slate-400 font-mono mt-0.5">
+                        Phái {s.sect} | Hệ {s.element} | {s.rarity}
                       </div>
-                      <button className="px-3 py-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-slate-100 text-xxs font-bold transition">
-                        {isCurrent ? "Đang Ngộ" : "Chọn"}
-                      </button>
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="px-3 py-1.5 min-h-[36px] rounded-lg bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-slate-100 text-caption font-bold transition"
+                  >
+                    {isCurrent ? "Đang Ngộ" : "Chọn"}
+                  </button>
+                </div>
+              );
+            })
+          )}
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

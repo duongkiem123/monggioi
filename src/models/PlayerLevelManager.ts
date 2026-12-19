@@ -112,7 +112,7 @@ export class PlayerAttributes {
 export class PlayerLevelManager {
   private static instance: PlayerLevelManager;
 
-  level: number = 100; // Khởi tạo cấp độ 100 để test skills
+  level: number = 1;
   maxLevel: number = 200;
   rebirthCount: number = 0; // Chuyển sinh
   exp: number = 0;
@@ -291,19 +291,19 @@ export class PlayerLevelManager {
       const raw = localStorage.getItem("vlkt_player_level_attributes");
       if (raw) {
         const parsed = JSON.parse(raw);
-        this.level = Math.max(100, Number(parsed.level) || 100);
-        this.rebirthCount = parsed.rebirthCount || 0;
-        this.exp = parsed.exp || 0;
-        this.skillPoints = parsed.skillPoints || 0;
-        this.attributes.sucManh = parsed.sucManh || 10;
-        this.attributes.thanPhap = parsed.thanPhap || 10;
-        this.attributes.noiCong = parsed.noiCong || 10;
-        this.attributes.sinhLuc = parsed.sinhLuc || 10;
-        this.attributes.unassignedPoints = parsed.unassignedPoints ?? 0;
+        this.level = Math.max(1, Number(parsed.level) || 1);
+        this.rebirthCount = Number(parsed.rebirthCount) || 0;
+        this.exp = Math.max(0, Number(parsed.exp) || 0);
+        this.skillPoints = Math.max(0, Number(parsed.skillPoints) || 0);
+        this.attributes.sucManh = Number(parsed.sucManh) || 10;
+        this.attributes.thanPhap = Number(parsed.thanPhap) || 10;
+        this.attributes.noiCong = Number(parsed.noiCong) || 10;
+        this.attributes.sinhLuc = Number(parsed.sinhLuc) || 10;
+        this.attributes.unassignedPoints = Math.max(0, Number(parsed.unassignedPoints) || 0);
         this.ensurePointsMatchLevel();
       } else {
-        this.level = 100;
-        this.ensurePointsMatchLevel();
+        this.level = 1;
+        this.ensurePointsMatchLevel(1);
       }
     } catch (e) {
       console.error(e);

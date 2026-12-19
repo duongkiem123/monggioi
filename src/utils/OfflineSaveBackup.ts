@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { migrateSavePayload } from "./DataNormalization";
+
 export interface BackupPayload {
   header: {
     app: string;
@@ -47,8 +49,12 @@ const BACKUP_KEYS = [
   "tutien_combat_loadouts_v1",
   "tutien_active_loadout_index",
   "tutien_vkqt_mastery_state",
-  "tutien_auto_salvage"
+  "tutien_auto_salvage",
+  "tutien_story_progress_v1"
 ];
+
+const BACKUP_KEYS_SET = new Set<string>(BACKUP_KEYS);
+const MAX_IMPORT_BYTES = 4 * 1024 * 1024; // 4 MB safety guard
 
 export class OfflineSaveBackup {
   public static createBackupData(): BackupPayload {
@@ -66,8 +72,8 @@ export class OfflineSaveBackup {
       const saveRaw = localStorage.getItem("tutien_arpg_save");
       if (saveRaw) {
         const parsed = JSON.parse(saveRaw);
-        if (parsed.playerStats?.name) characterName = parsed.playerStats.name;
-        if (parsed.playerStats?.level) level = parsed.playerStats.level;
+        if (parsed.playerStats?.name) characterName = String(parsed.playerStats.name);
+        if (parsed.playerStats?.level) level = Math.max(1, Number(parsed.playerStats.level) || 1);
       }
     } catch {}
 
@@ -110,25 +116,81 @@ export class OfflineSaveBackup {
 
   public static importSaveFromJson(jsonString: string): { success: boolean; message: string } {
     try {
+      if (typeof jsonString !== "string" || jsonString.length === 0) {
+        return { success: false, message: "Tệp sao lưu rỗng hoặc không đọc được!" };
+      }
+      if (jsonString.length > MAX_IMPORT_BYTES) {
+        return { success: false, message: "Tệp sao lưu vượt quá giới hạn dung lượng cho phép (4MB)!" };
+      }
+
       const parsed: BackupPayload = JSON.parse(jsonString);
 
-      if (!parsed.header || parsed.header.app !== "VoLamTuTienARPG" || !parsed.storage) {
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !parsed.header ||
+        parsed.header.app !== "VoLamTuTienARPG" ||
+        !parsed.storage ||
+        typeof parsed.storage !== "object" ||
+        Array.isArray(parsed.storage)
+      ) {
         return {
           success: false,
           message: "Tệp tin không đúng định dạng sao lưu của Võ Lâm Tu Tiên!"
         };
       }
 
-      // Restore each storage key
-      Object.entries(parsed.storage).forEach(([k, v]) => {
-        if (typeof v === "string") {
-          localStorage.setItem(k, v);
+      // Filter strictly to whitelisted keys and validate JSON values before touching live storage
+      const sanitizedEntries: Array<[string, string]> = [];
+      for (const [k, v] of Object.entries(parsed.storage)) {
+        if (!BACKUP_KEYS_SET.has(k)) continue;
+        if (typeof v !== "string") {
+          return { success: false, message: `Dữ liệu khóa [${k}] không hợp lệ!` };
         }
+
+        if (k === "tutien_arpg_save") {
+          let rawCore: any;
+          try {
+            rawCore = JSON.parse(v);
+          } catch {
+            return { success: false, message: "Dữ liệu nhân vật chính trong file sao lưu bị hỏng!" };
+          }
+          const migratedCore = migrateSavePayload(rawCore);
+          sanitizedEntries.push([k, JSON.stringify(migratedCore)]);
+        } else if (k === "tutien_auto_salvage" || k === "tutien_offline_seclusion_focus" || k === "tutien_offline_last_timestamp") {
+          sanitizedEntries.push([k, v]);
+        } else {
+          // Ensure structured storage entries are valid JSON
+          try {
+            JSON.parse(v);
+            sanitizedEntries.push([k, v]);
+          } catch {
+            // Skip malformed optional subsystem entry instead of corrupting localStorage
+            console.warn(`[OfflineSaveBackup] Skipping malformed JSON for key: ${k}`);
+          }
+        }
+      }
+
+      if (sanitizedEntries.length === 0) {
+        return { success: false, message: "Không tìm thấy khóa dữ liệu hợp lệ nào trong tệp sao lưu!" };
+      }
+
+      // Snapshot current live state before overwriting so user can recover if needed
+      try {
+        const preImportSnapshot = this.createBackupData();
+        localStorage.setItem("tutien_pre_import_backup", JSON.stringify(preImportSnapshot));
+      } catch {}
+
+      sanitizedEntries.forEach(([k, v]) => {
+        localStorage.setItem(k, v);
       });
+
+      const safeName = String(parsed.header.characterName || "Tu Sĩ");
+      const safeLevel = Math.max(1, Math.floor(Number(parsed.header.level) || 1));
 
       return {
         success: true,
-        message: `Khôi phục thành công nhân vật [${parsed.header.characterName}] (Cấp ${parsed.header.level})!`
+        message: `Khôi phục thành công nhân vật [${safeName}] (Cấp ${safeLevel})!`
       };
     } catch (e: any) {
       return {

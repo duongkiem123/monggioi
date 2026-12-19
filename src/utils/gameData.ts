@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ElementType, LinhCanConfig, Rarity, EquipmentSlotType, Item, Quest } from "../types";
+import { ElementType, LinhCanConfig, Rarity, EquipmentSlotType, Item, Quest, QuestCategory, QuestObjective } from "../types";
+import questsData from "../data/quests.json";
 import {
   createCatalogEquipment,
   createSetEquipment,
@@ -298,148 +299,23 @@ export const INITIAL_ITEMS: Item[] = [
   }
 ];
 
-export const STATIC_QUESTS: Quest[] = [
-  {
-    id: "quest_1",
-    title: "Thức Tỉnh Tiên Căn",
-    description: "Luyện công đến Luyện Khí Tầng 1 để thấu hiểu năng lượng tiên linh.",
-    targetType: "LEVEL_UP",
-    targetName: "Level",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 100,
-    rewardGold: 100,
-    rewardStones: 2,
-    status: "IN_PROGRESS"
-  },
-  {
-    id: "quest_2",
-    title: "Diệt Trừ Độc Nhãn Yêu Thú",
-    description: "Tiêu diệt 5 Độc Nhãn Yêu Thú đang phá hoại thảo mộc linh sơn.",
-    targetType: "KILL",
-    targetName: "Độc Nhãn Thú",
-    targetCount: 5,
-    currentCount: 0,
-    rewardExp: 350,
-    rewardGold: 300,
-    rewardStones: 5,
-    status: "IN_PROGRESS"
-  },
-  {
-    id: "quest_3",
-    title: "Thu Thập Linh Dược Thảo",
-    description: "Thu thập 3 Linh Dược từ linh thảo sơn dã hoặc quái vật rơi ra để tiến hành Luyện Đan.",
-    targetType: "COLLECT",
-    targetName: "Linh Dược Thảo",
-    targetCount: 3,
-    currentCount: 0,
-    rewardExp: 400,
-    rewardGold: 200,
-    rewardStones: 4,
-    status: "IN_PROGRESS"
-  },
-  {
-    id: "quest_4",
-    title: "Kiếm Tạo Thần Phong",
-    description: "Cường hóa bất kỳ một món trang bị lên cấp +3.",
-    targetType: "LEVEL_UP",
-    targetName: "EnhanceLevel",
-    targetCount: 3,
-    currentCount: 0,
-    rewardExp: 500,
-    rewardGold: 500,
-    rewardStones: 8,
-    status: "IN_PROGRESS"
-  },
-  {
-    id: "quest_5_kim",
-    title: "Bí Cảnh Tìm Thần Kiếm",
-    description: "Chỉ dành cho Kiếm Tu: Tiêu diệt Ma Kiếm Thần Quái hệ Mộc cực mạnh.",
-    targetType: "KILL",
-    targetName: "Thổ Ma Kiếm Quái",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 800,
-    rewardGold: 800,
-    rewardStones: 10,
-    rewardItem: true,
-    status: "IN_PROGRESS",
-    elementRequirement: ElementType.KIM
-  },
-  {
-    id: "quest_5_moc",
-    title: "Bách Thảo Trị Độc",
-    description: "Chỉ dành cho Y Tu/Đan Sư: Tiêu diệt Ma Đằng Hắc Thú hệ Thổ đang gây nhiễm độc linh mạch.",
-    targetType: "KILL",
-    targetName: "Hắc Thần Thổ Quái",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 800,
-    rewardGold: 800,
-    rewardStones: 10,
-    rewardItem: true,
-    status: "IN_PROGRESS",
-    elementRequirement: ElementType.MOC
-  },
-  {
-    id: "quest_5_thuy",
-    title: "Băng Tinh Bí Cảnh",
-    description: "Chỉ dành cho Pháp Sư: Chinh phục Tuyết Quái hệ Hỏa tại Băng Cực Bí Cảnh.",
-    targetType: "KILL",
-    targetName: "Xích Quỷ Hỏa Ma",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 800,
-    rewardGold: 800,
-    rewardStones: 10,
-    rewardItem: true,
-    status: "IN_PROGRESS",
-    elementRequirement: ElementType.THUY
-  },
-  {
-    id: "quest_5_hoa",
-    title: "Lửa Đỏ Tru Ma",
-    description: "Chỉ dành cho Khí Sư: Nung nóng lò luyện bằng cách tiêu diệt Hỏa Diễm Ma Điểu hệ Kim.",
-    targetType: "KILL",
-    targetName: "Kim Giáp Ma Điểu",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 800,
-    rewardGold: 800,
-    rewardStones: 10,
-    rewardItem: true,
-    status: "IN_PROGRESS",
-    elementRequirement: ElementType.HOA
-  },
-  {
-    id: "quest_5_tho",
-    title: "Thổ Sơn Bảo Trận",
-    description: "Chỉ dành cho Trận Sư: Củng cố pháp trận bằng cách trấn áp Ma Thủy Giải hệ Thủy.",
-    targetType: "KILL",
-    targetName: "Thủy Nhãn Ma Cua",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 800,
-    rewardGold: 800,
-    rewardStones: 10,
-    rewardItem: true,
-    status: "IN_PROGRESS",
-    elementRequirement: ElementType.THO
-  },
-  {
-    id: "quest_6",
-    title: "Trừ Yêu Sát BOSS: Kết Thúc Thử Thách",
-    description: "Đột phá đạt Luyện Khí Tầng 10 và khiêu chiến thành công BOSS Vạn Niên Yêu Vương.",
-    targetType: "BOSS",
-    targetName: "BOSS Yêu Vương",
-    targetCount: 1,
-    currentCount: 0,
-    rewardExp: 2000,
-    rewardGold: 2000,
-    rewardStones: 20,
-    status: "IN_PROGRESS"
-  }
-];
+export const STATIC_QUESTS: Quest[] = (questsData.staticQuests as any[]).map((raw) => ({
+  id: String(raw.id),
+  category: (raw.category || "DAILY") as QuestCategory,
+  title: String(raw.title),
+  description: String(raw.description),
+  targetType: raw.targetType,
+  targetName: String(raw.targetName),
+  targetCount: Number(raw.targetCount) || 1,
+  currentCount: 0,
+  objective: raw.objective as QuestObjective | undefined,
+  rewardExp: Number(raw.rewardExp) || 100,
+  rewardGold: Number(raw.rewardGold) || 100,
+  rewardStones: Number(raw.rewardStones) || 1,
+  rewardItem: Boolean(raw.rewardItem),
+  status: "IN_PROGRESS",
+  elementRequirement: raw.elementRequirement as ElementType | undefined,
+}));
 
 // Helper to generate rich items of any rarity & slot from the Equipment Catalog
 export function createRandomItem(
@@ -508,7 +384,48 @@ export function createRandomItem(
   return createCatalogEquipment(itemSlot, itemRarity, itemElement, safeLevel);
 }
 
-// Realm conversion helper
+// Unified Realm Milestones & Rarity Helpers
+export const REALM_MILESTONES = [
+  "Luyện Khí",
+  "Trúc Cơ",
+  "Kim Đan",
+  "Nguyên Anh",
+  "Hóa Thần",
+  "Luyện Hư",
+  "Hợp Thể",
+  "Đại Thừa",
+  "Độ Kiếp",
+  "Chân Tiên",
+] as const;
+
+export const RARITY_ORDER: Record<Rarity, number> = {
+  [Rarity.PHU_TRAM]: 0,
+  [Rarity.THUONG]: 1,
+  [Rarity.TOT]: 2,
+  [Rarity.HIEM]: 3,
+  [Rarity.HUYEN_THOAI]: 4,
+  [Rarity.THAN_THOAI]: 5,
+};
+
+export function getRarityDisplayName(rarity: Rarity): string {
+  switch (rarity) {
+    case Rarity.PHU_TRAM:
+      return "Phàm Phẩm (Sơ Cấp)";
+    case Rarity.THUONG:
+      return "Thường Phẩm";
+    case Rarity.TOT:
+      return "Tốt Phẩm";
+    case Rarity.HIEM:
+      return "Hiếm Có";
+    case Rarity.HUYEN_THOAI:
+      return "Huyền Thoại";
+    case Rarity.THAN_THOAI:
+      return "Thần Thoại";
+    default:
+      return String(rarity);
+  }
+}
+
 export interface RealmConfig {
   realmName: string;
   layer: number;
@@ -516,24 +433,12 @@ export interface RealmConfig {
 }
 
 export function getRealmInfo(level: number): RealmConfig {
-  if (level === 0) {
+  if (level <= 0) {
     return { realmName: "Luyện Thể", layer: 0, fullName: "Luyện Thể Kỳ (Phàm nhân)" };
   }
-  const realms = [
-    "Luyện Khí",
-    "Trúc Cơ",
-    "Kim Đan",
-    "Nguyên Anh",
-    "Hóa Thần",
-    "Luyện Hư",
-    "Hợp Thể",
-    "Đại Thừa",
-    "Độ Kiếp",
-    "Chân Tiên"
-  ];
-  const realmIndex = Math.min(realms.length - 1, Math.floor((level - 1) / 10));
+  const realmIndex = Math.min(REALM_MILESTONES.length - 1, Math.floor((level - 1) / 10));
   const layer = ((level - 1) % 10) + 1;
-  const realmName = realms[realmIndex];
+  const realmName = REALM_MILESTONES[realmIndex];
   const isVienMan = level >= 100;
   return {
     realmName,

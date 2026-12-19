@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { soundEffects } from "../utils/SoundEffects";
 import { Sparkles, HelpCircle, ShieldCheck, AlertTriangle } from "lucide-react";
 import { getRealmInfo } from "../utils/gameData";
+import { Modal } from "./ui/Modal";
 
 interface BreakthroughGameProps {
   currentLevel: number;
@@ -113,22 +114,32 @@ export default function BreakthroughGame({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 z-50 select-none font-sans text-slate-100 animate-fade-in">
-      <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-6 md:p-8 max-w-lg w-full shadow-2xl relative overflow-hidden">
+    <Modal
+      isOpen={true}
+      onClose={status === "IDLE" ? onClose : undefined}
+      hideCloseButton={status !== "IDLE"}
+      closeOnBackdrop={status === "IDLE"}
+      closeOnEscape={status === "IDLE"}
+      size="lg"
+      panelClassName="border border-amber-500/20 rounded-2xl text-slate-100"
+      title={
+        <div className="min-w-0">
+          <span className="text-caption font-mono text-amber-400 uppercase tracking-widest block">
+            Thiên Kiếp Chi Lộ
+          </span>
+          <span className="text-title sm:text-heading font-serif font-black tracking-wider text-amber-300 uppercase truncate block">
+            Đột Phá {nextRealm.realmName}
+          </span>
+        </div>
+      }
+    >
+      <div className="p-5 sm:p-7 relative overflow-hidden">
         {/* Background glow orb */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="text-center">
-          <span className="text-xxs font-mono text-amber-400 uppercase tracking-widest block mb-1">
-            Thiên Kiếp Chi Lộ &bull; Lôi Đình Phong Ấn
-          </span>
-          <h3 className="text-2xl font-serif font-black tracking-wider text-amber-300 uppercase">
-            Cảnh Giới Đột Phá {nextRealm.realmName}
-          </h3>
-          <p className="text-xs text-slate-400 mt-2 italic font-serif">
-            Linh khí nén tụ chuyển phàm hoàn nguyên. Hãy căn chỉnh luồng chân khí hòa nhập lôi kiếp thành công!
-          </p>
-        </div>
+        <p className="text-body text-slate-400 italic font-serif text-center">
+          Linh khí nén tụ chuyển phàm hoàn nguyên. Hãy căn chỉnh luồng chân khí hòa nhập lôi kiếp thành công!
+        </p>
 
         {status === "IDLE" && (
           <div className="mt-6 space-y-6">
@@ -154,7 +165,7 @@ export default function BreakthroughGame({
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 flex items-center justify-between gap-4">
                 <div className="flex-1">
                   <span className="text-xs font-bold text-amber-300 font-serif block">Phá Cảnh Đan có sẵn!</span>
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-caption text-slate-400 font-mono">
                     Sử dụng để gia tăng trực tiếp +25% tỉ lệ vượt kiếp an toàn.
                   </span>
                 </div>
@@ -176,7 +187,7 @@ export default function BreakthroughGame({
 
             {/* Timing mini-game slider widget */}
             <div className="space-y-2">
-              <div className="flex justify-between items-center text-xxs font-mono text-slate-500 px-1">
+              <div className="flex justify-between items-center text-caption font-mono text-slate-500 px-1">
                 <span>Vận khí (0%)</span>
                 <span className="text-amber-400 font-bold font-serif">THIÊN ĐIỂM (CĂN CHUẨN GIỮA)</span>
                 <span>Hợp nhất (100%)</span>
@@ -197,7 +208,7 @@ export default function BreakthroughGame({
                 />
               </div>
 
-              <p className="text-[10px] text-slate-500 leading-normal text-center font-mono">
+              <p className="text-caption text-slate-500 leading-normal text-center font-mono">
                 💡 <span className="text-amber-300 font-bold">Mẹo Tu Tiên:</span> Căn chỉnh bấm nút Đột Phá khi vạch vàng nằm chính giữa vùng sáng màu hổ phách để nắm chắc cơ duyên vượt kiếp thành công tuyệt đối!
               </p>
             </div>
@@ -248,6 +259,6 @@ export default function BreakthroughGame({
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -25,6 +25,7 @@ export interface InventoryProps {
   onOpenAlchemy?: () => void;
   onNavigateToForge?: (target: "CRAFTING" | "ENHANCE" | "REFORGE") => void;
   onCraftQuickPill?: (recipe: "HOI_HUYET" | "TU_KHI" | "TAY_TUY", costGold: number, costStones: number) => boolean;
+  onReceiveCraftedItem?: (item: Item) => boolean;
   onAddMessage?: (msg: string) => void;
   onClose?: () => void;
 }

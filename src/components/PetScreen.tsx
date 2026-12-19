@@ -5,6 +5,7 @@ import { getPetSynergy } from "../utils/petSynergy";
 import { soundEffects } from "../utils/SoundEffects";
 import { Sparkles, Heart, Shield, Sword, Zap, Navigation, Award, ChevronRight, Utensils, Bell, Info } from "lucide-react";
 import { PetExpeditionScreen } from "./PetExpeditionScreen";
+import { Modal } from "./ui/Modal";
 
 interface PetScreenProps {
   onClose?: () => void;
@@ -77,12 +78,12 @@ function PetSynergyDisplay({
           </div>
           <div>
             <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Cộng Hưởng Ngũ Hành Linh Căn</h4>
-            <p className="text-[10px] text-slate-400">Linh Thú {pet.element} ⚡ Linh Căn {playerElement}</p>
+            <p className="text-caption text-slate-400">Linh Thú {pet.element} ⚡ Linh Căn {playerElement}</p>
           </div>
         </div>
 
         <span
-          className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shadow-sm ${
+          className={`text-caption font-bold px-2.5 py-1 rounded-full border shadow-sm ${
             isSame
               ? "animate-pet-synergy-same border-amber-400/80 text-amber-300 bg-amber-500/10"
               : isGenerating
@@ -98,7 +99,7 @@ function PetSynergyDisplay({
       <div className="grid grid-cols-2 gap-2.5">
         {statBars.map((st, idx) => (
           <div key={idx} className="bg-slate-900/80 p-2 rounded-lg border border-slate-800 space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-mono">
+            <div className="flex items-center justify-between text-caption font-mono">
               <span className="flex items-center gap-1 text-slate-300 font-semibold">
                 {st.icon} {st.label}
               </span>
@@ -114,7 +115,7 @@ function PetSynergyDisplay({
         ))}
       </div>
 
-      <p className="text-[10px] text-slate-400 leading-relaxed italic border-t border-slate-800/60 pt-2">
+      <p className="text-caption text-slate-400 leading-relaxed italic border-t border-slate-800/60 pt-2">
         💡 {synergy.description}
       </p>
     </div>
@@ -134,17 +135,17 @@ function SynergyPreviewTooltip({
   return (
     <div className="mt-1 w-full bg-slate-900/95 border border-amber-500/40 rounded-lg p-2.5 shadow-lg space-y-1.5 animate-fade-in pointer-events-none">
       <div className="flex items-center justify-between border-b border-slate-800 pb-1">
-        <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+        <span className="text-caption font-bold text-amber-300 flex items-center gap-1">
           <Sparkles className="w-3 h-3 text-amber-400" /> Dự Kiến Cộng Hưởng
         </span>
         <span
-          className="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold border"
+          className="text-caption px-1.5 py-0.5 rounded font-mono font-bold border"
           style={{ color: synergy.synergyColor, backgroundColor: `${synergy.synergyColor}18`, borderColor: synergy.synergyColor }}
         >
           {synergy.synergyName}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] font-mono tabular-nums">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-caption font-mono tabular-nums">
         <div className="flex justify-between text-slate-300">
           <span>ATK:</span>
           <span className="text-amber-300 font-bold">+{Math.round(synergy.bonusAtkPct * 100)}%</span>
@@ -162,7 +163,7 @@ function SynergyPreviewTooltip({
           <span className="text-purple-300 font-bold">+{Math.round(synergy.bonusCritPct * 100)}%</span>
         </div>
       </div>
-      <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-800 flex items-center justify-between font-mono">
+      <div className="text-caption text-slate-400 pt-1 border-t border-slate-800 flex items-center justify-between font-mono">
         <span>Linh Thú ({pet.element})</span>
         <span className="text-amber-400 font-bold">➔</span>
         <span>Linh Căn ({playerElement})</span>
@@ -390,8 +391,8 @@ export default function PetScreen({
               <button onClick={() => setNotificationToast(null)} className="text-slate-400 hover:text-slate-200 text-xs font-bold cursor-pointer">✕</button>
             </div>
             <div className="text-xs font-semibold text-slate-100">{notificationToast.title}</div>
-            <div className="text-[11px] text-slate-300 leading-snug">{notificationToast.message}</div>
-            <div className="text-[10px] text-amber-400 font-mono font-bold pt-1 border-t border-slate-800/80">{notificationToast.stats}</div>
+            <div className="text-caption text-slate-300 leading-snug">{notificationToast.message}</div>
+            <div className="text-caption text-amber-400 font-mono font-bold pt-1 border-t border-slate-800/80">{notificationToast.stats}</div>
           </div>
         </div>
       )}
@@ -415,7 +416,7 @@ export default function PetScreen({
         {/* Quick Mounted Indicator & Ride Button */}
         <div className="flex items-center gap-3 bg-slate-900 p-2 rounded-xl border border-slate-800">
           <div className="text-xs font-mono">
-            <div className="text-slate-400 text-xxs">Thú Cưỡi Hiện Tại</div>
+            <div className="text-slate-400 text-caption">Thú Cưỡi Hiện Tại</div>
             <div className="text-amber-300 font-bold flex items-center gap-1">
               <span>{activeMount ? activeMount.icon : "🚫"}</span>
               <span>{activeMount ? activeMount.name : "Chưa cưỡi"}</span>
@@ -497,7 +498,7 @@ export default function PetScreen({
                 </div>
 
                 <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between">
-                  <span className="text-xxs text-slate-400 font-mono">
+                  <span className="text-caption text-slate-400 font-mono">
                     {m.isFlying ? "🚀 Bay Cực Nhanh" : "🐎 Chạy Trên Đất"}
                   </span>
 
@@ -560,7 +561,7 @@ export default function PetScreen({
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-slate-100">{pet.name}</span>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold ${
+                          <span className={`text-caption px-1.5 py-0.5 rounded font-mono font-bold ${
                             isMasteryEvolved ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-emerald-400"
                           }`}>
                             GĐ {pet.evolutionStage}
@@ -573,7 +574,7 @@ export default function PetScreen({
                     </div>
 
                     {isActivePet && (
-                      <span className="text-xxs px-2 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold shrink-0">
+                      <span className="text-caption px-2 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold shrink-0">
                         Đang Trợ Chiến
                       </span>
                     )}
@@ -581,7 +582,7 @@ export default function PetScreen({
 
                   {/* Evolution Stage Mini Progress Bar in List Card */}
                   <div className="w-full bg-slate-950/90 p-2 rounded-lg border border-slate-800/80 space-y-1">
-                    <div className="flex justify-between items-center text-[10px] font-mono">
+                    <div className="flex justify-between items-center text-caption font-mono">
                       <span className="text-amber-400 font-semibold flex items-center gap-1">
                         <Award className="w-3 h-3 text-amber-400" /> Tiến Hóa GĐ {pet.evolutionStage}
                       </span>
@@ -646,18 +647,18 @@ export default function PetScreen({
                               🔮 DỰ PHÓNG CỘNG HƯỞNG KHI THAY THẾ LINH THÚ [{hoveredPet.name}]
                             </span>
                           </div>
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 font-bold text-caption">
                             {proj.synergyName} (x{proj.synergyMultiplier.toFixed(2)})
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-caption">
                           <div className="bg-slate-900/90 p-1.5 rounded-lg border border-slate-800 flex flex-col gap-0.5">
-                            <span className="text-slate-400 text-[10px]">⚔️ Tấn Công:</span>
+                            <span className="text-slate-400 text-caption">⚔️ Tấn Công:</span>
                             <div className="flex items-center justify-between font-bold">
                               <span className="text-emerald-400">+{(proj.bonusAtkPct * 100).toFixed(0)}%</span>
                               {atkDiff !== 0 && (
-                                <span className={`text-[10px] ${atkDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
+                                <span className={`text-caption ${atkDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
                                   {atkDiff > 0 ? `▲+${(atkDiff * 100).toFixed(0)}%` : `▼${(atkDiff * 100).toFixed(0)}%`}
                                 </span>
                               )}
@@ -665,11 +666,11 @@ export default function PetScreen({
                           </div>
 
                           <div className="bg-slate-900/90 p-1.5 rounded-lg border border-slate-800 flex flex-col gap-0.5">
-                            <span className="text-slate-400 text-[10px]">🛡️ Phòng Thủ:</span>
+                            <span className="text-slate-400 text-caption">🛡️ Phòng Thủ:</span>
                             <div className="flex items-center justify-between font-bold">
                               <span className="text-cyan-400">+{(proj.bonusDefPct * 100).toFixed(0)}%</span>
                               {defDiff !== 0 && (
-                                <span className={`text-[10px] ${defDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
+                                <span className={`text-caption ${defDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
                                   {defDiff > 0 ? `▲+${(defDiff * 100).toFixed(0)}%` : `▼${(defDiff * 100).toFixed(0)}%`}
                                 </span>
                               )}
@@ -677,11 +678,11 @@ export default function PetScreen({
                           </div>
 
                           <div className="bg-slate-900/90 p-1.5 rounded-lg border border-slate-800 flex flex-col gap-0.5">
-                            <span className="text-slate-400 text-[10px]">❤️ Sinh Lực:</span>
+                            <span className="text-slate-400 text-caption">❤️ Sinh Lực:</span>
                             <div className="flex items-center justify-between font-bold">
                               <span className="text-rose-400">+{(proj.bonusHpPct * 100).toFixed(0)}%</span>
                               {hpDiff !== 0 && (
-                                <span className={`text-[10px] ${hpDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
+                                <span className={`text-caption ${hpDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
                                   {hpDiff > 0 ? `▲+${(hpDiff * 100).toFixed(0)}%` : `▼${(hpDiff * 100).toFixed(0)}%`}
                                 </span>
                               )}
@@ -689,11 +690,11 @@ export default function PetScreen({
                           </div>
 
                           <div className="bg-slate-900/90 p-1.5 rounded-lg border border-slate-800 flex flex-col gap-0.5">
-                            <span className="text-slate-400 text-[10px]">⚡ Bạo Kích:</span>
+                            <span className="text-slate-400 text-caption">⚡ Bạo Kích:</span>
                             <div className="flex items-center justify-between font-bold">
                               <span className="text-purple-400">+{(proj.bonusCritPct * 100).toFixed(0)}%</span>
                               {critDiff !== 0 && (
-                                <span className={`text-[10px] ${critDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
+                                <span className={`text-caption ${critDiff > 0 ? "text-emerald-300" : "text-rose-400"}`}>
                                   {critDiff > 0 ? `▲+${(critDiff * 100).toFixed(0)}%` : `▼${(critDiff * 100).toFixed(0)}%`}
                                 </span>
                               )}
@@ -711,7 +712,7 @@ export default function PetScreen({
                       {isMasteryEvolved && (
                         <div
                           onClick={triggerManualExplosion}
-                          className="badge-legendary-evolved border border-amber-400/90 text-amber-300 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-amber-500/25 shadow-lg shadow-amber-500/20 px-3 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 uppercase tracking-wider cursor-pointer hover:scale-105 transition"
+                          className="badge-legendary-evolved border border-amber-400/90 text-amber-300 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-amber-500/25 shadow-lg shadow-amber-500/20 px-3 py-0.5 rounded-full text-caption font-extrabold flex items-center gap-1 uppercase tracking-wider cursor-pointer hover:scale-105 transition"
                           title="Click để kích hoạt hiệu ứng Nổ Năng Lượng Thần Thoại!"
                         >
                           <Sparkles className="w-3 h-3 text-amber-300 animate-spin" />
@@ -725,7 +726,7 @@ export default function PetScreen({
                           setShowDetailedSynergy(!showDetailedSynergy);
                           soundEffects.playClick();
                         }}
-                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/90 border shadow-md text-[10px] font-mono font-bold cursor-pointer transition ${
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/90 border shadow-md text-caption font-mono font-bold cursor-pointer transition ${
                           isHoveredInactivePet
                             ? "border-emerald-400 bg-emerald-500/20 text-emerald-300 ring-2 ring-emerald-400/80 animate-pulse"
                             : "border-amber-500/50 text-amber-300 hover:bg-amber-500/10"
@@ -766,7 +767,7 @@ export default function PetScreen({
                         </div>
 
                         {isMasteryEvolved && (
-                          <span className="absolute -top-2 -right-2 bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black text-[9px] px-1.5 py-0.5 rounded-full shadow-md animate-pulse">
+                          <span className="absolute -top-2 -right-2 bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black text-caption px-1.5 py-0.5 rounded-full shadow-md animate-pulse">
                             MAX EVO
                           </span>
                         )}
@@ -777,11 +778,11 @@ export default function PetScreen({
                             <span className="flex items-center gap-1">
                               <Zap className="w-3.5 h-3.5 text-amber-400" /> TỔNG QUAN CỘNG HƯỞNG
                             </span>
-                            <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                            <span className="text-caption text-emerald-400 font-mono font-bold">
                               {petSynergy.synergyName}
                             </span>
                           </div>
-                          <div className="space-y-1 font-mono text-[10.5px]">
+                          <div className="space-y-1 font-mono text-caption">
                             <p className="text-slate-300 flex justify-between">
                               <span>Bội số Ngũ Hành:</span>
                               <strong className="text-amber-300">x{petSynergy.synergyMultiplier.toFixed(2)}</strong>
@@ -811,7 +812,7 @@ export default function PetScreen({
                               </p>
                             )}
                           </div>
-                          <p className="text-[9px] text-amber-300/80 italic mt-2 text-center border-t border-slate-800/80 pt-1">
+                          <p className="text-caption text-amber-300/80 italic mt-2 text-center border-t border-slate-800/80 pt-1">
                             💡 Click vào Linh Thú để xem bảng chi tiết!
                           </p>
                         </div>
@@ -819,7 +820,7 @@ export default function PetScreen({
 
                       {/* Small Training Stamina Progress Bar below pet image */}
                       <div className="w-32 space-y-1 text-center mt-1">
-                        <div className="flex justify-between items-center text-[9.5px] font-mono text-amber-300 font-bold px-0.5">
+                        <div className="flex justify-between items-center text-caption font-mono text-amber-300 font-bold px-0.5">
                           <span className="flex items-center gap-0.5">
                             ⚡ Thể Lực:
                           </span>
@@ -831,7 +832,7 @@ export default function PetScreen({
                             style={{ width: `${staminaVal}%` }}
                           />
                         </div>
-                        <p className="text-[8.5px] text-slate-400 font-mono italic">Tự động hồi thể lực...</p>
+                        <p className="text-caption text-slate-400 font-mono italic">Tự động hồi thể lực...</p>
                       </div>
                     </div>
 
@@ -876,19 +877,19 @@ export default function PetScreen({
 
                       <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                         <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 flex flex-col gap-1">
-                          <span className="text-slate-400 text-[10px]">Loại Cộng Hưởng:</span>
+                          <span className="text-slate-400 text-caption">Loại Cộng Hưởng:</span>
                           <span className="text-amber-300 font-bold">{petSynergy.synergyName}</span>
                         </div>
                         <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 flex flex-col gap-1">
-                          <span className="text-slate-400 text-[10px]">Bội Số Gia Tăng:</span>
+                          <span className="text-slate-400 text-caption">Bội Số Gia Tăng:</span>
                           <span className="text-emerald-400 font-bold">x{petSynergy.synergyMultiplier.toFixed(2)} ({petSynergy.synergyMultiplier * 100}%)</span>
                         </div>
                       </div>
 
                       <div className="space-y-2 pt-1">
-                        <div className="text-[11px] font-bold text-amber-200/90 font-serif flex items-center justify-between">
+                        <div className="text-caption font-bold text-amber-200/90 font-serif flex items-center justify-between">
                           <span>TỔNG CHỈ SỐ GIA TĂNG THỰC TẾ</span>
-                          <span className="text-[10px] text-slate-400 font-mono">({activeSynergiesCount} Hiệu Ứng Active)</span>
+                          <span className="text-caption text-slate-400 font-mono">({activeSynergiesCount} Hiệu Ứng Active)</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                           <div className="bg-slate-950 p-2 rounded border border-slate-800 flex justify-between">
@@ -910,7 +911,7 @@ export default function PetScreen({
                         </div>
                       </div>
 
-                      <p className="text-[11px] text-slate-300 font-sans leading-relaxed bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 italic">
+                      <p className="text-caption text-slate-300 font-sans leading-relaxed bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 italic">
                         {petSynergy.description}
                       </p>
                     </div>
@@ -926,14 +927,14 @@ export default function PetScreen({
                         <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
                         <span>Xem Trước Tiến Hóa Giai Đoạn {selectedPet.evolutionStage < 3 ? selectedPet.evolutionStage + 1 : 3}</span>
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50 font-bold">
+                      <span className="text-caption font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50 font-bold">
                         {selectedPet.evolutionStage < 3 ? `Yêu Cầu Cấp ${evoProg.target}` : "ĐÃ ĐẠT CỰC ĐẠI"}
                       </span>
                     </div>
 
                     {selectedPet.evolutionStage < 3 ? (
                       <div className="space-y-2">
-                        <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                        <div className="grid grid-cols-2 gap-2 text-caption font-mono">
                           <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800/80 flex justify-between items-center">
                             <span className="text-slate-400">⚔️ Tấn Công:</span>
                             <span className="text-emerald-400 font-bold">+30% ATK</span>
@@ -951,7 +952,7 @@ export default function PetScreen({
                             <span className="text-purple-400 font-bold">+10% CRIT</span>
                           </div>
                         </div>
-                        <div className="text-[10px] font-mono text-amber-200/90 bg-amber-500/10 p-2 rounded-lg border border-amber-500/20 flex items-center justify-between">
+                        <div className="text-caption font-mono text-amber-200/90 bg-amber-500/10 p-2 rounded-lg border border-amber-500/20 flex items-center justify-between">
                           <span>✨ Phẩm chất viền: <strong className="text-amber-300">{getPetRarityBorderColor(selectedPet.evolutionStage + 1).rarityName}</strong></span>
                           <span className="text-emerald-400 font-bold">Hào Quang Thần Thoại ⚡</span>
                         </div>
@@ -979,7 +980,7 @@ export default function PetScreen({
                         </span>
                         <div className="flex items-center gap-2">
                           {isEvolving && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50 animate-pulse">
+                            <span className="text-caption font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50 animate-pulse">
                               ✨ Hấp Thu Linh Khí...
                             </span>
                           )}
@@ -992,7 +993,7 @@ export default function PetScreen({
                           style={{ width: `${evoProg.pct}%` }}
                         ></div>
                       </div>
-                      <div className="flex justify-between text-[10px] font-mono text-slate-400 pt-0.5 relative z-10">
+                      <div className="flex justify-between text-caption font-mono text-slate-400 pt-0.5 relative z-10">
                         <span>Cấp Hiện Tại: {selectedPet.level}</span>
                         <span>Mục Tiêu: Cấp {evoProg.target}</span>
                       </div>
@@ -1037,7 +1038,7 @@ export default function PetScreen({
                         <span className="text-2xl">{sk.icon}</span>
                         <div className="flex-1">
                           <div className="text-xs font-bold text-amber-300">{sk.name}</div>
-                          <div className="text-xxs text-slate-400 leading-snug">{sk.description}</div>
+                          <div className="text-caption text-slate-400 leading-snug">{sk.description}</div>
                         </div>
                       </div>
                     ))}
@@ -1054,21 +1055,21 @@ export default function PetScreen({
                         className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 py-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5"
                       >
                         <span>🌾 Thức Ăn Thường</span>
-                        <span className="text-xxs text-slate-400 font-mono">+20 EXP</span>
+                        <span className="text-caption text-slate-400 font-mono">+20 EXP</span>
                       </button>
                       <button
                         onClick={() => handleFeed("RARE")}
                         className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 py-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5"
                       >
                         <span>🌿 Cỏ Linh Dược</span>
-                        <span className="text-xxs text-amber-400 font-mono">+50 EXP</span>
+                        <span className="text-caption text-amber-400 font-mono">+50 EXP</span>
                       </button>
                       <button
                         onClick={() => handleFeed("EPIC")}
                         className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 py-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5"
                       >
                         <span>🍖 Thịt Yêu Vương</span>
-                        <span className="text-xxs text-emerald-400 font-mono">+120 EXP</span>
+                        <span className="text-caption text-emerald-400 font-mono">+120 EXP</span>
                       </button>
                     </div>
                   </div>
@@ -1100,42 +1101,45 @@ export default function PetScreen({
       )}
 
       {/* Rank Up Transition Overlay Banner Modal */}
-      {rankUpTransition && rankUpTransition.active && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-slate-900 border-2 border-amber-400/90 rounded-2xl p-6 max-w-md w-full shadow-2xl animate-rank-up-glow flex flex-col items-center text-center gap-4 relative overflow-hidden">
+      <Modal
+        isOpen={Boolean(rankUpTransition && rankUpTransition.active)}
+        onClose={() => setRankUpTransition(null)}
+        size="md"
+        panelClassName="border-2 border-amber-400/90 rounded-2xl"
+        title={rankUpTransition ? `Tiến Hóa: ${rankUpTransition.petName}` : undefined}
+      >
+        {rankUpTransition && (
+          <div className="p-6 flex flex-col items-center text-center gap-4 relative overflow-hidden">
             {/* Background glowing light sweep */}
             <div className="absolute inset-0 bg-gradient-to-b from-amber-500/10 via-purple-500/10 to-transparent pointer-events-none" />
 
-            {/* Rank Up Title */}
-            <div className="flex items-center gap-2 text-amber-300 font-serif font-black text-xl tracking-wider uppercase animate-bounce">
-              <Sparkles className="w-6 h-6 text-amber-400 animate-spin" />
-              <span>THĂNG HẠNG TIẾN HÓA LINH THÚ!</span>
-              <Sparkles className="w-6 h-6 text-amber-400 animate-spin" />
+            <div className="flex items-center gap-2 text-amber-300 font-serif font-black text-title tracking-wider uppercase">
+              <Sparkles className="w-5 h-5 text-amber-400" />
+              <span>Thăng Hạng Tiến Hóa Linh Thú</span>
+              <Sparkles className="w-5 h-5 text-amber-400" />
             </div>
 
-            {/* Pet Icon with glowing aura */}
-            <div className="relative text-6xl bg-slate-950 p-4 rounded-3xl border-2 border-amber-400 shadow-2xl animate-pulse my-2">
+            <div className="relative text-6xl bg-slate-950 p-4 rounded-3xl border-2 border-amber-400 shadow-2xl my-2">
               <span>{rankUpTransition.petIcon}</span>
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-lg font-serif font-bold text-slate-100">{rankUpTransition.petName}</h3>
+              <div className="text-title font-serif font-bold text-slate-100">{rankUpTransition.petName}</div>
               <p className="text-xs text-amber-300 font-mono font-bold">
-                Độ đột phá thăng hạng: Giai Đoạn {rankUpTransition.oldStage} ➔ <span className="text-emerald-400 text-sm">Giai Đoạn {rankUpTransition.newStage}</span>
+                Giai Đoạn {rankUpTransition.oldStage} ➔ <span className="text-emerald-400 text-sm">Giai Đoạn {rankUpTransition.newStage}</span>
               </p>
             </div>
 
-            {/* Rarity Border Upgrade Badge Transition */}
             <div className="w-full bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs font-mono">
               <div className="flex flex-col items-center gap-1">
-                <span className="text-[10px] text-slate-400">Phẩm Chất Cũ</span>
+                <span className="text-caption text-slate-400">Phẩm Chất Cũ</span>
                 <span className="px-2.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-bold">
                   {rankUpTransition.oldRarityName}
                 </span>
               </div>
-              <span className="text-amber-400 font-bold text-lg animate-pulse">➔</span>
+              <span className="text-amber-400 font-bold text-lg">➔</span>
               <div className="flex flex-col items-center gap-1">
-                <span className="text-[10px] text-amber-300 font-bold">Phẩm Chất Mới</span>
+                <span className="text-caption text-amber-300 font-bold">Phẩm Chất Mới</span>
                 <span className="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/80 font-extrabold shadow-lg shadow-amber-500/20">
                   {rankUpTransition.newRarityName}
                 </span>
@@ -1143,18 +1147,18 @@ export default function PetScreen({
             </div>
 
             <p className="text-xs text-emerald-300 font-mono leading-relaxed bg-emerald-500/10 border border-emerald-500/30 p-2.5 rounded-xl">
-              ✨ Khung viền linh thú nâng cấp sang tông màu thần thoại! Mở khóa +30% Tấn Công, +25% Phòng Thủ, +20% Sinh Lực!
+              ✨ Mở khóa +30% Tấn Công, +25% Phòng Thủ, +20% Sinh Lực!
             </p>
 
             <button
               onClick={() => setRankUpTransition(null)}
-              className="mt-2 px-6 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-serif font-black text-xs uppercase shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 transition cursor-pointer"
+              className="mt-2 px-6 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-serif font-black text-xs uppercase shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 transition cursor-pointer"
             >
-              XÁC NHẬN BẤT ĐẦU KỶ NGUYÊN MỚI ⚡
+              Xác Nhận
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

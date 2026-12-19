@@ -5,11 +5,28 @@
 
 import { Item, EquipmentSlotType, Rarity, ElementType, PlayerStats, BossDefeatLog } from "../types";
 
+export const CURRENT_SAVE_SCHEMA_VERSION = 3;
+
+export function emitStorageEvent(
+  eventName: "tutien_storage_error" | "tutien_storage_corrupt",
+  detail: { key: string; reason: string }
+) {
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent(eventName, { detail }));
+    }
+  } catch {}
+}
+
 /**
  * Normalizes an Item object to guarantee direct flat stats (atk, def, hp, crit, level)
  * with reliable numeric types and fallback protection for legacy structures.
  */
-export function normalizeItem(raw: any, defaultSlot: EquipmentSlotType = EquipmentSlotType.VU_KHI): Item {
+export function normalizeItem(
+  raw: any,
+  defaultSlot: EquipmentSlotType = EquipmentSlotType.VU_KHI,
+  isLegacySchema: boolean = true
+): Item {
   if (!raw || typeof raw !== "object") {
     return {
       id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -39,8 +56,10 @@ export function normalizeItem(raw: any, defaultSlot: EquipmentSlotType = Equipme
   const def = Number.isFinite(Number(rawDef)) ? Math.max(0, Math.round(Number(rawDef))) : 0;
   const hp = Number.isFinite(Number(rawHp)) ? Math.max(0, Math.round(Number(rawHp))) : 0;
   const parsedCrit = Number.isFinite(Number(rawCrit)) ? Math.max(0, Number(rawCrit)) : 0;
-  // Auto-heal legacy items that accidentally stored crit as 1..100 integer percent instead of 0.01..1.0 decimal
-  const crit = parsedCrit > 1 && parsedCrit <= 100 ? Number((parsedCrit / 100).toFixed(4)) : parsedCrit;
+  // Convert legacy integer percent (1..100) only for unversioned/v1 saves; clamp v2+ cleanly
+  const crit = isLegacySchema && parsedCrit > 1 && parsedCrit <= 100
+    ? Number((parsedCrit / 100).toFixed(4))
+    : Math.min(1, parsedCrit);
   const level = Number.isFinite(Number(raw.level)) ? Math.max(0, Math.floor(Number(raw.level))) : 0;
 
   return {
@@ -125,12 +144,12 @@ export function normalizeItem(raw: any, defaultSlot: EquipmentSlotType = Equipme
 /**
  * Normalizes an array of items with data sanitation and guarantees unique IDs.
  */
-export function normalizeItemArray(items: any[] | undefined | null): Item[] {
+export function normalizeItemArray(items: any[] | undefined | null, isLegacySchema: boolean = true): Item[] {
   if (!Array.isArray(items)) return [];
   const seenIds = new Set<string>();
   return items
     .map((it, idx) => {
-      const normalized = normalizeItem(it);
+      const normalized = normalizeItem(it, EquipmentSlotType.VU_KHI, isLegacySchema);
       if (!normalized) return null;
       if (seenIds.has(normalized.id)) {
         normalized.id = `${normalized.id}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
@@ -149,39 +168,51 @@ export function sanitizePlayerStats(rawStats: any): PlayerStats {
     throw new Error("Invalid player stats object");
   }
 
+  const maxHp = Math.max(10, Math.round(Number(rawStats.maxHp) || 120));
+  const maxMp = Math.max(5, Math.round(Number(rawStats.maxMp) || 50));
+
   const sanitized: PlayerStats = {
     name: String(rawStats.name || "Vô Danh Tu Sĩ"),
     element: rawStats.element || ElementType.KIM,
     title: String(rawStats.title || "Tu Tiến Giả"),
-    level: Math.max(0, Number(rawStats.level) || 0),
-    exp: Math.max(0, Number(rawStats.exp) || 0),
-    maxExp: Math.max(10, Number(rawStats.maxExp) || 100),
-    hp: Math.max(0, Number(rawStats.hp) || 100),
-    maxHp: Math.max(10, Number(rawStats.maxHp) || 100),
-    mp: Math.max(0, Number(rawStats.mp) || 50),
-    maxMp: Math.max(5, Number(rawStats.maxMp) || 50),
-    gold: Math.max(0, Number(rawStats.gold) || 0),
-    stones: Math.max(0, Number(rawStats.stones) || 0),
-    herbs: Math.max(0, Number(rawStats.herbs) || 0),
-    elementPoints: rawStats.elementPoints || {
-      [ElementType.KIM]: 0,
-      [ElementType.MOC]: 0,
-      [ElementType.THUY]: 0,
-      [ElementType.HOA]: 0,
-      [ElementType.THO]: 0
-    },
+    level: Math.max(1, Math.floor(Number(rawStats.level) || 1)),
+    exp: Math.max(0, Math.round(Number(rawStats.exp) || 0)),
+    maxExp: Math.max(10, Math.round(Number(rawStats.maxExp) || 100)),
+    hp: Math.max(0, Math.min(maxHp, Math.round(Number(rawStats.hp) ?? maxHp))),
+    maxHp,
+    mp: Math.max(0, Math.min(maxMp, Math.round(Number(rawStats.mp) ?? maxMp))),
+    maxMp,
+    gold: Math.max(0, Math.round(Number(rawStats.gold) || 0)),
+    stones: Math.max(0, Math.round(Number(rawStats.stones) || 0)),
+    herbs: Math.max(0, Math.round(Number(rawStats.herbs) || 0)),
+    elementPoints:
+      rawStats.elementPoints && typeof rawStats.elementPoints === "object"
+        ? {
+            [ElementType.KIM]: Math.max(0, Number(rawStats.elementPoints.KIM) || 0),
+            [ElementType.MOC]: Math.max(0, Number(rawStats.elementPoints.MOC) || 0),
+            [ElementType.THUY]: Math.max(0, Number(rawStats.elementPoints.THUY) || 0),
+            [ElementType.HOA]: Math.max(0, Number(rawStats.elementPoints.HOA) || 0),
+            [ElementType.THO]: Math.max(0, Number(rawStats.elementPoints.THO) || 0),
+          }
+        : {
+            [ElementType.KIM]: 10,
+            [ElementType.MOC]: 10,
+            [ElementType.THUY]: 10,
+            [ElementType.HOA]: 10,
+            [ElementType.THO]: 10
+          },
     baseAtk: Math.max(1, Number(rawStats.baseAtk) || 15),
     baseDef: Math.max(0, Number(rawStats.baseDef) || 5),
-    baseCrit: Math.max(0, Number(rawStats.baseCrit) || 0.05),
-    unassignedPoints: Math.max(0, Number(rawStats.unassignedPoints) || 0),
+    baseCrit: Math.max(0, Math.min(1, Number(rawStats.baseCrit) || 0.05)),
+    unassignedPoints: Math.max(0, Math.floor(Number(rawStats.unassignedPoints) || 0)),
     congPhapLevels: {
-      atk: Math.max(0, Number(rawStats.congPhapLevels?.atk) || 0),
-      hp: Math.max(0, Number(rawStats.congPhapLevels?.hp) || 0),
-      def: Math.max(0, Number(rawStats.congPhapLevels?.def) || 0),
-      crit: Math.max(0, Number(rawStats.congPhapLevels?.crit) || 0)
+      atk: Math.max(0, Math.floor(Number(rawStats.congPhapLevels?.atk) || 0)),
+      hp: Math.max(0, Math.floor(Number(rawStats.congPhapLevels?.hp) || 0)),
+      def: Math.max(0, Math.floor(Number(rawStats.congPhapLevels?.def) || 0)),
+      crit: Math.max(0, Math.floor(Number(rawStats.congPhapLevels?.crit) || 0))
     },
     equippedPetId: rawStats.equippedPetId,
-    thanThucCapacity: Math.max(10, Number(rawStats.thanThucCapacity) || 100),
+    thanThucCapacity: Math.max(10, Math.round(Number(rawStats.thanThucCapacity) || 100)),
     unlockedActiveSkills: Array.isArray(rawStats.unlockedActiveSkills) ? rawStats.unlockedActiveSkills : [],
     equippedActiveSkillId: rawStats.equippedActiveSkillId,
     defeatedBossIds: Array.isArray(rawStats.defeatedBossIds) ? rawStats.defeatedBossIds : [],
@@ -210,16 +241,89 @@ export function sanitizePlayerStats(rawStats: any): PlayerStats {
 }
 
 /**
- * Storage safe wrapper to prevent QuotaExceededError and handle automatic data compaction.
+ * Versioned migration pipeline for the primary save payload (`tutien_arpg_save`).
+ * Upgrades legacy unversioned / v1 payloads cleanly to `CURRENT_SAVE_SCHEMA_VERSION`.
+ */
+export function migrateSavePayload(raw: any): any {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid save payload");
+  }
+  const sourceVersion = Number(raw.schemaVersion) || 1;
+  const isLegacySchema = sourceVersion < 2;
+
+  const migratedPlayerStats = raw.playerStats ? sanitizePlayerStats(raw.playerStats) : undefined;
+  const migratedInventory = Array.isArray(raw.inventory)
+    ? normalizeItemArray(raw.inventory, isLegacySchema).slice(0, 36)
+    : undefined;
+  const migratedEquipped = Array.isArray(raw.equippedItems)
+    ? normalizeItemArray(raw.equippedItems, isLegacySchema)
+    : undefined;
+
+  return {
+    ...raw,
+    schemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+    savedAt: Number(raw.savedAt) || Date.now(),
+    playerStats: migratedPlayerStats,
+    inventory: migratedInventory,
+    equippedItems: migratedEquipped,
+    quests: Array.isArray(raw.quests) ? raw.quests : undefined,
+    hpPillCount: Math.max(0, Math.floor(Number(raw.hpPillCount) || 0)),
+    mpPillCount: Math.max(0, Math.floor(Number(raw.mpPillCount) || 0)),
+    breakthroughPillCount: Math.max(0, Math.floor(Number(raw.breakthroughPillCount) || 0)),
+    demoVictory: Boolean(raw.demoVictory),
+    lastDailyClaim: Math.max(0, Number(raw.lastDailyClaim) || 0),
+    dailyStreak: Math.max(1, Math.min(7, Math.floor(Number(raw.dailyStreak) || 1))),
+    storyState: raw.storyState && typeof raw.storyState === "object" ? raw.storyState : undefined,
+  };
+}
+
+/**
+ * Compact oversized log arrays inside a save object without deleting player progression or presets.
+ */
+function compactSaveValueForQuota(value: any): any {
+  if (!value || typeof value !== "object") return value;
+  const cloned = { ...value };
+  if (cloned.playerStats && typeof cloned.playerStats === "object") {
+    cloned.playerStats = {
+      ...cloned.playerStats,
+      bossDefeatLogs: Array.isArray(cloned.playerStats.bossDefeatLogs)
+        ? cloned.playerStats.bossDefeatLogs.slice(0, 10)
+        : [],
+    };
+  }
+  return cloned;
+}
+
+/**
+ * Storage safe wrapper with corrupt-save quarantine, dual-slot fallback, and explicit failure notification.
  */
 export const SafeStorage = {
   getItem<T>(key: string, fallback: T): T {
+    let raw: string | null = null;
     try {
-      const raw = localStorage.getItem(key);
+      raw = localStorage.getItem(key);
       if (!raw) return fallback;
       return JSON.parse(raw) as T;
     } catch (e) {
       console.warn(`[SafeStorage] Failed to read key: ${key}`, e);
+      // Preserve corrupted raw string for recovery instead of silently wiping
+      if (raw !== null) {
+        try {
+          localStorage.setItem(`${key}_corrupt_backup`, raw);
+        } catch {}
+      }
+      // Attempt dual-slot mirror recovery for primary save
+      if (key === "tutien_arpg_save") {
+        try {
+          const mirrorRaw = localStorage.getItem("tutien_arpg_save_mirror");
+          if (mirrorRaw) {
+            const parsedMirror = JSON.parse(mirrorRaw) as T;
+            emitStorageEvent("tutien_storage_corrupt", { key, reason: "RECOVERED_FROM_MIRROR" });
+            return parsedMirror;
+          }
+        } catch {}
+      }
+      emitStorageEvent("tutien_storage_corrupt", { key, reason: "CORRUPT_JSON" });
       return fallback;
     }
   },
@@ -228,19 +332,27 @@ export const SafeStorage = {
     try {
       const str = JSON.stringify(value);
       localStorage.setItem(key, str);
+      if (key === "tutien_arpg_save") {
+        try {
+          localStorage.setItem("tutien_arpg_save_mirror", str);
+        } catch {
+          // Best-effort mirror; do not fail primary write if mirror hits quota
+        }
+      }
       return true;
     } catch (e) {
-      console.error(`[SafeStorage] Storage Quota Exceeded or error writing key: ${key}. Attempting emergency cleanup...`, e);
+      console.error(`[SafeStorage] Storage Quota Exceeded or error writing key: ${key}. Compressing logs safely...`, e);
       try {
-        // Emergency cleanup: clear non-critical caches & large temporary logs
-        localStorage.removeItem("tutien_quick_sets_v2");
-        localStorage.removeItem("tutien_boss_journal_records");
-        // Retry with compacted value
-        const compactedStr = JSON.stringify(value);
+        // Non-destructive compaction: remove mirror/corrupt scratch first & trim transient logs
+        localStorage.removeItem("tutien_arpg_save_mirror");
+        localStorage.removeItem(`${key}_corrupt_backup`);
+        const compacted = compactSaveValueForQuota(value);
+        const compactedStr = JSON.stringify(compacted);
         localStorage.setItem(key, compactedStr);
         return true;
       } catch (retryError) {
-        console.error(`[SafeStorage] Emergency save failed for key: ${key}`, retryError);
+        console.error(`[SafeStorage] Save failed for key: ${key}`, retryError);
+        emitStorageEvent("tutien_storage_error", { key, reason: "QUOTA_EXCEEDED" });
         return false;
       }
     }
@@ -249,6 +361,9 @@ export const SafeStorage = {
   removeItem(key: string): void {
     try {
       localStorage.removeItem(key);
+      if (key === "tutien_arpg_save") {
+        localStorage.removeItem("tutien_arpg_save_mirror");
+      }
     } catch (e) {
       console.warn(`[SafeStorage] Failed to remove key: ${key}`, e);
     }

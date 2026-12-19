@@ -23,6 +23,7 @@ import {
   X
 } from "lucide-react";
 import { PlayerStats, ElementType, Item } from "../types";
+import { Modal } from "./ui/Modal";
 import { soundEffects } from "../utils/SoundEffects";
 import {
   arenaManager,
@@ -168,13 +169,13 @@ export default function ArenaScreen({
   const getDifficultyBadge = (diff: string) => {
     switch (diff) {
       case "EASY":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Dễ (Hạ Đẳng)</span>;
+        return <span className="px-2 py-0.5 rounded text-caption font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Dễ (Hạ Đẳng)</span>;
       case "NORMAL":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40">Trung Bình</span>;
+        return <span className="px-2 py-0.5 rounded text-caption font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40">Trung Bình</span>;
       case "HARD":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Khó (Cao Thủ)</span>;
+        return <span className="px-2 py-0.5 rounded text-caption font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Khó (Cao Thủ)</span>;
       case "NIGHTMARE":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">Cực Khó (Tông Sư)</span>;
+        return <span className="px-2 py-0.5 rounded text-caption font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">Cực Khó (Tông Sư)</span>;
       default:
         return null;
     }
@@ -190,7 +191,7 @@ export default function ArenaScreen({
     };
     const info = map[element] || map[ElementType.KIM];
     return (
-      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border flex items-center gap-1 ${info.color}`}>
+      <span className={`px-2 py-0.5 rounded text-caption font-mono font-bold border flex items-center gap-1 ${info.color}`}>
         <span>{info.icon}</span>
         <span>{info.name}</span>
       </span>
@@ -229,7 +230,7 @@ export default function ArenaScreen({
             <div className="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2">
               <span className="text-lg">🎟️</span>
               <div>
-                <div className="text-[10px] text-slate-400 font-mono">Lệnh Khiêu Chiến:</div>
+                <div className="text-caption text-slate-400 font-mono">Lệnh Khiêu Chiến:</div>
                 <div className="text-xs font-mono font-bold text-rose-400">
                   {arenaState.dailyTickets} / {arenaState.maxTickets} lượt
                 </div>
@@ -240,7 +241,7 @@ export default function ArenaScreen({
             <div className="px-3 py-2 rounded-xl bg-slate-950/80 border border-amber-500/30 flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-400" />
               <div>
-                <div className="text-[10px] text-slate-400 font-mono">Điểm Lôi Đài:</div>
+                <div className="text-caption text-slate-400 font-mono">Điểm Lôi Đài:</div>
                 <div className="text-xs font-mono font-bold text-amber-300">
                   {arenaState.arenaPoints} điểm
                 </div>
@@ -251,7 +252,7 @@ export default function ArenaScreen({
             <div className="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2">
               <Flame className="w-4 h-4 text-orange-400" />
               <div>
-                <div className="text-[10px] text-slate-400 font-mono">Chiến Tích:</div>
+                <div className="text-caption text-slate-400 font-mono">Chiến Tích:</div>
                 <div className="text-xs font-mono font-bold text-slate-200">
                   <span className="text-emerald-400">{arenaState.totalWins} Thắng</span> /{" "}
                   <span className="text-rose-400">{arenaState.totalLosses} Bại</span>
@@ -269,7 +270,7 @@ export default function ArenaScreen({
               <span>Tiến Độ Rương Thưởng Hôm Nay:</span>
               <strong className="text-amber-300">{arenaState.dailyWins}/5 Chiến Thắng</strong>
             </span>
-            <span className="text-slate-400 text-[11px]">Làm mới hàng ngày lúc 00:00</span>
+            <span className="text-slate-400 text-caption">Làm mới hàng ngày lúc 00:00</span>
           </div>
 
           {/* Visual Progress Bar with Milestone Checkpoints */}
@@ -301,7 +302,7 @@ export default function ArenaScreen({
                       <div className="text-xs font-serif font-bold text-amber-200 truncate">
                         {chest.name}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-400 truncate">
+                      <div className="text-caption font-mono text-slate-400 truncate">
                         Cần {chest.winsRequired} Thắng • +{chest.gold} Vàng, +{chest.stones} Đá
                         {chest.breakthroughPills > 0 ? `, +${chest.breakthroughPills} Đan` : ""}
                       </div>
@@ -309,19 +310,19 @@ export default function ArenaScreen({
                   </div>
 
                   {chest.claimed ? (
-                    <span className="px-2 py-1 rounded bg-slate-800 text-slate-400 text-[10px] font-mono font-bold shrink-0 flex items-center gap-1">
+                    <span className="px-2 py-1 rounded bg-slate-800 text-slate-400 text-caption font-mono font-bold shrink-0 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                       Đã Nhận
                     </span>
                   ) : canClaim ? (
                     <button
                       onClick={() => handleClaimChest(chest.id)}
-                      className="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-serif font-bold text-[11px] shrink-0 shadow-md transition cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-serif font-bold text-caption shrink-0 shadow-md transition cursor-pointer"
                     >
                       Mở Rương
                     </button>
                   ) : (
-                    <span className="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-500 text-[10px] font-mono shrink-0">
+                    <span className="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-500 text-caption font-mono shrink-0">
                       {arenaState.dailyWins}/{chest.winsRequired}
                     </span>
                   )}
@@ -372,35 +373,35 @@ export default function ArenaScreen({
                       <h4 className="text-sm font-serif font-bold text-amber-200 truncate">
                         {opp.name}
                       </h4>
-                      <div className="text-[11px] font-mono text-emerald-400 font-bold">
+                      <div className="text-caption font-mono text-emerald-400 font-bold">
                         {opp.realmName}
                       </div>
-                      <div className="text-[10px] text-slate-400 italic truncate mt-0.5">
+                      <div className="text-caption text-slate-400 italic truncate mt-0.5">
                         "{opp.motto}"
                       </div>
                     </div>
                   </div>
 
                   {/* Opponent Attributes Grid */}
-                  <div className="grid grid-cols-3 gap-2 mt-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-[11px] font-mono">
+                  <div className="grid grid-cols-3 gap-2 mt-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-caption font-mono">
                     <div>
-                      <span className="text-slate-500 text-[10px] block">Lực Chiến:</span>
+                      <span className="text-slate-500 text-caption block">Lực Chiến:</span>
                       <strong className="text-amber-300 font-bold">
                         {opp.combatPower.toLocaleString()}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 text-[10px] block">Tấn Công:</span>
+                      <span className="text-slate-500 text-caption block">Tấn Công:</span>
                       <strong className="text-rose-300">{opp.atk}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 text-[10px] block">Sinh Lực:</span>
+                      <span className="text-slate-500 text-caption block">Sinh Lực:</span>
                       <strong className="text-emerald-300">{opp.hp}</strong>
                     </div>
                   </div>
 
                   {/* Signature Skill */}
-                  <div className="mt-2 text-[10.5px] text-slate-300 font-serif flex items-center gap-1">
+                  <div className="mt-2 text-caption text-slate-300 font-serif flex items-center gap-1">
                     <span className="text-amber-400">⚡ Tuyệt Kỹ:</span>
                     <span className="font-bold text-amber-200">{opp.signatureSkill}</span>
                   </div>
@@ -408,7 +409,7 @@ export default function ArenaScreen({
 
                 {/* Bottom Rewards & Challenge Action */}
                 <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
-                  <div className="text-[10.5px] font-mono text-slate-400">
+                  <div className="text-caption font-mono text-slate-400">
                     Thưởng: <span className="text-amber-300 font-bold">+{opp.goldReward}V</span> |{" "}
                     <span className="text-sky-300">+{opp.stonesReward} Đá</span> |{" "}
                     <span className="text-purple-300">+{opp.ratingReward} Điểm</span>
@@ -434,28 +435,24 @@ export default function ArenaScreen({
       </div>
 
       {/* Arena Battle Modal */}
-      {isBattling && activeOpponent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-rose-500/50 shadow-2xl p-5 sm:p-6">
+      <Modal
+        isOpen={Boolean(isBattling && activeOpponent)}
+        onClose={battleResult ? () => setIsBattling(false) : undefined}
+        hideCloseButton={!battleResult}
+        closeOnBackdrop={Boolean(battleResult)}
+        closeOnEscape={Boolean(battleResult)}
+        size="lg"
+        panelClassName="border border-rose-500/50 rounded-2xl"
+        title={
+          <span className="flex items-center gap-2 text-title font-serif font-bold text-amber-200">
+            <Swords className="w-5 h-5 text-rose-400 shrink-0" />
+            Lôi Đài Quyết Chiến
+          </span>
+        }
+      >
+        {activeOpponent && (
+          <div className="relative p-5 sm:p-6">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-rose-500" />
-
-            {/* Duel Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-              <div className="flex items-center gap-2">
-                <Swords className="w-5 h-5 text-rose-400" />
-                <h3 className="text-base font-serif font-bold text-amber-200">
-                  LÔI ĐÀI QUYẾT CHIẾN
-                </h3>
-              </div>
-              {battleResult && (
-                <button
-                  onClick={() => setIsBattling(false)}
-                  className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-            </div>
 
             {/* Fighters VS Display */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 items-center mb-5">
@@ -465,7 +462,7 @@ export default function ArenaScreen({
                 <div className="text-xs font-serif font-bold text-emerald-300 truncate">
                   {playerStats.name}
                 </div>
-                <div className="text-[10px] font-mono text-slate-400">
+                <div className="text-caption font-mono text-slate-400">
                   Cấp {playerStats.level} • {playerPower.combatPower.toLocaleString()} CP
                 </div>
                 {battleResult && (
@@ -484,7 +481,7 @@ export default function ArenaScreen({
                 <div className="text-xs font-serif font-bold text-rose-300 truncate">
                   {activeOpponent.name}
                 </div>
-                <div className="text-[10px] font-mono text-slate-400">
+                <div className="text-caption font-mono text-slate-400">
                   Cấp {activeOpponent.level} • {activeOpponent.combatPower.toLocaleString()} CP
                 </div>
                 {battleResult && (
@@ -509,7 +506,7 @@ export default function ArenaScreen({
                 battleResult.logs.map((log, idx) => (
                   <div
                     key={idx}
-                    className={`p-1.5 rounded text-[11px] leading-relaxed border-l-2 ${
+                    className={`p-1.5 rounded text-caption leading-relaxed border-l-2 ${
                       log.attacker === playerStats.name
                         ? "bg-emerald-950/20 border-emerald-500 text-emerald-200"
                         : "bg-rose-950/20 border-rose-500 text-rose-200"
@@ -548,15 +545,15 @@ export default function ArenaScreen({
 
                 <button
                   onClick={() => setIsBattling(false)}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-serif font-bold text-xs transition cursor-pointer shadow-lg"
+                  className="w-full py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-serif font-bold text-xs transition cursor-pointer shadow-lg"
                 >
-                  Xác Nhận & Trở Về Lôi Đài
+                  Xác Nhận &amp; Trở Về Lôi Đài
                 </button>
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

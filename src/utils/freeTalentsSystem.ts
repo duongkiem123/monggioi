@@ -3,10 +3,17 @@
 
 export type TalentCategory = "OFFENSIVE" | "DEFENSIVE" | "UTILITY";
 
+export type TalentMilestoneLevel = 5 | 10 | 15 | 20 | 30 | 45 | 60 | 80 | 100;
+
+export const TALENT_RESPEC_COST = {
+  gold: 500,
+  stones: 3,
+} as const;
+
 export interface PassiveTalent {
   id: string;
   name: string;
-  milestoneLevel: 5 | 10 | 15 | 20 | 30;
+  milestoneLevel: TalentMilestoneLevel;
   category: TalentCategory;
   categoryLabel: string;
   icon: string;
@@ -18,18 +25,18 @@ export interface PassiveTalent {
   borderColor: string;
   accentBg: string;
   stats: {
-    critRateBonus?: number; // e.g. 0.12 = +12%
-    critDmgBonus?: number; // e.g. 0.35 = +35%
-    maxHpBonusPercent?: number; // e.g. 0.25 = +25%
-    defBonus?: number; // e.g. 20
-    moveSpeedBonusPercent?: number; // e.g. 0.15 = +15%
-    mpCostReductionPercent?: number; // e.g. 0.25 = 25%
-    lifestealPercent?: number; // e.g. 0.10 = 10%
-    elementalDmgBonusPercent?: number; // e.g. 0.25 = +25%
-    cooldownReductionPercent?: number; // e.g. 0.20 = 20%
-    dodgeChancePercent?: number; // e.g. 0.15 = 15%
-    totalAtkBonusPercent?: number; // e.g. 0.20 = +20%
-    comboDurationBonusSec?: number; // e.g. 3s
+    critRateBonus?: number; // percentage points, e.g. 12 = +12%
+    critDmgBonus?: number; // percentage points, e.g. 35 = +35%
+    maxHpBonusPercent?: number; // percentage points, e.g. 25 = +25%
+    defBonus?: number; // flat DEF, e.g. 20
+    moveSpeedBonusPercent?: number; // percentage points, e.g. 15 = +15%
+    mpCostReductionPercent?: number; // percentage points, e.g. 25 = 25%
+    lifestealPercent?: number; // percentage points, e.g. 10 = 10%
+    elementalDmgBonusPercent?: number; // percentage points, e.g. 25 = +25%
+    cooldownReductionPercent?: number; // percentage points, e.g. 20 = 20%
+    dodgeChancePercent?: number; // percentage points, e.g. 15 = 15%
+    totalAtkBonusPercent?: number; // percentage points, e.g. 20 = +20%
+    comboDurationBonusSec?: number; // seconds, e.g. 3s
     specialEffects: {
       cuongBaoSplash?: boolean;
       undyingAegisLowHp?: boolean;
@@ -50,7 +57,7 @@ export interface PassiveTalent {
 }
 
 export interface TalentMilestone {
-  level: 5 | 10 | 15 | 20 | 30;
+  level: TalentMilestoneLevel;
   tierName: string;
   tierTitle: string;
   realmRequirement: string;
@@ -86,8 +93,8 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         borderColor: "border-amber-500/50",
         accentBg: "bg-amber-950/30",
         stats: {
-          critRateBonus: 0.12,
-          critDmgBonus: 0.35,
+          critRateBonus: 12,
+          critDmgBonus: 35,
           specialEffects: {
             cuongBaoSplash: true,
           },
@@ -108,7 +115,7 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         borderColor: "border-emerald-500/50",
         accentBg: "bg-emerald-950/30",
         stats: {
-          maxHpBonusPercent: 0.25,
+          maxHpBonusPercent: 25,
           defBonus: 20,
           specialEffects: {
             undyingAegisLowHp: true,
@@ -130,8 +137,8 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         borderColor: "border-sky-500/50",
         accentBg: "bg-sky-950/30",
         stats: {
-          mpCostReductionPercent: 0.25,
-          moveSpeedBonusPercent: 0.15,
+          mpCostReductionPercent: 25,
+          moveSpeedBonusPercent: 15,
           specialEffects: {
             spiritOnHitRegen: true,
           },
@@ -165,7 +172,7 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         borderColor: "border-rose-500/50",
         accentBg: "bg-rose-950/30",
         stats: {
-          lifestealPercent: 0.10,
+          lifestealPercent: 10,
           specialEffects: {
             bloodFiendBerserkOnKill: true,
           },
@@ -206,8 +213,8 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         borderColor: "border-cyan-500/50",
         accentBg: "bg-cyan-950/30",
         stats: {
-          elementalDmgBonusPercent: 0.25,
-          cooldownReductionPercent: 0.20,
+          elementalDmgBonusPercent: 25,
+          cooldownReductionPercent: 20,
           specialEffects: {
             elementalSuperCounter: true,
           },
@@ -261,7 +268,7 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         borderColor: "border-indigo-500/50",
         accentBg: "bg-indigo-950/30",
         stats: {
-          dodgeChancePercent: 0.15,
+          dodgeChancePercent: 15,
           specialEffects: {
             voidMirageDashInvul: true,
           },
@@ -281,8 +288,8 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
         themeColor: "#c084fc",
         borderColor: "border-purple-500/50",
         accentBg: "bg-purple-950/30",
-          stats: {
-          totalAtkBonusPercent: 0.20,
+        stats: {
+          totalAtkBonusPercent: 20,
           comboDurationBonusSec: 3,
           specialEffects: {
             chaosBladeSurge: true,
@@ -444,6 +451,309 @@ export const TALENT_MILESTONES: TalentMilestone[] = [
       },
     ],
   },
+
+  // ================= CỘT MỐC CẤP 45 =================
+  {
+    level: 45,
+    tierName: "Tầng 6 - Hợp Thể Nhập Vi",
+    tierTitle: "Nhân Kiếm Hợp Nhất",
+    realmRequirement: "Đạt Hợp Thể Kỳ (Cấp 45)",
+    description: "Nguyên Thần hòa cùng nhục thân, mỗi chiêu thức đều mang theo uy áp của thiên địa pháp tắc.",
+    color: "#38bdf8",
+    badge: "Hợp Thể",
+    talents: [
+      {
+        id: "talent_45_kiem_tam",
+        name: "Vô Song Kiếm Tâm",
+        milestoneLevel: 45,
+        category: "OFFENSIVE",
+        categoryLabel: "Thần Sát Độc Tôn",
+        icon: "🗡️",
+        summary: "+18% Tổng Công, +10% Bạo Kích & +25% ST Bạo Kích",
+        description: "Ngưng tụ kiếm tâm thanh tịnh, chém xuyên hộ thuẫn của yêu ma cao cấp. Tăng 18% Tổng Tấn Công, +10% Tỷ Lệ Bạo Kích và +25% Sát Thương Bạo Kích.",
+        combatLore: "Kiếm tâm thông minh, vạn giáp nan phòng.",
+        tags: ["Tổng Công", "Bạo Kích", "Hợp Thể"],
+        themeColor: "#f59e0b",
+        borderColor: "border-amber-500/50",
+        accentBg: "bg-amber-950/30",
+        stats: {
+          totalAtkBonusPercent: 18,
+          critRateBonus: 10,
+          critDmgBonus: 25,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_45_thai_son",
+        name: "Thái Sơn Bất Chuyển",
+        milestoneLevel: 45,
+        category: "DEFENSIVE",
+        categoryLabel: "Trấn Nhạc Hộ Thể",
+        icon: "⛰️",
+        summary: "+30% Max HP, +65 Giáp & +8% Hút Máu",
+        description: "Thể phách kiên cố tựa Thái Sơn ngàn năm bất động, hấp thụ tinh huyết chiến trường. Tăng 30% Máu tối đa, +65 Giáp và +8% Hút Máu mỗi đòn đánh.",
+        combatLore: "Vạn kiếp bất ma, thân như cự nhạc.",
+        tags: ["Sinh Lực", "Phòng Ngự", "Hút Máu"],
+        themeColor: "#10b981",
+        borderColor: "border-emerald-500/50",
+        accentBg: "bg-emerald-950/30",
+        stats: {
+          maxHpBonusPercent: 30,
+          defBonus: 65,
+          lifestealPercent: 8,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_45_thien_hanh",
+        name: "Thiên Hành Vô Ngại",
+        milestoneLevel: 45,
+        category: "UTILITY",
+        categoryLabel: "Tốc Hành Thần Pháp",
+        icon: "🌪️",
+        summary: "-18% Hồi Chiêu, +18% Tốc Chạy & +12% Né Tránh",
+        description: "Thân pháp dung nhập thanh phong, xuất chiêu không dấu vết. Giảm 18% hồi chiêu mọi kỹ năng, +18% tốc độ di chuyển và +12% Né Tránh.",
+        combatLore: "Đạp gió lướt mây, thoắt ẩn thoắt hiện.",
+        tags: ["Giảm Hồi Chiêu", "Tốc Chạy", "Né Tránh"],
+        themeColor: "#38bdf8",
+        borderColor: "border-sky-500/50",
+        accentBg: "bg-sky-950/30",
+        stats: {
+          cooldownReductionPercent: 18,
+          moveSpeedBonusPercent: 18,
+          dodgeChancePercent: 12,
+          specialEffects: {},
+        },
+      },
+    ],
+  },
+
+  // ================= CỘT MỐC CẤP 60 =================
+  {
+    level: 60,
+    tierName: "Tầng 7 - Đại Thừa Phá Hư",
+    tierTitle: "Chạm Ngưỡng Thiên Đạo",
+    realmRequirement: "Đạt Đại Thừa Kỳ (Cấp 60)",
+    description: "Linh lực đạt tới Đại Thừa viên mãn, đủ sức chống lại áp lực từ Thiên Đạo và các Thượng Cổ Yêu Vương.",
+    color: "#c084fc",
+    badge: "Đại Thừa",
+    talents: [
+      {
+        id: "talent_60_thien_phat",
+        name: "Thiên Phạt Lôi Đình",
+        milestoneLevel: 60,
+        category: "OFFENSIVE",
+        categoryLabel: "Lôi Đình Vạn Quân",
+        icon: "🌩️",
+        summary: "+35% Sát Thương Nguyên Tố & +35% ST Bạo Kích",
+        description: "Mỗi chiêu thức dẫn động thiên lôi giáng xuống, khuếch đại 35% toàn bộ Sát Thương Nguyên Tố và +35% Sát Thương Bạo Kích.",
+        combatLore: "Thay trời hành đạo, lôi đình chấn nát yêu tà.",
+        tags: ["Nguyên Tố", "ST Bạo Kích", "Đại Thừa"],
+        themeColor: "#f43f5e",
+        borderColor: "border-rose-500/50",
+        accentBg: "bg-rose-950/30",
+        stats: {
+          elementalDmgBonusPercent: 35,
+          critDmgBonus: 35,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_60_huyen_vu",
+        name: "Huyền Vũ Trường Sinh",
+        milestoneLevel: 60,
+        category: "DEFENSIVE",
+        categoryLabel: "Bất Diệt Linh Giáp",
+        icon: "🐢",
+        summary: "+40% Max HP, +110 Giáp & +10% Né Tránh",
+        description: "Kế thừa thần lực Huyền Vũ hộ thể, tăng 40% Máu tối đa, +110 Giáp và +10% Né Tránh trước mọi đòn tập kích.",
+        combatLore: "Đông hải Huyền Vũ trấn thế, vạn công bất phá.",
+        tags: ["Max HP", "Giáp Cao", "Né Tránh"],
+        themeColor: "#14b8a6",
+        borderColor: "border-teal-500/50",
+        accentBg: "bg-teal-950/30",
+        stats: {
+          maxHpBonusPercent: 40,
+          defBonus: 110,
+          dodgeChancePercent: 10,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_60_thai_cuc",
+        name: "Thái Cực Luân Hồi",
+        milestoneLevel: 60,
+        category: "UTILITY",
+        categoryLabel: "Âm Dương Điều Hòa",
+        icon: "☯️",
+        summary: "-22% Tiêu Hao MP, -15% Hồi Chiêu & +12% Hút Máu",
+        description: "Âm dương tương sinh tuần hoàn bất tận. Giảm 22% tiêu hao MP, giảm 15% hồi chiêu và chuyển hóa 12% sát thương thành sinh lực.",
+        combatLore: "Sinh sinh bất tức, lực kiệt lại đầy.",
+        tags: ["Tiết Kiệm MP", "Hồi Chiêu", "Hút Máu"],
+        themeColor: "#a855f7",
+        borderColor: "border-purple-500/50",
+        accentBg: "bg-purple-950/30",
+        stats: {
+          mpCostReductionPercent: 22,
+          cooldownReductionPercent: 15,
+          lifestealPercent: 12,
+          specialEffects: {},
+        },
+      },
+    ],
+  },
+
+  // ================= CỘT MỐC CẤP 80 =================
+  {
+    level: 80,
+    tierName: "Tầng 8 - Độ Kiếp Nghịch Thiên",
+    tierTitle: "Nghịch Lôi Đoạt Mệnh",
+    realmRequirement: "Đạt Độ Kiếp Kỳ (Cấp 80)",
+    description: "Vượt qua tám tầng thiên kiếp, luyện hóa lôi kiếp thành thần thông bản mệnh.",
+    color: "#fb7185",
+    badge: "Độ Kiếp",
+    talents: [
+      {
+        id: "talent_80_cuu_kieu",
+        name: "Cửu Tiêu Trảm Thần",
+        milestoneLevel: 80,
+        category: "OFFENSIVE",
+        categoryLabel: "Nghịch Thiên Nhất Kích",
+        icon: "🔥",
+        summary: "+25% Tổng Công, +12% Bạo Kích & +45% ST Bạo Kích",
+        description: "Tụ linh lực Cửu Tiêu vào mũi kiếm, gia tăng 25% Tổng Tấn Công, +12% Tỷ Lệ Bạo Kích và +45% Sát Thương Bạo Kích.",
+        combatLore: "Một kiếm nghịch thiên, chém tan kiếp vân.",
+        tags: ["Tổng Công", "Bạo Kích", "Độ Kiếp"],
+        themeColor: "#fb7185",
+        borderColor: "border-rose-500/50",
+        accentBg: "bg-rose-950/30",
+        stats: {
+          totalAtkBonusPercent: 25,
+          critRateBonus: 12,
+          critDmgBonus: 45,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_80_kim_lien",
+        name: "Cửu Phẩm Kim Liên",
+        milestoneLevel: 80,
+        category: "DEFENSIVE",
+        categoryLabel: "Liên Hoa Hộ Mệnh",
+        icon: "🪷",
+        summary: "+50% Max HP, +160 Giáp & +10% Hút Máu",
+        description: "Chín cánh Kim Liên tỏa sáng hộ thân trong biển lôi kiếp. Tăng 50% Máu tối đa, +160 Giáp và +10% Hút Máu.",
+        combatLore: "Kim liên nở rộ giữa lôi trì, bất nhiễm hồng trần.",
+        tags: ["Sinh Mệnh", "Giáp Trụ", "Hút Máu"],
+        themeColor: "#fbbf24",
+        borderColor: "border-amber-500/50",
+        accentBg: "bg-amber-950/30",
+        stats: {
+          maxHpBonusPercent: 50,
+          defBonus: 160,
+          lifestealPercent: 10,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_80_dao_quang",
+        name: "Đạo Quang Phổ Chiếu",
+        milestoneLevel: 80,
+        category: "UTILITY",
+        categoryLabel: "Vạn Pháp Thông Minh",
+        icon: "✨",
+        summary: "+40% ST Nguyên Tố, -18% Hồi Chiêu & +3s Duy Trì Combo",
+        description: "Lĩnh ngộ căn nguyên Ngũ Hành thượng cổ: tăng 40% Sát Thương Nguyên Tố, giảm 18% hồi chiêu và kéo dài liên kích thêm 3 giây.",
+        combatLore: "Một đạo quang chiếu rọi ngũ hành, muôn chiêu tự hợp.",
+        tags: ["Nguyên Tố", "Hồi Chiêu", "Combo"],
+        themeColor: "#22d3ee",
+        borderColor: "border-cyan-500/50",
+        accentBg: "bg-cyan-950/30",
+        stats: {
+          elementalDmgBonusPercent: 40,
+          cooldownReductionPercent: 18,
+          comboDurationBonusSec: 3,
+          specialEffects: {},
+        },
+      },
+    ],
+  },
+
+  // ================= CỘT MỐC CẤP 100 =================
+  {
+    level: 100,
+    tierName: "Tầng 9 - Phi Thăng Chí Tôn",
+    tierTitle: "Chân Tiên Đăng Đỉnh",
+    realmRequirement: "Đạt Phi Thăng Cảnh (Cấp 100)",
+    description: "Siêu thoát phàm trần, bước chân vào cảnh giới Chân Tiên. Ba đại đạo tối thượng mở ra trước mắt.",
+    color: "#facc15",
+    badge: "Phi Thăng",
+    talents: [
+      {
+        id: "talent_100_de_nhat",
+        name: "Chí Tôn Kiếm Đế",
+        milestoneLevel: 100,
+        category: "OFFENSIVE",
+        categoryLabel: "Tuyệt Thế Kiếm Tôn",
+        icon: "👑",
+        summary: "+35% Tổng Công, +15% Bạo Kích & +60% ST Bạo Kích",
+        description: "Đỉnh phong kiếm đạo chư thiên: tăng 35% Tổng Tấn Công, +15% Tỷ Lệ Bạo Kích và +60% Sát Thương Bạo Kích.",
+        combatLore: "Nhất kiếm định càn khôn, chư thiên cộng tôn.",
+        tags: ["Phi Thăng", "Tối Thượng Công", "Kiếm Đế"],
+        themeColor: "#facc15",
+        borderColor: "border-yellow-400/60",
+        accentBg: "bg-yellow-950/35",
+        stats: {
+          totalAtkBonusPercent: 35,
+          critRateBonus: 15,
+          critDmgBonus: 60,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_100_hong_mong",
+        name: "Hồng Mông Bất Diệt",
+        milestoneLevel: 100,
+        category: "DEFENSIVE",
+        categoryLabel: "Tiên Thể Vĩnh Hằng",
+        icon: "🛡️",
+        summary: "+65% Max HP, +240 Giáp & +15% Né Tránh",
+        description: "Nhục thân thành thánh giữa khí Hồng Mông sơ khai. Tăng 65% Máu tối đa, +240 Giáp và +15% Né Tránh.",
+        combatLore: "Thân hợp Hồng Mông, nhật nguyệt đồng thọ.",
+        tags: ["Phi Thăng", "Bất Diệt", "Thánh Thể"],
+        themeColor: "#34d399",
+        borderColor: "border-emerald-400/60",
+        accentBg: "bg-emerald-950/35",
+        stats: {
+          maxHpBonusPercent: 65,
+          defBonus: 240,
+          dodgeChancePercent: 15,
+          specialEffects: {},
+        },
+      },
+      {
+        id: "talent_100_vo_cuc",
+        name: "Vô Cực Đạo Tổ",
+        milestoneLevel: 100,
+        category: "UTILITY",
+        categoryLabel: "Chưởng Khống Pháp Tắc",
+        icon: "🌌",
+        summary: "+50% ST Nguyên Tố, -20% Hồi Chiêu & +15% Hút Máu",
+        description: "Nắm giữ pháp tắc luân chuyển vô cực: +50% Sát Thương Nguyên Tố, giảm 20% Hồi Chiêu và +15% Hút Máu liên tục.",
+        combatLore: "Vô cực sinh thái cực, vạn pháp quy tông.",
+        tags: ["Phi Thăng", "Pháp Tắc", "Vô Cực"],
+        themeColor: "#c084fc",
+        borderColor: "border-purple-400/60",
+        accentBg: "bg-purple-950/35",
+        stats: {
+          elementalDmgBonusPercent: 50,
+          cooldownReductionPercent: 20,
+          lifestealPercent: 15,
+          specialEffects: {},
+        },
+      },
+    ],
+  },
 ];
 
 // Array containing all available free talents across milestones
@@ -573,7 +883,7 @@ export function getUnclaimedMilestones(
   selectedTalents?: Record<number, string>
 ): number[] {
   const unclaimed: number[] = [];
-  const milestones = [5, 10, 15, 20, 30];
+  const milestones: TalentMilestoneLevel[] = [5, 10, 15, 20, 30, 45, 60, 80, 100];
   for (const lvl of milestones) {
     if (currentLevel >= lvl) {
       if (!selectedTalents || !selectedTalents[lvl]) {

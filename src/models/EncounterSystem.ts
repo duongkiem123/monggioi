@@ -1,11 +1,39 @@
 /**
- * Random Encounter System (Sự Kiện Kỳ Ngộ Ngẫu Nhiên)
+ * Random Encounter System (Sự Kiện Kỳ Ngộ Ngẫu Nhiên & Chuỗi Kỳ Ngộ)
  */
+import encountersData from "../data/encounters.json";
+import { SectName } from "../types";
+
+export interface EncounterChoiceRequirements {
+  minLevel?: number;
+  gold?: number;
+  stones?: number;
+  herbs?: number;
+  hpPills?: number;
+  minDaoTam?: number;
+  maxDaoTam?: number;
+  sect?: SectName;
+}
+
+export interface EncounterChoiceEffects {
+  daoTamDelta?: number;
+  setFlags?: string[];
+  restoreHpPercent?: number;
+  restoreMpPercent?: number;
+  shopDiscountPct?: number;
+}
 
 export interface EncounterChoice {
   id: string;
   text: string;
   reqText?: string;
+  requires?: EncounterChoiceRequirements;
+  consume?: {
+    gold?: number;
+    stones?: number;
+    herbs?: number;
+    hpPills?: number;
+  };
   outcomeText: string;
   rewards?: {
     gold?: number;
@@ -20,6 +48,7 @@ export interface EncounterChoice {
     hpPercentLoss?: number;
     goldLoss?: number;
   };
+  effects?: EncounterChoiceEffects;
 }
 
 export interface EncounterEvent {
@@ -28,133 +57,60 @@ export interface EncounterEvent {
   icon: string;
   description: string;
   locationName: string;
+  requires?: {
+    minLevel?: number;
+  };
+  requiresFlags?: string[];
+  excludesFlags?: string[];
   choices: EncounterChoice[];
 }
 
-export const ENCOUNTER_POOL: EncounterEvent[] = [
-  {
-    id: "enc_cao_nhan",
-    title: "Kỳ Ngộ: Cao Nhân Truyền Công",
-    icon: "🧘‍♂️",
-    description: "Bạn gặp một lão nhân râu tóc bạc phơ đang ngồi xếp bằng trên tảng đá lớn. Lão hé mắt nhìn bạn với ánh mắt đầy thấu hiểu.",
-    locationName: "Đỉnh Núi Linh Khí",
-    choices: [
-      {
-        id: "choice_1",
-        text: "Kính cẩn bái tạ và thỉnh giáo khẩu quyết tu luyện",
-        outcomeText: "Cao nhân gật đầu khen ngợi ngộ tính của bạn, dùng ngón tay chỉ vào trán bạn truyền thụ 300 EXP và 2 Đá Cường Hóa!",
-        rewards: { exp: 300, stones: 2 },
-      },
-      {
-        id: "choice_2",
-        text: "Mời lão nhân thưởng thức đan dược trị thương",
-        reqText: "Cần 1 Linh Đan Trị Thương",
-        outcomeText: "Cao nhân cảm động trước lòng hiếu kính, trao cho bạn cuốn bí kíp võ học thượng thừa!",
-        rewards: { librarySecretId: "sec_4", exp: 150 },
-      },
-      {
-        id: "choice_3",
-        text: "Cúi chào rồi xin phép quay đi",
-        outcomeText: "Bạn lặng lẽ rời đi, không quấy rỗ tĩnh tu của tiền bối.",
-      },
-    ],
-  },
-  {
-    id: "enc_cuu_my_nhan",
-    title: "Kỳ Ngộ: Mỹ Nhân Lâm Nạn",
-    icon: "🧝‍♀️",
-    description: "Bên ven đường, một thiếu nữ áo xanh bị ma thú vây hãm, hơi thở yếu ớt vì trúng độc.",
-    locationName: "Rừng Sương Mù",
-    choices: [
-      {
-        id: "choice_1",
-        text: "Rút kiếm lao vào đánh đuổi ma thú cứu người!",
-        outcomeText: "Bạn dũng cảm tiêu diệt ma thú. Thiếu nữ hóa ra là Lục Môn Yến, nàng trao tặng bạn 500 Vàng và 3 Thảo Dược quý!",
-        rewards: { gold: 500, herbs: 3, exp: 200 },
-      },
-      {
-        id: "choice_2",
-        text: "Mời nàng gia nhập đội ngũ cùng hành tẩu giang hồ",
-        outcomeText: "Thiếu nữ cảm động đồng ý trở thành đồng đội của bạn!",
-        rewards: { companionId: "comp_phuong_tuyet_bang", gold: 200 },
-      },
-      {
-        id: "choice_3",
-        text: "Đứng xa quan sát né tránh phiền phức",
-        outcomeText: "Bạn rời đi né tránh rủi ro.",
-      },
-    ],
-  },
-  {
-    id: "enc_dong_phu",
-    title: "Kỳ Ngộ: Khám Phá Thượng Cổ Động Phủ",
-    icon: "🏛️",
-    description: "Bạn vô tình phát hiện lối vào một động phủ cổ xưa phủ đầy rêu phong và phù ấn linh quang ẩn hiện.",
-    locationName: "Vạn Sâm Cốc",
-    choices: [
-      {
-        id: "choice_1",
-        text: "Vận công phá giải phù ấn tiến vào tìm kho báu",
-        outcomeText: "Cạm bẫy linh khí nổ tung khiến bạn mất 15% HP, nhưng bên trong là một rương đầy Vàng và Đá Cường Hóa!",
-        rewards: { gold: 800, stones: 5 },
-        penalty: { hpPercentLoss: 15 },
-      },
-      {
-        id: "choice_2",
-        text: "Dùng linh cảm cẩn thận dò dẫm từng bước",
-        outcomeText: "Bạn né tránh thành công mọi bẫy ngầm, an toàn thu được 400 Vàng và 2 Dược Đan!",
-        rewards: { gold: 400, hpPills: 2 },
-      },
-      {
-        id: "choice_3",
-        text: "Ghi chép vị trí và không mạo hiểm",
-        outcomeText: "Bạn rút lui an toàn.",
-      },
-    ],
-  },
-  {
-    id: "enc_suoi_tien",
-    title: "Kỳ Ngộ: Suối Tiên Tụ Linh",
-    icon: "🌊",
-    description: "Một dòng suối linh tuyền bốc hơi nghi ngút, phản chiếu ánh sáng ngũ sắc diệu kỳ.",
-    locationName: "U Mê Cốc",
-    choices: [
-      {
-        id: "choice_1",
-        text: "Bước xuống suối ngâm mình tu luyện 1 giờ",
-        outcomeText: "Linh khí tinh khiết gột rửa kinh mạch! Bạn nhận 400 EXP và hồi phục hoàn toàn HP/MP!",
-        rewards: { exp: 400 },
-      },
-      {
-        id: "choice_2",
-        text: "Múc nước suối làm trà linh dược",
-        outcomeText: "Nước suối làm ngưng đọng linh khí, chế tạo thành công 3 Dược Đan quý!",
-        rewards: { hpPills: 3, herbs: 2 },
-      },
-    ],
-  },
-  {
-    id: "enc_ma_giao",
-    title: "Kỳ Ngộ: Phục Kích Ma Giáo",
-    icon: "🥷",
-    description: "Một toán đệ tử Ma Giáo xuất hiện chặn đường vạn thọ, hăm dọa đòi cướp bóc linh tài!",
-    locationName: "Đèo Gió Hú",
-    choices: [
-      {
-        id: "choice_1",
-        text: "Khai đao trảm ma diệt trừ hậu họa!",
-        outcomeText: "Bạn dũng mãnh đánh tan toán ma giáo! Thu hoạch 600 Vàng và 3 Đá Cường Hóa!",
-        rewards: { gold: 600, stones: 3, exp: 250 },
-      },
-      {
-        id: "choice_2",
-        text: "Cống nộp 100 Vàng để thoát thân êm đẹp",
-        outcomeText: "Bạn giao nộp tiền cướp và rời đi bình an.",
-        penalty: { goldLoss: 100 },
-      },
-    ],
-  },
-];
+export interface EncounterRequirementContext {
+  level: number;
+  gold: number;
+  stones: number;
+  herbs: number;
+  hpPills: number;
+  daoTam: number;
+  storyFlags?: Record<string, boolean>;
+  sect?: SectName;
+}
+
+export const ENCOUNTER_POOL: EncounterEvent[] = encountersData.encounters as EncounterEvent[];
+
+export function checkChoiceRequirements(
+  choice: EncounterChoice,
+  ctx: EncounterRequirementContext
+): { allowed: boolean; reason?: string } {
+  const req = choice.requires;
+  if (!req) return { allowed: true };
+
+  if (req.minLevel !== undefined && ctx.level < req.minLevel) {
+    return { allowed: false, reason: `Cần đạt Cấp ${req.minLevel} (hiện tại Cấp ${ctx.level})` };
+  }
+  if (req.gold !== undefined && ctx.gold < req.gold) {
+    return { allowed: false, reason: `Không đủ Vàng (cần ${req.gold}, hiện có ${ctx.gold})` };
+  }
+  if (req.stones !== undefined && ctx.stones < req.stones) {
+    return { allowed: false, reason: `Không đủ Đá Cường Hóa (cần ${req.stones}, hiện có ${ctx.stones})` };
+  }
+  if (req.herbs !== undefined && ctx.herbs < req.herbs) {
+    return { allowed: false, reason: `Không đủ Linh Thảo (cần ${req.herbs}, hiện có ${ctx.herbs})` };
+  }
+  if (req.hpPills !== undefined && ctx.hpPills < req.hpPills) {
+    return { allowed: false, reason: `Không đủ Hồi Huyết Đan (cần ${req.hpPills}, hiện có ${ctx.hpPills})` };
+  }
+  if (req.minDaoTam !== undefined && ctx.daoTam < req.minDaoTam) {
+    return { allowed: false, reason: `Cần Đạo Tâm tối thiểu ${req.minDaoTam} (hiện tại ${ctx.daoTam})` };
+  }
+  if (req.maxDaoTam !== undefined && ctx.daoTam > req.maxDaoTam) {
+    return { allowed: false, reason: `Yêu cầu Đạo Tâm ≤ ${req.maxDaoTam} (hiện tại ${ctx.daoTam})` };
+  }
+  if (req.sect !== undefined && ctx.sect !== req.sect) {
+    return { allowed: false, reason: `Chỉ dành cho đệ tử ${req.sect}` };
+  }
+  return { allowed: true };
+}
 
 export class EncounterManager {
   private static instance: EncounterManager;
@@ -166,9 +122,32 @@ export class EncounterManager {
     return EncounterManager.instance;
   }
 
-  public getRandomEncounter(): EncounterEvent {
-    const randomIndex = Math.floor(Math.random() * ENCOUNTER_POOL.length);
-    return ENCOUNTER_POOL[randomIndex];
+  public getEligibleEncounters(level: number = 1, storyFlags: Record<string, boolean> = {}): EncounterEvent[] {
+    return ENCOUNTER_POOL.filter((enc) => {
+      if (enc.requires?.minLevel !== undefined && level < enc.requires.minLevel) {
+        return false;
+      }
+      if (enc.requiresFlags && !enc.requiresFlags.every((f) => Boolean(storyFlags[f]))) {
+        return false;
+      }
+      if (enc.excludesFlags && enc.excludesFlags.some((f) => Boolean(storyFlags[f]))) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  public getRandomEncounter(level: number = 1, storyFlags: Record<string, boolean> = {}): EncounterEvent {
+    const eligible = this.getEligibleEncounters(level, storyFlags);
+    if (eligible.length === 0) {
+      return ENCOUNTER_POOL[0];
+    }
+    // Give multi-step follow-up chains (those with requiresFlags) slightly higher priority
+    const chainFollowups = eligible.filter((e) => e.requiresFlags && e.requiresFlags.length > 0);
+    if (chainFollowups.length > 0 && Math.random() < 0.45) {
+      return chainFollowups[Math.floor(Math.random() * chainFollowups.length)];
+    }
+    return eligible[Math.floor(Math.random() * eligible.length)];
   }
 }
 

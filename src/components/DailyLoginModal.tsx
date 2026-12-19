@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Item, Rarity } from "../types";
 import { DAILY_REWARDS } from "../App";
+import { Modal } from "./ui/Modal";
 
 export interface StreakMilestoneDef {
   days: number;
@@ -205,33 +206,31 @@ export function DailyLoginModal({
   const progressPercent = Math.min(100, Math.round((dailyStreak / maxMilestoneDays) * 100));
 
   return (
-    <div className="fixed inset-0 bg-slate-950/90 flex items-center justify-center p-4 z-[999] select-none backdrop-blur-sm animate-fade-in tabular-nums">
-      <div className="max-w-4xl w-full bg-slate-900 border border-amber-500/30 rounded-2xl relative overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      size="4xl"
+      zIndexClass="z-[999]"
+      panelClassName="border border-amber-500/30 rounded-2xl text-slate-100 tabular-nums"
+      title={
+        <div>
+          <div className="text-title sm:text-heading font-serif font-bold text-amber-300 flex items-center gap-2">
+            <Gift className="w-5 h-5 text-amber-400 shrink-0" />
+            <span>Điểm Danh Tu Hành &amp; Thưởng Chuỗi</span>
+          </div>
+          <p className="text-caption font-mono text-slate-400 mt-0.5 font-normal">
+            Duy trì chuỗi mỗi ngày để tăng hệ số thưởng (tối đa x2.0) &amp; nhận mốc thành tựu.
+          </p>
+        </div>
+      }
+    >
+      <div className="relative overflow-hidden">
         {/* Background Ambient Glow */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Modal Header */}
-        <header className="px-6 py-4 border-b border-slate-800 flex items-center justify-between relative z-10 shrink-0 bg-slate-950/60">
-          <div>
-            <h3 className="text-xl font-serif font-bold text-amber-300 flex items-center gap-2">
-              <Gift className="w-5 h-5 text-amber-400 shrink-0" />
-              <span>ĐIỂM DANH TU HÀNH &bull; THƯỞNG CHUỖI LIÊN TỤC</span>
-            </h3>
-            <p className="text-xs font-mono text-slate-400 mt-0.5">
-              Duy trì chuỗi đăng nhập liên tục để nhận hệ số nhân thưởng (lên đến x2.0) & mở khóa mốc thành tựu!
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </header>
-
         {/* Modal Body / Scroll Content */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-5 sm:p-6 space-y-6 relative z-10">
           {/* Status, Multiplier & Countdown Card */}
           <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/40 border border-amber-500/40 p-5 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-5 shadow-xl">
             <div className="flex items-center gap-4 w-full md:w-auto">
@@ -256,7 +255,7 @@ export function DailyLoginModal({
                     </span>
                   )}
                 </h4>
-                <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                <p className="text-caption text-slate-400 font-mono mt-0.5">
                   Mỗi ngày liên tiếp tiếp theo đều gia tăng lượng tài nguyên nhận được!
                 </p>
               </div>
@@ -272,7 +271,7 @@ export function DailyLoginModal({
                 </button>
               ) : (
                 <div className="text-center md:text-right bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                  <span className="text-[10.5px] font-mono text-slate-400 uppercase tracking-widest block">
+                  <span className="text-caption font-mono text-slate-400 uppercase tracking-widest block">
                     Điểm Danh Kế Tiếp Sau
                   </span>
                   <div className="text-lg font-mono font-bold text-amber-400 flex items-center justify-center md:justify-end gap-1.5 mt-0.5">
@@ -316,7 +315,7 @@ export function DailyLoginModal({
                   return (
                     <div key={ms.days} className="flex flex-col items-center text-center">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-mono font-bold border transition ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-caption font-mono font-bold border transition ${
                           isClaimed
                             ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm"
                             : isReached
@@ -326,7 +325,7 @@ export function DailyLoginModal({
                       >
                         {isClaimed ? "✓" : ms.days}
                       </div>
-                      <span className="text-[10px] font-mono text-slate-400 mt-1">
+                      <span className="text-caption font-mono text-slate-400 mt-1">
                         {ms.days} Ngày
                       </span>
                     </div>
@@ -357,14 +356,14 @@ export function DailyLoginModal({
                         <span className="text-xs font-serif font-bold text-amber-200">
                           {ms.title}
                         </span>
-                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-amber-400">
+                        <span className="text-caption font-mono px-1.5 py-0.2 rounded bg-slate-800 text-amber-400">
                           {ms.badge}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-mono leading-tight mb-2">
+                      <p className="text-caption text-slate-400 font-mono leading-tight mb-2">
                         {ms.desc}
                       </p>
-                      <div className="text-[10.5px] font-mono text-slate-300 space-y-0.5">
+                      <div className="text-caption font-mono text-slate-300 space-y-0.5">
                         <div className="text-amber-300">💰 +{ms.gold} Vàng</div>
                         <div className="text-sky-300">💎 +{ms.stones} Đá Cường Hóa</div>
                         {ms.breakthroughPills > 0 && (
@@ -378,7 +377,7 @@ export function DailyLoginModal({
 
                     <div className="mt-3 pt-2 border-t border-slate-800/80">
                       {isClaimed ? (
-                        <div className="text-[10.5px] font-mono text-emerald-400 flex items-center justify-center gap-1">
+                        <div className="text-caption font-mono text-emerald-400 flex items-center justify-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Đã Nhận Thưởng</span>
                         </div>
@@ -390,7 +389,7 @@ export function DailyLoginModal({
                           Nhận Thưởng 🎁
                         </button>
                       ) : (
-                        <div className="text-[10.5px] font-mono text-slate-500 text-center flex items-center justify-center gap-1">
+                        <div className="text-caption font-mono text-slate-500 text-center flex items-center justify-center gap-1">
                           <Lock className="w-3 h-3" />
                           <span>Còn {ms.days - dailyStreak} Ngày Nữa</span>
                         </div>
@@ -446,7 +445,7 @@ export function DailyLoginModal({
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${badgeStyle}`}>
+                        <span className={`text-caption font-mono font-bold px-2 py-0.5 rounded-full ${badgeStyle}`}>
                           Ngày {reward.day}
                         </span>
                         {isClaimed ? (
@@ -465,7 +464,7 @@ export function DailyLoginModal({
                       </div>
 
                       {/* Currency Rewards with Streak Multiplier preview */}
-                      <div className="space-y-1 text-[11px] font-mono">
+                      <div className="space-y-1 text-caption font-mono">
                         <div className="flex items-center gap-1 text-amber-300">
                           <Coins className="w-3 h-3 shrink-0" />
                           <span>+{Math.round(reward.gold * dayMultiplier)} V</span>
@@ -476,13 +475,13 @@ export function DailyLoginModal({
                         </div>
 
                         {reward.pills.breakthrough > 0 && (
-                          <div className="text-[10px] text-emerald-400 font-bold">
+                          <div className="text-caption text-emerald-400 font-bold">
                             +{reward.pills.breakthrough} Phá Cảnh Đan
                           </div>
                         )}
 
                         {reward.item && (
-                          <div className="text-[10px] text-purple-300 font-bold">
+                          <div className="text-caption text-purple-300 font-bold">
                             🎁 Trang Bị {reward.itemRarity}
                           </div>
                         )}
@@ -490,7 +489,7 @@ export function DailyLoginModal({
                     </div>
 
                     {/* Multiplier tag */}
-                    <div className="mt-2 pt-1 border-t border-slate-800/80 text-[9.5px] font-mono text-center">
+                    <div className="mt-2 pt-1 border-t border-slate-800/80 text-caption font-mono text-center">
                       {dayBonusPct > 0 ? (
                         <span className="text-emerald-400 font-bold">+{dayBonusPct}% Thưởng</span>
                       ) : (
@@ -518,7 +517,8 @@ export function DailyLoginModal({
               </div>
               <button
                 onClick={() => setClaimStatus(null)}
-                className="text-slate-400 hover:text-white"
+                aria-label="Đóng thông báo nhận quà"
+                className="text-slate-400 hover:text-white min-w-[36px] min-h-[36px] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -526,6 +526,6 @@ export function DailyLoginModal({
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

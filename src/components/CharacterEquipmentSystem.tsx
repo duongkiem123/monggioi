@@ -23,8 +23,16 @@ import { calculateElementalResonance } from "../utils/ElementalResonance";
 import { SECT_ELEMENT_MAP, EquipmentGenerator } from "../utils/EquipmentGenerator";
 import { getSectBuff } from "../utils/SectBuffs";
 import { calculateUnifiedCombatPower } from "../utils/UnifiedCombatPower";
-import { evaluateNamedSetBonuses } from "../utils/EquipmentCatalog";
+import { Modal } from "./ui/Modal";
+import { evaluateNamedSetBonuses, NAMED_SET_DEFINITIONS } from "../utils/EquipmentCatalog";
 import EquipmentCompendiumModal from "./EquipmentCompendiumModal";
+import {
+  BOSS_TOKEN_EXCHANGE_COST,
+  compareItems,
+  exchangeBossTokenForSetItem,
+} from "../utils/lootSystem";
+import { getRarityDisplayName, RARITY_ORDER } from "../utils/gameData";
+import { playerStoryState } from "../utils/playerStoryState";
 import {
   Shield,
   Sparkles,
@@ -75,6 +83,7 @@ export interface CharacterEquipmentSystemProps {
   onOpenAlchemy?: () => void;
   onNavigateToForge?: (target: "CRAFTING" | "ENHANCE" | "REFORGE") => void;
   onCraftQuickPill?: (recipe: "HOI_HUYET" | "TU_KHI" | "TAY_TUY", costGold: number, costStones: number) => boolean;
+  onReceiveCraftedItem?: (item: Item) => boolean;
   onAddMessage?: (msg: string) => void;
   onClose?: () => void;
 }
@@ -317,10 +326,19 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
   onOpenAlchemy,
   onNavigateToForge,
   onCraftQuickPill,
+  onReceiveCraftedItem,
   onAddMessage,
   onClose,
 }) => {
   const [tick, setTick] = useState<number>(0);
+  const [storyState, setStoryState] = useState(() => playerStoryState.getState());
+  const [showTokenModal, setShowTokenModal] = useState<boolean>(false);
+  const [selectedExchangeSetId, setSelectedExchangeSetId] = useState<string>(
+    NAMED_SET_DEFINITIONS[0]?.id || "set_bach_ho"
+  );
+  const [selectedExchangeSlot, setSelectedExchangeSlot] = useState<EquipmentSlotType>(
+    NAMED_SET_DEFINITIONS[0]?.pieces[0]?.slot || EquipmentSlotType.VU_KHI
+  );
 
   // Responsive mobile view tab ("STATS_EQUIP" | "BAG")
   const [mobileTab, setMobileTab] = useState<"STATS_EQUIP" | "BAG">("STATS_EQUIP");
@@ -377,11 +395,17 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
   // Compendium (Đồ Giám) Modal State
   const [showCompendiumModal, setShowCompendiumModal] = useState<boolean>(false);
 
-  // Re-render subscription for player level manager
+  // Re-render subscription for player level manager & story state
   useEffect(() => {
     playerLevelManager.ensurePointsMatchLevel();
     const unsub = playerLevelManager.subscribe(() => setTick((t) => t + 1));
-    return () => unsub();
+    const unsubStory = playerStoryState.subscribe(() =>
+      setStoryState({ ...playerStoryState.getState() })
+    );
+    return () => {
+      unsub();
+      unsubStory();
+    };
   }, []);
 
   const attrs = playerLevelManager.attributes;
@@ -894,15 +918,24 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
   const getRarityVisuals = (rarity: Rarity) => {
     switch (rarity) {
       case Rarity.PHU_TRAM:
-      case Rarity.THUONG:
         return {
           border: "border-slate-700/90 hover:border-slate-400",
           bg: "bg-gradient-to-br from-slate-900/90 to-slate-950/90",
           text: "text-slate-300",
           badgeBg: "bg-slate-800 text-slate-300 border-slate-700",
           glow: "hover:shadow-[0_0_10px_rgba(148,163,184,0.2)]",
-          label: "Phù Trầm (Xám)",
+          label: "Phàm Phẩm (Sơ Cấp)",
           starColor: "text-slate-400",
+        };
+      case Rarity.THUONG:
+        return {
+          border: "border-slate-600/90 hover:border-slate-300",
+          bg: "bg-gradient-to-br from-slate-900/90 to-slate-950/90",
+          text: "text-slate-200",
+          badgeBg: "bg-slate-800 text-slate-200 border-slate-600",
+          glow: "hover:shadow-[0_0_10px_rgba(203,213,225,0.25)]",
+          label: "Thường (Trắng)",
+          starColor: "text-slate-300",
         };
       case Rarity.TOT:
         return {
@@ -1057,10 +1090,10 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
         >
           {/* Top Line: Slot label & Upgrade Level */}
           <div className="flex items-center justify-between gap-1 leading-none mb-1">
-            <span className="text-[9.5px] font-serif font-bold text-amber-200/90 truncate flex items-center gap-1">
+            <span className="text-caption font-serif font-bold text-amber-200/90 truncate flex items-center gap-1">
               <span>{cfg.icon}</span> <span>{cfg.xianxiaName}</span>
             </span>
-            <span className="text-[10px] font-mono font-black text-amber-300 bg-black/50 px-1 rounded border border-amber-500/30">
+            <span className="text-caption font-mono font-black text-amber-300 bg-black/50 px-1 rounded border border-amber-500/30">
               +{item.level}
             </span>
           </div>
@@ -1072,7 +1105,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
 
           {/* Bottom: Element badge & Quick Unequip button */}
           <div className="flex items-center justify-between mt-1 pt-0.5 border-t border-slate-800/80">
-            <span className={`text-[8px] font-mono px-1 py-0.2 rounded border ${elStyle.bg}`}>
+            <span className={`text-caption font-mono px-1 py-0.2 rounded border ${elStyle.bg}`}>
               {item.element}
             </span>
             <button
@@ -1080,7 +1113,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 e.stopPropagation();
                 handleUnequip(item);
               }}
-              className="text-[9px] font-mono text-rose-400 hover:text-rose-300 uppercase underline"
+              className="text-caption font-mono text-rose-400 hover:text-rose-300 uppercase underline"
               title="Tháo trang bị ra túi đồ"
             >
               Tháo
@@ -1109,10 +1142,10 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
         title={`Kéo thả trang bị vào ô này hoặc Click để lọc trong túi`}
       >
         <span className="text-base opacity-75 group-hover:scale-115 transition">{cfg.icon}</span>
-        <span className="text-[9.5px] font-serif text-slate-400 group-hover:text-amber-300 font-bold mt-0.5">
+        <span className="text-caption font-serif text-slate-400 group-hover:text-amber-300 font-bold mt-0.5">
           {cfg.xianxiaName}
         </span>
-        <span className="text-[8px] text-slate-600 font-mono italic">
+        <span className="text-caption text-slate-600 font-mono italic">
           {isDragTarget ? "Thả vào đây" : "(Trống)"}
         </span>
       </div>
@@ -1142,7 +1175,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 HỆ THỐNG TRANG BỊ & TÚI TRỮ VẬT TIÊN HIỆP
               </h2>
               {rebirth > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black font-mono text-[10px] shadow-sm">
+                <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black font-mono text-caption shadow-sm">
                   Chuyển Sinh [{rebirth}]
                 </span>
               )}
@@ -1253,7 +1286,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               </h3>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono text-slate-400">Điểm Tiềm Năng:</span>
+              <span className="text-caption font-mono text-slate-400">Điểm Tiềm Năng:</span>
               <span className={`px-2.5 py-0.5 rounded-lg font-mono font-black text-xs border ${attrs.unassignedPoints > 0 ? "bg-amber-500/20 text-amber-300 border-amber-400/50" : "bg-slate-900 text-slate-400 border-slate-700"}`}>
                 +{attrs.unassignedPoints} Điểm
               </span>
@@ -1271,7 +1304,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     <span className="text-3xl filter drop-shadow">🧘</span>
                     <div className="absolute inset-0 bg-radial from-amber-400/15 to-transparent pointer-events-none" />
                   </div>
-                  <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-amber-500 text-slate-950 font-black text-[8.5px] font-mono shadow">
+                  <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-amber-500 text-slate-950 font-black text-caption font-mono shadow">
                     Cấp {level}
                   </span>
                 </div>
@@ -1280,10 +1313,10 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                   <h4 className="font-serif font-black text-amber-300 text-xs truncate">
                     {playerStats.name || "Tu Tiên Giả"}
                   </h4>
-                  <p className="text-[10px] text-slate-400 truncate">
+                  <p className="text-caption text-slate-400 truncate">
                     {playerStats.title || "Tán Tu Sơ Nhập"}
                   </p>
-                  <span className="inline-block mt-0.5 text-[8.5px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                  <span className="inline-block mt-0.5 text-caption font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
                     Linh Căn: {playerElem}
                   </span>
                 </div>
@@ -1293,7 +1326,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               <div className="space-y-2">
                 {/* 1. Huyết Khí (HP - Red) */}
                 <div>
-                  <div className="flex justify-between items-center text-[10px] font-mono mb-0.5">
+                  <div className="flex justify-between items-center text-caption font-mono mb-0.5">
                     <span className="text-rose-400 font-bold flex items-center gap-1">
                       <Heart className="w-3 h-3" /> Huyết Khí (HP)
                     </span>
@@ -1313,7 +1346,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
 
                 {/* 2. Linh Lực (MP - Blue) */}
                 <div>
-                  <div className="flex justify-between items-center text-[10px] font-mono mb-0.5">
+                  <div className="flex justify-between items-center text-caption font-mono mb-0.5">
                     <span className="text-sky-400 font-bold flex items-center gap-1">
                       <Zap className="w-3 h-3" /> Linh Lực (MP)
                     </span>
@@ -1333,7 +1366,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
 
                 {/* 3. Thể Chất / Chân Khí (IP / Giáp - Yellow) */}
                 <div>
-                  <div className="flex justify-between items-center text-[10px] font-mono mb-0.5">
+                  <div className="flex justify-between items-center text-caption font-mono mb-0.5">
                     <span className="text-amber-300 font-bold flex items-center gap-1">
                       <Shield className="w-3 h-3" /> Thể Chất (IP)
                     </span>
@@ -1351,7 +1384,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
 
                 {/* EXP Bar */}
                 <div className="pt-1">
-                  <div className="flex justify-between items-center text-[9px] font-mono mb-0.5">
+                  <div className="flex justify-between items-center text-caption font-mono mb-0.5">
                     <span className="text-slate-400">Tu Vi (EXP):</span>
                     <span className="text-emerald-400 font-bold">
                       {exp}/{reqExp} ({expPercent}%)
@@ -1367,7 +1400,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               </div>
 
               {/* Realtime Combat Stats Summary Breakdown */}
-              <div className="bg-slate-900/90 rounded-lg p-2 border border-amber-500/20 text-[10px] font-mono space-y-1">
+              <div className="bg-slate-900/90 rounded-lg p-2 border border-amber-500/20 text-caption font-mono space-y-1">
                 <div className="flex justify-between text-slate-300 pb-1 border-b border-slate-800">
                   <span className="text-amber-400 font-bold">🔥 Tổng Lực Chiến:</span>
                   <strong className="text-amber-400 font-black text-xs">
@@ -1397,7 +1430,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               </div>
 
               {namedSetSummary.activeSets.length > 0 && (
-                <div className="bg-amber-950/30 rounded-lg p-2 border border-amber-500/40 text-[10px] font-mono space-y-1">
+                <div className="bg-amber-950/30 rounded-lg p-2 border border-amber-500/40 text-caption font-mono space-y-1">
                   <div className="text-amber-300 font-bold flex items-center gap-1">
                     <Crown className="w-3 h-3" /> Thần Bộ Đang Mặc:
                   </div>
@@ -1407,12 +1440,12 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                         {s.icon} {s.setName} ({s.equippedCount}/{s.totalPieces})
                       </div>
                       {s.activeBonuses.map((b) => (
-                        <div key={b.requiredPieces} className="text-[9px] text-emerald-300 pl-2">
+                        <div key={b.requiredPieces} className="text-caption text-emerald-300 pl-2">
                           ✓ {b.summary}
                         </div>
                       ))}
                       {s.keystone && (
-                        <div className="text-[9px] text-amber-300 pl-2 font-bold">
+                        <div className="text-caption text-amber-300 pl-2 font-bold">
                           ★ [{s.keystone.name}]: {s.keystone.desc}
                         </div>
                       )}
@@ -1428,7 +1461,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 <span className="text-xs font-serif font-bold text-amber-300 flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" /> 15 Ô TRANG BỊ ĐỐI XỨNG
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">
+                <span className="text-caption font-mono text-slate-400">
                   Đang mặc: {equippedItems.length}/15 món
                 </span>
               </div>
@@ -1453,14 +1486,14 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       <span className="text-5xl filter drop-shadow-[0_0_15px_rgba(251,191,36,0.6)]">
                         🧙‍♂️
                       </span>
-                      <div className="absolute bottom-1 px-1.5 py-0.2 rounded bg-slate-950/90 text-amber-300 font-mono text-[8px] border border-amber-500/30">
+                      <div className="absolute bottom-1 px-1.5 py-0.2 rounded bg-slate-950/90 text-amber-300 font-mono text-caption border border-amber-500/30">
                         {playerElem} Thể
                       </div>
                     </div>
-                    <span className="text-[10px] font-serif font-black text-amber-200 mt-2">
+                    <span className="text-caption font-serif font-black text-amber-200 mt-2">
                       Đạo Thể Tu Vi
                     </span>
-                    <span className="text-[8.5px] font-mono text-slate-400">
+                    <span className="text-caption font-mono text-slate-400">
                       {resonance.matchingCount} Món Đồng Hệ
                     </span>
                   </div>
@@ -1472,7 +1505,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       soundEffects.playClick();
                       setNotification("Đã tháo toàn bộ trang bị về túi.");
                     }}
-                    className="absolute bottom-2 px-2 py-0.5 rounded bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-rose-300 text-[8.5px] font-mono uppercase transition z-20 cursor-pointer"
+                    className="absolute bottom-2 px-2 py-0.5 rounded bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-rose-300 text-caption font-mono uppercase transition z-20 cursor-pointer"
                     title="Tháo nhanh toàn bộ trang bị"
                   >
                     Tháo Hết
@@ -1499,7 +1532,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 </span>
                 <button
                   onClick={handleResetPoints}
-                  className="text-[9.5px] font-mono text-slate-400 hover:text-amber-300 flex items-center gap-1 underline cursor-pointer"
+                  className="text-caption font-mono text-slate-400 hover:text-amber-300 flex items-center gap-1 underline cursor-pointer"
                   title="Sử dụng Đá Tẩy Tủy hoàn trả lại toàn bộ điểm"
                 >
                   <RefreshCw className="w-2.5 h-2.5 text-rose-400" /> Tẩy Điểm
@@ -1531,21 +1564,21 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                         <button
                           onClick={() => handleAllocate(key, 1)}
                           disabled={attrs.unassignedPoints < 1}
-                          className="flex-1 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-30 border border-amber-500/40 text-amber-300 font-mono font-bold text-[10px] transition cursor-pointer"
+                          className="flex-1 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-30 border border-amber-500/40 text-amber-300 font-mono font-bold text-caption transition cursor-pointer"
                         >
                           +1
                         </button>
                         <button
                           onClick={() => handleAllocate(key, 5)}
                           disabled={attrs.unassignedPoints < 5}
-                          className="px-2 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-30 border border-amber-500/30 text-amber-400 font-mono font-bold text-[10px] transition cursor-pointer"
+                          className="px-2 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-30 border border-amber-500/30 text-amber-400 font-mono font-bold text-caption transition cursor-pointer"
                         >
                           +5
                         </button>
                         <button
                           onClick={() => handleAllocateAll(key)}
                           disabled={attrs.unassignedPoints < 1}
-                          className="px-1.5 py-1 rounded bg-slate-950 hover:bg-slate-800 disabled:opacity-30 border border-slate-700 text-slate-300 font-mono text-[9px] transition cursor-pointer"
+                          className="px-1.5 py-1 rounded bg-slate-950 hover:bg-slate-800 disabled:opacity-30 border border-slate-700 text-slate-300 font-mono text-caption transition cursor-pointer"
                         >
                           Max
                         </button>
@@ -1562,10 +1595,10 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 <span className="text-xs font-serif font-bold text-amber-300 flex items-center gap-1">
                   <Shield className="w-3.5 h-3.5 text-cyan-400" /> KHÁNG TÍNH THIÊN KIẾP
                 </span>
-                <span className="text-[9px] font-mono text-slate-400">Max 85%</span>
+                <span className="text-caption font-mono text-slate-400">Max 85%</span>
               </div>
 
-              <div className="space-y-1.5 text-[10px] font-mono">
+              <div className="space-y-1.5 text-caption font-mono">
                 <div className="flex justify-between items-center bg-slate-900/60 p-1.5 rounded border border-slate-800">
                   <span className="text-purple-300 flex items-center gap-1">
                     <Skull className="w-3 h-3" /> Kháng Tâm Ma:
@@ -1641,7 +1674,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     setBagFilter(bagFilter === "LOI_LINH" ? "ALL" : "LOI_LINH");
                     soundEffects.playThunder();
                   }}
-                  className={`px-2 py-1 rounded-lg border font-mono text-[10px] flex items-center gap-1 shadow transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg border font-mono text-caption flex items-center gap-1 shadow transition cursor-pointer ${
                     bagFilter === "LOI_LINH"
                       ? "bg-purple-600 text-white border-purple-300 ring-2 ring-purple-400/50 shadow-purple-500/30 font-black"
                       : "bg-purple-950/80 hover:bg-purple-900 border-purple-500/50 text-purple-200"
@@ -1677,7 +1710,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       }`
                     );
                   }}
-                  className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-mono text-[10px] flex items-center gap-1 shadow transition cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-mono text-caption flex items-center gap-1 shadow transition cursor-pointer"
                   title="Sắp xếp tự động vật phẩm trong túi"
                 >
                   <ArrowUpDown className="w-3 h-3 text-amber-400" /> Sắp Xếp
@@ -1686,7 +1719,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 {/* Gom Nhóm / Stack Items Button */}
                 <button
                   onClick={handleStackItems}
-                  className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-mono text-[10px] flex items-center gap-1 shadow transition cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-mono text-caption flex items-center gap-1 shadow transition cursor-pointer"
                   title="Gom nhóm các vật phẩm cùng loại để tiết kiệm không gian túi đồ"
                 >
                   <Layers className="w-3 h-3 text-emerald-400" /> Gom Nhóm
@@ -1695,16 +1728,84 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 {/* Direct Batch Salvage Button */}
                 <button
                   onClick={() => setShowBatchModal(true)}
-                  className="px-2 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-300 font-mono text-[10px] flex items-center gap-1 shadow transition cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-300 font-mono text-caption flex items-center gap-1 shadow transition cursor-pointer"
                   title="Tách đồ / Phân giải hàng loạt nhận Đá Cường Hóa"
                 >
                   <Wand2 className="w-3 h-3 text-purple-300" /> Tách Đồ
                 </button>
+
+                {/* Boss Token Exchange Button */}
+                <button
+                  onClick={() => {
+                    soundEffects.playClick();
+                    setShowTokenModal(true);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-mono text-caption font-bold flex items-center gap-1 shadow transition cursor-pointer"
+                  title="Đổi Ấn Ký Yêu Vương lấy trang bị Thần Bộ chỉ định"
+                >
+                  <Crown className="w-3 h-3 text-amber-400" /> Ấn Ký ({storyState.bossTokens})
+                </button>
+              </div>
+            </div>
+
+            {/* Auto-Loot Filter Bar */}
+            <div className="mb-2 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-caption font-mono">
+              <label className="flex items-center gap-1.5 text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={storyState.autoLootFilter.enabled}
+                  onChange={(e) =>
+                    playerStoryState.setAutoLootFilter({
+                      ...storyState.autoLootFilter,
+                      enabled: e.target.checked,
+                    })
+                  }
+                  className="accent-amber-400 w-4 h-4"
+                />
+                <Filter className="w-3.5 h-3.5 text-amber-400" />
+                <span>Lọc Tự Động Nhặt</span>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Phẩm chất tối thiểu"
+                  value={storyState.autoLootFilter.minRarity}
+                  onChange={(e) =>
+                    playerStoryState.setAutoLootFilter({
+                      ...storyState.autoLootFilter,
+                      minRarity: e.target.value as Rarity,
+                    })
+                  }
+                  className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-caption text-amber-200"
+                >
+                  {(Object.keys(RARITY_ORDER) as Rarity[])
+                    .sort((a, b) => RARITY_ORDER[a] - RARITY_ORDER[b])
+                    .map((r) => (
+                    <option key={r} value={r}>
+                      Từ {getRarityDisplayName(r)}
+                    </option>
+                  ))}
+                </select>
+
+                <label className="flex items-center gap-1 text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={storyState.autoLootFilter.autoSalvageBelowMin}
+                    onChange={(e) =>
+                      playerStoryState.setAutoLootFilter({
+                        ...storyState.autoLootFilter,
+                        autoSalvageBelowMin: e.target.checked,
+                      })
+                    }
+                    className="accent-emerald-400 w-4 h-4"
+                  />
+                  <span>Tự Phân Giải dưới ngưỡng</span>
+                </label>
               </div>
             </div>
 
             {/* Bag Category Filters */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[10px] font-serif font-bold mb-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-caption font-serif font-bold mb-2">
               <button
                 onClick={() => setBagFilter("ALL")}
                 className={`flex-1 py-1.5 px-2 whitespace-nowrap rounded-lg transition cursor-pointer ${
@@ -1767,20 +1868,20 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 <div className="flex items-center gap-2">
                   <span className="text-xl">⚡</span>
                   <div>
-                    <div className="font-serif font-black text-amber-300 text-[11px] flex items-center gap-1.5">
+                    <div className="font-serif font-black text-amber-300 text-caption flex items-center gap-1.5">
                       <span>TÚI ĐỰNG LÔI LINH (LÔI KIẾP BẢO TÚI)</span>
-                      <span className="px-1.5 py-0.2 rounded bg-yellow-400/20 text-yellow-300 text-[9px] border border-yellow-400/30">
+                      <span className="px-1.5 py-0.2 rounded bg-yellow-400/20 text-yellow-300 text-caption border border-yellow-400/30">
                         Độc Lập 18 Ô
                       </span>
                     </div>
-                    <div className="text-[9.5px] text-purple-200/80">
+                    <div className="text-caption text-purple-200/80">
                       Chuyên chứa vật phẩm rơi từ Boss Lôi Kiếp • Không làm đầy hòm đồ chính
                     </div>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="text-amber-300 font-bold text-[11px]">{loiLinhItems.length} / 18</span>
-                  <div className="text-[9px] text-slate-400">Vật Phẩm</div>
+                  <span className="text-amber-300 font-bold text-caption">{loiLinhItems.length} / 18</span>
+                  <div className="text-caption text-slate-400">Vật Phẩm</div>
                 </div>
               </div>
             )}
@@ -1794,7 +1895,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       key={`empty_${index}`}
                       className="aspect-square rounded-xl border border-dashed border-slate-800/80 bg-slate-900/30 flex items-center justify-center opacity-40 hover:opacity-70 transition select-none"
                     >
-                      <span className="text-[8px] font-mono text-slate-700">{index + 1}</span>
+                      <span className="text-caption font-mono text-slate-700">{index + 1}</span>
                     </div>
                   );
                 }
@@ -1803,6 +1904,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 const isSelected = selectedItem?.id === item.id;
                 const isLocked = lockedItemIds.has(item.id);
                 const isGlowing = glowingItemId === item.id;
+                const comparison = compareItems(item, equippedItems);
 
                 return (
                   <div
@@ -1828,13 +1930,25 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                         : "hover:scale-103"
                     } ${isGlowing ? "animate-pulse ring-2 ring-yellow-300" : ""}`}
                   >
-                    {/* Top indicator: Level + Set Star + Lock */}
-                    <div className="flex items-center justify-between text-[8px] font-mono leading-none">
+                    {/* Top indicator: Level + Set Star + ▲/▼ Comparison + Lock */}
+                    <div className="flex items-center justify-between text-caption font-mono leading-none">
                       <span className="text-amber-300 font-bold">
                         +{item.level}
                         {(item.setName || item.setId) && <span className="text-yellow-300 ml-0.5">✦</span>}
                       </span>
-                      {isLocked && <Lock className="w-2.5 h-2.5 text-amber-400" />}
+                      <div className="flex items-center gap-0.5">
+                        {comparison.verdict === "BETTER" && (
+                          <span className="text-emerald-400 font-black" title="Mạnh hơn đồ đang mặc">
+                            ▲
+                          </span>
+                        )}
+                        {comparison.verdict === "WORSE" && (
+                          <span className="text-rose-400 font-black" title="Yếu hơn đồ đang mặc">
+                            ▼
+                          </span>
+                        )}
+                        {isLocked && <Lock className="w-2.5 h-2.5 text-amber-400" />}
+                      </div>
                     </div>
 
                     {/* Middle: Icon & Concise Name */}
@@ -1842,16 +1956,16 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       <span className="text-sm leading-none">
                         {item.icon || XIANXIA_EQUIPMENT_SLOTS.find((s) => s.slot === item.slot)?.icon || "🎁"}
                       </span>
-                      <span className="w-full text-center font-serif text-[8.5px] font-bold truncate text-slate-100 mt-0.5">
+                      <span className="w-full text-center font-serif text-caption font-bold truncate text-slate-100 mt-0.5">
                         {item.name}
                       </span>
                     </div>
 
                     {/* Bottom: Element badge & Stack Count badge */}
-                    <div className="flex items-center justify-between text-[7.5px] font-mono text-slate-400 leading-none">
+                    <div className="flex items-center justify-between text-caption font-mono text-slate-400 leading-none">
                       <span>{item.element}</span>
                       {(item.quantity || item.stackCount || 1) > 1 && (
-                        <span className="px-1 py-0.2 rounded bg-amber-400 text-slate-950 font-black text-[7px] leading-none shadow">
+                        <span className="px-1 py-0.2 rounded bg-amber-400 text-slate-950 font-black text-caption leading-none shadow">
                           x{item.quantity || item.stackCount}
                         </span>
                       )}
@@ -1948,7 +2062,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     soundEffects.playClick();
                     onNavigateToForge("CRAFTING");
                   }}
-                  className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-300 font-serif font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer"
+                  className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-300 font-serif font-bold text-caption flex items-center justify-center gap-1 transition cursor-pointer"
                 >
                   <Hammer className="w-3 h-3" /> Xưởng Rèn
                 </button>
@@ -1957,7 +2071,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     soundEffects.playClick();
                     onNavigateToForge("ENHANCE");
                   }}
-                  className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cyan-500/30 text-cyan-300 font-serif font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer"
+                  className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cyan-500/30 text-cyan-300 font-serif font-bold text-caption flex items-center justify-center gap-1 transition cursor-pointer"
                 >
                   <Flame className="w-3 h-3" /> Cường Hóa +12
                 </button>
@@ -1966,7 +2080,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     soundEffects.playClick();
                     onNavigateToForge("REFORGE");
                   }}
-                  className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-purple-500/30 text-purple-300 font-serif font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer"
+                  className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-purple-500/30 text-purple-300 font-serif font-bold text-caption flex items-center justify-center gap-1 transition cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" /> Tẩy Luyện
                 </button>
@@ -1979,19 +2093,17 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
       {/* ========================================================================= */}
       {/* 3. ITEM INSPECTOR POPUP / DRAWER (WHEN AN ITEM IS CLICKED)               */}
       {/* ========================================================================= */}
-      {selectedItem && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-500/60 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 shadow-[0_0_35px_rgba(245,158,11,0.3)] flex flex-col gap-3 font-sans relative animate-scale-up">
-            {/* Top Close Button */}
-            <button
-              onClick={() => setSelectedItem(null)}
-              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
+      <Modal
+        isOpen={Boolean(selectedItem)}
+        onClose={() => setSelectedItem(null)}
+        size="md"
+        panelClassName="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-500/60 rounded-2xl shadow-[0_0_35px_rgba(245,158,11,0.3)]"
+        title={selectedItem ? `${selectedItem.name}${selectedItem.level > 0 ? ` +${selectedItem.level}` : ""}` : undefined}
+      >
+        {selectedItem && (
+          <div className="p-4 flex flex-col gap-3 font-sans">
             {/* Header of Item */}
-            <div className="flex items-start gap-3 border-b border-slate-800 pb-3 pr-8">
+            <div className="flex items-start gap-3 border-b border-slate-800 pb-3">
               <div
                 className={`w-14 h-14 rounded-2xl border-2 p-2 flex items-center justify-center text-2xl shrink-0 ${
                   getRarityVisuals(selectedItem.rarity).border
@@ -2012,21 +2124,21 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 </h4>
                 <div className="flex items-center flex-wrap gap-1.5 mt-1">
                   <span
-                    className={`text-[9px] font-mono px-2 py-0.5 rounded border ${
+                    className={`text-caption font-mono px-2 py-0.5 rounded border ${
                       getRarityVisuals(selectedItem.rarity).badgeBg
                     }`}
                   >
                     {getRarityVisuals(selectedItem.rarity).label}
                   </span>
                   <span
-                    className={`text-[9px] font-mono px-2 py-0.5 rounded border ${
+                    className={`text-caption font-mono px-2 py-0.5 rounded border ${
                       getElementColor(selectedItem.element).bg
                     }`}
                   >
                     Hệ {selectedItem.element}
                   </span>
                   {(selectedItem.quantity || selectedItem.stackCount || 1) > 1 && (
-                    <span className="text-[9px] font-mono px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/20 text-amber-300 font-bold">
+                    <span className="text-caption font-mono px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/20 text-amber-300 font-bold">
                       Số lượng: x{selectedItem.quantity || selectedItem.stackCount}
                     </span>
                   )}
@@ -2097,7 +2209,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               )}
               {selectedItem.lines && selectedItem.lines.length > 0 && (
                 <div className="pt-2 mt-1.5 border-t border-slate-800 space-y-1">
-                  <div className="text-[10px] text-slate-400 uppercase font-bold">
+                  <div className="text-caption text-slate-400 uppercase font-bold">
                     6 Dòng Thuộc Tính & Dòng Ẩn:
                   </div>
                   {selectedItem.lines.map((line) => {
@@ -2106,7 +2218,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     return (
                       <div
                         key={line.id}
-                        className={`text-[11px] flex items-center justify-between gap-2 ${
+                        className={`text-caption flex items-center justify-between gap-2 ${
                           !isHiddenActive
                             ? "text-slate-500"
                             : line.tier === "XUAT_SAC"
@@ -2119,7 +2231,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                         <span className="truncate">{line.label}</span>
                         {line.isHidden && (
                           <span
-                            className={`text-[9px] px-1.5 py-0.2 rounded border shrink-0 ${
+                            className={`text-caption px-1.5 py-0.2 rounded border shrink-0 ${
                               isHiddenActive
                                 ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
                                 : "bg-slate-900 text-slate-500 border-slate-700"
@@ -2135,10 +2247,10 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               )}
               {selectedItem.imprint && (
                 <div className="pt-2 mt-1.5 border-t border-slate-800">
-                  <div className="text-[10px] text-purple-300 uppercase font-bold mb-1">
+                  <div className="text-caption text-purple-300 uppercase font-bold mb-1">
                     Linh Ấn Đã Khắc:
                   </div>
-                  <div className="px-2.5 py-1.5 rounded-lg bg-purple-950/50 border border-purple-500/40 text-[11px] text-purple-200 flex items-center justify-between gap-2">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-purple-950/50 border border-purple-500/40 text-caption text-purple-200 flex items-center justify-between gap-2">
                     <span className="font-bold">
                       {selectedItem.imprint.icon} {selectedItem.imprint.name}
                     </span>
@@ -2148,10 +2260,10 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               )}
               {selectedItem.socketedGem && (
                 <div className="pt-2 mt-1.5 border-t border-slate-800">
-                  <div className="text-[10px] text-cyan-300 uppercase font-bold mb-1">
+                  <div className="text-caption text-cyan-300 uppercase font-bold mb-1">
                     Bảo Ngọc Đã Khảm:
                   </div>
-                  <div className="px-2.5 py-1.5 rounded-lg bg-cyan-950/50 border border-cyan-500/40 text-[11px] text-cyan-100 flex items-center justify-between gap-2">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-cyan-950/50 border border-cyan-500/40 text-caption text-cyan-100 flex items-center justify-between gap-2">
                     <span className="font-bold">
                       {selectedItem.socketedGem.icon} {selectedItem.socketedGem.name}
                     </span>
@@ -2188,7 +2300,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       ).length
                     : 0;
                 return (
-                  <div className="bg-slate-950/85 rounded-xl p-2.5 border border-cyan-500/25 space-y-1.5 text-[11px] font-mono tabular-nums">
+                  <div className="bg-slate-950/85 rounded-xl p-2.5 border border-cyan-500/25 space-y-1.5 text-caption font-mono tabular-nums">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-1">
                       <span className="text-cyan-300 font-bold flex items-center gap-1">
                         <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -2225,7 +2337,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       })}
                     </div>
                     {(selectedItem.setName || selectedItem.setId) && (
-                      <div className="pt-1 border-t border-slate-800/80 text-[10px] text-amber-300 space-y-0.5">
+                      <div className="pt-1 border-t border-slate-800/80 text-caption text-amber-300 space-y-0.5">
                         <div className="flex items-center justify-between">
                           <span>Bộ: {selectedItem.setName || selectedItem.setId}</span>
                           <span className="font-bold tabular-nums">Đang mặc {setCount}/6 món</span>
@@ -2235,7 +2347,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                             (st) => st.setId === selectedItem.setId || st.setName === selectedItem.setName
                           );
                           return sDef?.keystone ? (
-                            <div className="text-[9px] text-emerald-300">
+                            <div className="text-caption text-emerald-300">
                               ★ {sDef.keystone.name}: {sDef.keystone.desc}
                             </div>
                           ) : null;
@@ -2247,7 +2359,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               })()}
 
             {/* Enhance Cost Information */}
-            <div className="bg-slate-950/60 rounded-xl p-2.5 border border-slate-800 text-[11px] font-mono flex items-center justify-between">
+            <div className="bg-slate-950/60 rounded-xl p-2.5 border border-slate-800 text-caption font-mono flex items-center justify-between">
               <span className="text-slate-400">Phí Cường Hóa (+{(selectedItem.level || 0) + 1}):</span>
               <div className="flex items-center gap-3">
                 <span className="text-amber-300 font-bold flex items-center gap-1">
@@ -2366,38 +2478,34 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
             {/* If item is Đá Lôi Kiếp, display special craft guidance note */}
             {selectedItem.name.includes("Đá Lôi Kiếp") && (
               <div className="bg-purple-950/70 border border-purple-500/50 rounded-xl p-2.5 text-center mt-1">
-                <div className="text-[11px] font-serif font-bold text-yellow-300 flex items-center justify-center gap-1">
+                <div className="text-caption font-serif font-bold text-yellow-300 flex items-center justify-center gap-1">
                   <Zap className="w-3.5 h-3.5 text-yellow-400 animate-pulse" /> NGUYÊN LIỆU THẦN THÔNG LÔI PHẠT
                 </div>
-                <p className="text-[10px] text-purple-200 font-mono mt-1">
+                <p className="text-caption text-purple-200 font-mono mt-1">
                   Đá Lôi Kiếp ngưng tụ từ sấm sét Boss Bí Cảnh. Thu thập đủ 3 viên để mở khóa kỹ năng chủ động 'Lôi Phạt' (Tỉ lệ 85% choáng mục tiêu 1.5s) trong màn hình Thiền Định (Meditation)!
                 </p>
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* ========================================================================= */}
       {/* 4. BATCH SALVAGE / TÁCH ĐỒ MODAL                                         */}
       {/* ========================================================================= */}
-      {showBatchModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-purple-500/60 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 shadow-[0_0_35px_rgba(168,85,247,0.3)] flex flex-col gap-3 font-sans animate-scale-up">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div className="flex items-center gap-2">
-                <Wand2 className="w-5 h-5 text-purple-400" />
-                <h3 className="font-serif font-black text-purple-300 text-sm uppercase">
-                  TÁCH ĐỒ / PHÂN GIẢI HÀNG LOẠT
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowBatchModal(false)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <Modal
+        isOpen={showBatchModal}
+        onClose={() => setShowBatchModal(false)}
+        size="md"
+        panelClassName="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-purple-500/60 rounded-2xl shadow-[0_0_35px_rgba(168,85,247,0.3)]"
+        title={
+          <span className="flex items-center gap-2 font-serif font-black text-purple-300 text-title uppercase">
+            <Wand2 className="w-5 h-5 text-purple-400 shrink-0" />
+            Tách Đồ Hàng Loạt
+          </span>
+        }
+      >
+        <div className="p-4 flex flex-col gap-3 font-sans">
 
             <p className="text-xs text-slate-300 font-serif">
               Chọn các phẩm cấp muốn phân giải để thu hồi <strong className="text-cyan-300">Đá Cường Hóa</strong> & <strong className="text-amber-300">Lượng Vàng</strong> (Trang bị đã khóa sẽ được bảo vệ an toàn):
@@ -2425,7 +2533,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                       {getRarityVisuals(rarity).label}
                     </span>
                   </span>
-                  <span className="text-slate-400 text-[10px]">
+                  <span className="text-slate-400 text-caption">
                     {inventory.filter((i) => i.rarity === rarity && !lockedItemIds.has(i.id)).length} món
                   </span>
                 </label>
@@ -2461,29 +2569,24 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </Modal>
 
       {/* ========================================================================= */}
       {/* 5. QUICK ALCHEMY / LUYỆN ĐAN MODAL                                       */}
       {/* ========================================================================= */}
-      {showAlchemyModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-500/60 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 shadow-[0_0_35px_rgba(16,185,129,0.3)] flex flex-col gap-3 font-sans animate-scale-up">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div className="flex items-center gap-2">
-                <FlaskConical className="w-5 h-5 text-emerald-400" />
-                <h3 className="font-serif font-black text-emerald-300 text-sm uppercase">
-                  LÒ BÁT QUÁI LUYỆN ĐAN
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowAlchemyModal(false)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <Modal
+        isOpen={showAlchemyModal}
+        onClose={() => setShowAlchemyModal(false)}
+        size="md"
+        panelClassName="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-500/60 rounded-2xl shadow-[0_0_35px_rgba(16,185,129,0.3)]"
+        title={
+          <span className="flex items-center gap-2 font-serif font-black text-emerald-300 text-title uppercase">
+            <FlaskConical className="w-5 h-5 text-emerald-400 shrink-0" />
+            Lò Bát Quái Luyện Đan
+          </span>
+        }
+      >
+        <div className="p-4 flex flex-col gap-3 font-sans">
 
             <p className="text-xs text-slate-300 font-serif">
               Chọn đan phương để ngưng tụ linh khí, phối hợp dược thảo và linh thạch để luyện chế đan dược tiên gia:
@@ -2502,9 +2605,9 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                   <h5 className="font-serif font-black text-xs text-rose-300 flex items-center gap-1.5">
                     <span>🧪</span> Hồi Huyết Đan
                   </h5>
-                  <p className="text-[10px] text-slate-400">Phục hồi 500 điểm Huyết Khí lập tức</p>
+                  <p className="text-caption text-slate-400">Phục hồi 500 điểm Huyết Khí lập tức</p>
                 </div>
-                <span className="text-[11px] font-mono text-amber-300 font-bold">50 Vàng</span>
+                <span className="text-caption font-mono text-amber-300 font-bold">50 Vàng</span>
               </div>
 
               <div
@@ -2519,9 +2622,9 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                   <h5 className="font-serif font-black text-xs text-sky-300 flex items-center gap-1.5">
                     <span>⚡</span> Tụ Khí Đan
                   </h5>
-                  <p className="text-[10px] text-slate-400">Tăng tốc độ hấp thu linh khí tu vi +25%</p>
+                  <p className="text-caption text-slate-400">Tăng tốc độ hấp thu linh khí tu vi +25%</p>
                 </div>
-                <span className="text-[11px] font-mono text-amber-300 font-bold">80 Vàng</span>
+                <span className="text-caption font-mono text-amber-300 font-bold">80 Vàng</span>
               </div>
 
               <div
@@ -2536,29 +2639,28 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                   <h5 className="font-serif font-black text-xs text-amber-300 flex items-center gap-1.5">
                     <span>✨</span> Tẩy Tủy Đan
                   </h5>
-                  <p className="text-[10px] text-slate-400">Tẩy điểm tiềm năng hoàn trả lại điểm tự do</p>
+                  <p className="text-caption text-slate-400">Tẩy điểm tiềm năng hoàn trả lại điểm tự do</p>
                 </div>
-                <span className="text-[11px] font-mono text-cyan-300 font-bold">5 Linh Thạch</span>
+                <span className="text-caption font-mono text-cyan-300 font-bold">5 Linh Thạch</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button
                 onClick={() => setShowAlchemyModal(false)}
-                className="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-serif font-bold text-xs uppercase cursor-pointer"
+                className="py-2.5 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-serif font-bold text-xs uppercase cursor-pointer"
               >
                 Đóng
               </button>
               <button
                 onClick={handleCraftPill}
-                className="py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-serif font-black text-xs uppercase shadow transition cursor-pointer"
+                className="py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-serif font-black text-xs uppercase shadow transition cursor-pointer"
               >
                 Khai Hỏa Luyện Đan
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </Modal>
 
       {/* ========================================================================= */}
       {/* 6. EQUIPMENT & ELIXIR COMPENDIUM MODAL (ĐỒ GIÁM VẠN BẢO)                 */}
@@ -2570,6 +2672,127 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
         inventory={inventory}
         playerElement={playerElem}
       />
+
+      {/* ========================================================================= */}
+      {/* 6b. BOSS TOKEN EXCHANGE MODAL (ĐỔI ẤN KÝ YÊU VƯƠNG)                      */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={showTokenModal}
+        onClose={() => setShowTokenModal(false)}
+        size="md"
+        panelClassName="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-500/60 rounded-2xl"
+        title={
+          <span className="flex items-center gap-2 font-serif font-black text-amber-300 text-title uppercase">
+            <Crown className="w-5 h-5 text-amber-400 shrink-0" />
+            Đổi Ấn Ký Yêu Vương
+          </span>
+        }
+        headerRight={
+          <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-caption font-mono font-bold text-amber-200">
+            Hiện có: {storyState.bossTokens} Ấn Ký
+          </span>
+        }
+      >
+        {(() => {
+          const activeSetDef =
+            NAMED_SET_DEFINITIONS.find((s) => s.id === selectedExchangeSetId) ||
+            NAMED_SET_DEFINITIONS[0];
+          const canRedeem =
+            storyState.bossTokens >= BOSS_TOKEN_EXCHANGE_COST && mainBagItems.length < 36;
+          return (
+            <div className="p-4 space-y-3 text-xs">
+              <p className="text-slate-300 font-serif">
+                Tiêu hao <strong className="text-amber-300">{BOSS_TOKEN_EXCHANGE_COST} Ấn Ký Yêu Vương</strong>{" "}
+                (nhận khi hạ Boss) để đổi trực tiếp 1 món Thần Bộ Huyền Thoại chỉ định — giúp hoàn thiện bộ trang bị dù vận xui.
+              </p>
+
+              <div className="space-y-1.5">
+                <label className="text-caption font-mono text-slate-400 block">
+                  1. Chọn Thần Bộ Danh Môn:
+                </label>
+                <select
+                  value={activeSetDef.id}
+                  onChange={(e) => {
+                    const nextSet = NAMED_SET_DEFINITIONS.find((s) => s.id === e.target.value);
+                    setSelectedExchangeSetId(e.target.value);
+                    if (nextSet?.pieces[0]) {
+                      setSelectedExchangeSlot(nextSet.pieces[0].slot);
+                    }
+                  }}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-amber-200 font-serif"
+                >
+                  {NAMED_SET_DEFINITIONS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.icon} {s.name} ({s.element})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-caption font-mono text-slate-400 block">
+                  2. Chọn Vị Trí Trang Bị:
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {activeSetDef.pieces.map((p) => (
+                    <button
+                      key={p.slot}
+                      type="button"
+                      onClick={() => setSelectedExchangeSlot(p.slot)}
+                      className={`p-2 rounded-xl border text-left transition cursor-pointer ${
+                        selectedExchangeSlot === p.slot
+                          ? "bg-amber-500/20 border-amber-400 text-amber-200 font-bold"
+                          : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700"
+                      }`}
+                    >
+                      <div className="truncate">{p.name}</div>
+                      <div className="text-caption text-slate-400">{p.slot}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowTokenModal(false)}
+                  className="py-2.5 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-serif font-bold text-xs cursor-pointer"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRedeem}
+                  onClick={() => {
+                    if (!canRedeem) return;
+                    const crafted = exchangeBossTokenForSetItem(
+                      activeSetDef.id,
+                      selectedExchangeSlot,
+                      level
+                    );
+                    if (onReceiveCraftedItem) {
+                      const ok = onReceiveCraftedItem(crafted);
+                      if (!ok) {
+                        setNotification("⚠️ Túi đồ đã đầy (36/36)!");
+                        return;
+                      }
+                    } else if (onQuickSwapSets) {
+                      onQuickSwapSets(equippedItems, [...inventory, crafted]);
+                    }
+                    playerStoryState.spendBossTokens(BOSS_TOKEN_EXCHANGE_COST);
+                    soundEffects.playBreakthrough();
+                    setNotification(`✨ Đã đổi thành công [${crafted.name}] từ Ấn Ký Yêu Vương!`);
+                    setShowTokenModal(false);
+                  }}
+                  className="py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 disabled:opacity-40 text-slate-950 font-serif font-black text-xs cursor-pointer"
+                >
+                  Đổi ({BOSS_TOKEN_EXCHANGE_COST} Ấn Ký)
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       {/* ========================================================================= */}
       {/* 7. FLOATING QUICK-COMPARE HOVER TOOLTIP (DESKTOP)                        */}
@@ -2602,13 +2825,13 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                 <div className={`font-serif font-bold truncate ${rStyle.text}`}>
                   {item.name} {item.level > 0 ? `+${item.level}` : ""}
                 </div>
-                <div className="text-[10px] font-mono text-slate-400">
+                <div className="text-caption font-mono text-slate-400">
                   {rStyle.label} · Hệ {item.element}
                 </div>
               </div>
               {equipable && (
                 <span
-                  className={`text-[10px] font-mono font-bold tabular-nums shrink-0 ${
+                  className={`text-caption font-mono font-bold tabular-nums shrink-0 ${
                     powerDiff > 0
                       ? "text-emerald-400"
                       : powerDiff < 0
@@ -2622,7 +2845,7 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
             </div>
 
             {equipable ? (
-              <div className="space-y-1 font-mono text-[11px] tabular-nums">
+              <div className="space-y-1 font-mono text-caption tabular-nums">
                 <div className="flex justify-between text-slate-300">
                   <span>Công Kích</span>
                   <span>
@@ -2656,19 +2879,19 @@ export const CharacterEquipmentSystem: React.FC<CharacterEquipmentSystemProps> =
                     <span>+{eff.critPct.toFixed(1)}%</span>
                   </div>
                 )}
-                <div className="pt-1 border-t border-slate-800/80 text-[10px] text-slate-400 truncate">
+                <div className="pt-1 border-t border-slate-800/80 text-caption text-slate-400 truncate">
                   {target
                     ? `So với: ${target.name}${target.level > 0 ? ` +${target.level}` : ""}`
                     : "So với: Ô trang bị trống"}
                 </div>
               </div>
             ) : (
-              <p className="text-[11px] text-slate-300 leading-snug line-clamp-3">
+              <p className="text-caption text-slate-300 leading-snug line-clamp-3">
                 {item.description || "Vật phẩm tu tiên."}
               </p>
             )}
 
-            <div className="text-[10px] text-cyan-300/80 font-mono">
+            <div className="text-caption text-cyan-300/80 font-mono">
               Nhấn để mở bảng chi tiết &amp; thao tác
             </div>
           </div>
